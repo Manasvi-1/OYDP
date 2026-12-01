@@ -20,7 +20,12 @@ const nextConfig: NextConfig = {
     }]
   },
   async rewrites() {
-    return [{ source: '/favicon.ico', destination: '/icon.svg' }]
+    return [
+      { source: '/favicon.ico', destination: '/icon.svg' },
+      // Standalone concept showcase (public/showcase/index.html).
+      { source: '/showcase', destination: '/showcase/index.html' },
+      { source: '/showcase/', destination: '/showcase/index.html' },
+    ]
   },
 }
 
