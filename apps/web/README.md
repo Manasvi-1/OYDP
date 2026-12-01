@@ -13,6 +13,8 @@ npm run dev
 
 Open http://127.0.0.1:3000. Local demos may paste an operator-issued access token and tenant UUID, or use loopback OIDC when configured. The API still requires RS256 `at+jwt` tokens, membership, and MFA freshness for high-risk writes. Never use production records or tokens in fixtures. No API origin or secret is exposed through `NEXT_PUBLIC_*` variables.
 
+Public **concept showcase** (static UI prototype / visual mockup — not product software): http://127.0.0.1:3000/showcase (also `/showcase/index.html`). Source: `public/showcase/index.html`. Middleware CSP is skipped for `/showcase` so CDN fonts and inline showcase script/CSS can load.
+
 ```sh
 npm test
 npm run typecheck

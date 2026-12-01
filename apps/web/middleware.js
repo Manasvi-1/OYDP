@@ -19,5 +19,6 @@ export function middleware(request) {
 }
 
 export const config = {
-  matcher: ['/((?!api(?:/|$)|_next/static|_next/image|favicon.ico).*)'],
+  // Exclude /showcase: standalone concept HTML uses CDN fonts + inline script/CSS.
+  matcher: ['/((?!api(?:/|$)|_next/static|_next/image|favicon.ico|showcase(?:/|$)).*)'],
 }
