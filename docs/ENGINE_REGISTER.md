@@ -19,3 +19,9 @@ All 13 remain GA commitments. Only the domain foundations listed below exist in 
 | E13 | Institutional API & Evidence Attestations | Planned |
 
 Shared authorization includes authenticated API context, tenant RLS, property grants, creator-managed sharing/revocation, and atomic audit outbox records. Document delivery remains a domain policy only. No engine is declared complete. No public deployment, official integration, legal title certification or paid pilot is implied.
+
+Truth for `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6` (2026-12-04):
+
+- **E04** and **E05** are **Planned**. This SHA has no passport or collaboration migration (`infra/db` ends at `023_property_dedup_candidates.sql`). Uncommitted work on other branches is not part of this register.
+- `/showcase` (`apps/web/public/showcase/index.html`, PR #46) is a **static mockup**. It has no Property Identity API client. It does not move any engine out of Planned or Partial.
+- Coverage commitments remain Bengaluru Urban, Bengaluru Rural, other Karnataka districts, and Hyderabad. All 13 engines stay bounded launch commitments.

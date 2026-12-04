@@ -2,6 +2,57 @@
 
 Append-only style session ledger for autonomous execution. Newest entry first.
 
+## 2026-12-04 — Phase 0 refresh from clean `origin/main`
+
+### Completed
+
+1. Docs-only refresh on `docs/phase0-build-ledger-refresh`, detached from the dirty local `feat/passport-and-ownership-actions` tree. Base and tip before this commit: **`078e5a605955cb2c2a3ac7675819d63bc96db6a6`** (`origin/main`). Active service remains `apps/api` + `infra/db` (public schema, role `oydp_app`). Frozen `oydp/` and root `migrations/` were not changed. `infra/db` on this SHA stops at migration **023**.
+2. **Shipped on this SHA (already merged; not re-implemented here):**
+   - **PR #45** property dedup candidates, no auto-merge. Merge `3d1e97af010a3b34cd7f803a9769b5e429044806`. Feature `a814d389b50de20a8954d595dd768d61a3e62cd6`. API **0.20.0**. Human review only.
+   - **PR #46** `/showcase`. This SHA is the merge. Source is `apps/web/public/showcase/index.html` (no `/v1/` client) plus a CSP matcher exclusion so that page can load CDN fonts and inline CSS/script. Evidence label: **static mockup**. It does not implement an engine.
+3. **PR #5** (private property workspace) merged 2026-11-04. That web workspace remains the product UI heritage. This pass did not re-audit it.
+4. Pull-request decisions, none of them folded into this docs branch:
+   - **#39** CONFLICTING / DIRTY. Stale PR #38 ledger close-out. `opentelemetry-api==1.45.2` (`27fc8cd`) is already an ancestor of this SHA. Supersede and close.
+   - **#40** CONFLICTING / DIRTY. Stale note that a PostGIS attempt was blocked. Supersede and close the pull request. **T-NEXT-009 stays OPEN** until PostGIS CI runs the active `apps/api` + `infra/db` suite. The reference workflow's `postgis/postgis:17-3.5` image covers frozen `oydp/` only and does not prove T-NEXT-009.
+   - **#42** Next.js 15.5.28 → 15.5.29. MERGEABLE. Separate dependency. Leave open.
+5. **E04** Living Property Passport and **E05** Ownership Action Engine stay **Planned**. Uncommitted passport/collaboration work is not on this SHA. All **13** engines and the four coverage regions (Bengaluru Urban, Bengaluru Rural, other Karnataka districts, Hyderabad) remain commitments.
+
+### What passed (recorded, not re-run here)
+
+`gh pr checks` on 2026-12-04. Job conclusions were **pass**. Case counts inside the logs were not copied.
+
+| Ship | Jobs concluded pass |
+| --- | --- |
+| PR #45 | `apps/api unit and OpenAPI`; `apps/api + infra/db acceptance` (`postgres:16`); `web`; `oydp reference package` |
+| PR #46 | same four job names |
+
+Example run ids: #45 `45832918140`, `45832918158`, `45832918108`, `45832918157`; #46 `46719137688`, `46719137788`, `46719137686`, `46719137775` (each name also had a second passing run from the paired pull_request/push event).
+
+The 2026-11-26 dedup session below recorded a local execution: API units **161 passed**, portable PostgreSQL integration **118 passed**, web **54 passed**, typecheck and build exit 0. That execution was **not repeated** for this refresh.
+
+### Not re-run in this refresh
+
+`pytest` (`apps/api/tests`, `tests/integration`), `npm test` / `typecheck` / `build`, OpenAPI `--check`, `secret_scan_light.py`, pip-audit, portable PostgreSQL, Docker, active PostGIS (T-NEXT-009), live IdP, malware scanner, and independent review.
+
+### Gate owners
+
+| Gate | Owner | State on `078e5a6` |
+| --- | --- | --- |
+| Active API unit, OpenAPI `--check`, secret scan, pip-audit | GitHub Actions `Active API smoke` (`.github/workflows/api-smoke.yml`) | Pass on #45 and #46. Not re-run here. |
+| Active database acceptance (`apps/api` + `infra/db`, role `oydp_app`) | GitHub Actions `Active database security` (`.github/workflows/database-security.yml`, image `postgres:16`) | Pass on #45 and #46. Not PostGIS. Not re-run here. |
+| Web unit, typecheck, production build | GitHub Actions `web workspace` (`.github/workflows/web.yml`) | Pass on #45 and #46. Not re-run here. Does not change the showcase label. |
+| Frozen reference backend | GitHub Actions `Reference foundation checks` (`.github/workflows/checks.yml`, `postgis/postgis:17-3.5`, schema `oydp`, role `oydp_runtime`) | Pass on #45 and #46. Not active-API acceptance. Does not close T-NEXT-009. |
+| T-NEXT-009 active PostGIS IDOR | Infra / human, until the **active** suite runs on PostGIS | **OPEN / BLOCKED**. Closing #40 does not close the task. |
+| Live IdP, scanner, external review, privacy, GA | Human / external (`docs/implementation/PRODUCTION_READINESS.md`) | Not done. |
+| Next 15.5.29 bump | PR **#42** (Dependabot) | MERGEABLE. Separate from this docs change. |
+| Ledger labels | This docs branch | Docs only. No runtime change. |
+
+### Next task (resume here)
+
+Keep **T-NEXT-009 OPEN** until active PostGIS CI proves it. Do not treat `/showcase` as engine delivery. Do not mark E04 or E05 implemented from work that is not on `main`. Review PR #42 on its own. Not GA. Not independently reviewed.
+
+---
+
 ## 2026-11-26 — Property dedup candidates (no auto-merge)
 
 ### Completed
