@@ -2,6 +2,18 @@
 
 Only executed results are recorded. Skipped suites are named. Passing tests are not production approval.
 
+## 2026-12-04 — Phase 0 docs refresh (no suites executed)
+
+Branch `docs/phase0-build-ledger-refresh` from clean `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. This session changed documentation only.
+
+**Not executed here:** `pytest` for `apps/api/tests` and `tests/integration`; `npm test`, `npm run typecheck`, `npm run build`; `export_active_openapi.py --check`; `secret_scan_light.py`; pip-audit; portable PostgreSQL; Docker; active PostGIS (T-NEXT-009); live IdP; malware scanner.
+
+**GitHub conclusions looked up, not re-run:** `gh pr checks` reported **pass** for PR #45 and PR #46 on all four jobs: `apps/api unit and OpenAPI`, `apps/api + infra/db acceptance` (workflow image `postgres:16`, not PostGIS), `web`, and `oydp reference package`. The reference job uses `postgis/postgis:17-3.5` for frozen `oydp/` and is not T-NEXT-009. Case totals inside those logs were not transcribed.
+
+**Newest local execution still on record** is the 2026-11-26 dedup session in `BUILD_LEDGER.md` (API units 161 passed, portable PG integration 118 passed, web 54 passed, typecheck and build exit 0). Those commands were not repeated. Sections below are older executed sessions, kept as history.
+
+`/showcase` (PR #46) is a **static mockup**. A green `web` job on that pull request does not promote it to an executable product workflow.
+
 ## 2026-11-26 — Disposition web UI
 
 Branch: `feat/evidence-conflict-disposition` (PR #43) continuing from API tip `c8690df`. Working directory `apps/web` after `npm ci`.
