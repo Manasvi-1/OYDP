@@ -61,7 +61,7 @@ PYTHONPATH=apps/api:. python -m pytest -q apps/api/tests
 cd apps/web && npm test && npm run typecheck && npm run build
 ```
 
-The browser journey needs a disposable Postgres database whose name contains `e2e` or `test`:
+The browser journey needs a dedicated Postgres database whose name contains `e2e`:
 
 ```bash
 export TEST_DATABASE_URL='postgresql://postgres:PASSWORD@127.0.0.1:5432/oydp_web_e2e'
@@ -71,7 +71,7 @@ cd apps/web && npm ci && npx playwright install chromium
 cd ../.. && python scripts/run_web_e2e.py
 ```
 
-The script migrates that database, clears synthetic tenant rows, provisions `oydp_app`, inserts synthetic `alice` and `mallory` memberships, starts the development issuer, API, and production Next server, then runs the Playwright journey. It refuses to start without `OYDP_WEB_E2E_ALLOW=yes`.
+The script migrates that database, provisions `oydp_app`, truncates public tables except `schema_migrations`, and inserts synthetic `alice` and `mallory` memberships. It then starts the loopback development issuer, API, and production Next server, and runs `e2e/security.spec.mjs` plus `e2e/journey.spec.mjs`. The database name must contain `e2e`. It refuses `oydp_security_test` and refuses to start without `OYDP_WEB_E2E_ALLOW=yes`. The web CI job `playwright` uses its own `oydp_web_e2e` service for this command.
 
 ## Rollback
 

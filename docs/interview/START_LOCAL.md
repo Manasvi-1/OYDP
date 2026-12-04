@@ -92,3 +92,5 @@ export OYDP_WEB_E2E_ALLOW=yes
 cd apps/web && npx playwright install chromium
 cd ../.. && python scripts/run_web_e2e.py
 ```
+
+The database name must contain `e2e`. The script truncates public tables except `schema_migrations`. Do not use `oydp_security_test` (active database-security CI) or `oydp_demo`. GitHub Actions job `playwright` in `.github/workflows/web.yml` runs this same script against its own `oydp_web_e2e` service. Identities are the synthetic `alice` and `mallory` memberships the script inserts, through loopback DevOidc only.

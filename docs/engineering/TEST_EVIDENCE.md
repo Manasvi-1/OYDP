@@ -2,6 +2,19 @@
 
 Only executed results are recorded. Skipped suites are named. Passing tests are not production approval.
 
+## 2026-12-04 — Playwright CI on a dedicated disposable database
+
+Branch: `feat/phase1-pr3-playwright-ci` from `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. Portable PostgreSQL 16.15 @ `127.0.0.1:55432`, database `oydp_pr3_web_e2e`. That database is not `oydp_security_test`. Docker was not used. Loopback DevOidc only. Synthetic subjects `alice` and `mallory`.
+
+```text
+PYTHONPATH=apps/api;. python -m pytest -q apps/api/tests/test_web_e2e_database_guard.py
+cd apps/web && npm test && npm run typecheck
+OYDP_WEB_E2E_ALLOW=yes TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/oydp_pr3_web_e2e python scripts/run_web_e2e.py
+python scripts/secret_scan_light.py
+```
+
+**Result:** database-name guard **8 passed**, 0 failed, 0 skipped. `npm test` **56 passed**, 0 failed, 0 skipped. `npm run typecheck` exit 0. Playwright **5 passed** (`e2e/security.spec.mjs`, `e2e/journey.spec.mjs`), 0 failed, 0 skipped, about 21s after the Next production build. `e2e/workspace.spec.mjs` was not invoked: it targets the retired single-page client and `scripts/web_e2e_api.py` JWKS substitution. `secret_scan_light.py` → `SECRET_SCAN_HITS 0`. The GitHub Actions job itself was not executed on a runner. Live IdP was not run. Not production approval.
+
 ## 2026-11-26 — Disposition web UI
 
 Branch: `feat/evidence-conflict-disposition` (PR #43) continuing from API tip `c8690df`. Working directory `apps/web` after `npm ci`.

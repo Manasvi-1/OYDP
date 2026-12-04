@@ -2,6 +2,22 @@
 
 Append-only style session ledger for autonomous execution. Newest entry first.
 
+## 2026-12-04 — Phase 1 PR3 Playwright CI
+
+### Completed
+
+1. Branched `feat/phase1-pr3-playwright-ci` from `origin/main` @ `078e5a6`. Did not touch `feat/passport-and-ownership-actions`.
+2. Web workflow job `playwright` runs `scripts/run_web_e2e.py` against its own Postgres 16 database `oydp_web_e2e` and loopback DevOidc. It does not use `oydp_security_test`.
+3. The harness truncates public tables and refuses database names that do not contain `e2e`, including the active database-security database. It runs `e2e/security.spec.mjs` and `e2e/journey.spec.mjs`.
+4. Loopback sign-in accepts the browser Host when Next reports `request.url` as localhost. Claim, document, and diligence saves refresh the property page in place so the new record is visible under `next start`.
+5. Local verification: guard 8 passed; web `npm test` 56 passed; typecheck exit 0; Playwright 5 passed on `oydp_pr3_web_e2e`; secret scan 0 hits. GitHub runner not executed here. Not GA. Live IdP not run.
+
+### Next task (resume here)
+
+Open the PR when CI is green. Do not merge from this ledger entry. `e2e/workspace.spec.mjs` remains outside this DevOidc harness.
+
+---
+
 ## 2026-11-26 — Property dedup candidates (no auto-merge)
 
 ### Completed

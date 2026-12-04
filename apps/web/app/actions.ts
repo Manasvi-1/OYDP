@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { ApiError, callPropertyApi, callPropertyUpload, MAX_DOCUMENT_BYTES } from '../lib/api'
 import { parseSessionInput, UUID } from '../lib/contract.mjs'
@@ -7,6 +8,12 @@ import { parseDedupReviewInput } from '../lib/dedup.mjs'
 import { parseDispositionInput } from '../lib/disposition.mjs'
 import { clearPendingAuth, readPendingAuth } from '../lib/pending-auth'
 import { clearSession, readSession, writeSession } from '../lib/session'
+
+function refreshProperty(propertyId: string) {
+  // redirect() back onto this property page leaves the App Router transition
+  // pending under next start, so the new record never replaces the current tab.
+  revalidatePath(`/properties/${propertyId}`)
+}
 
 function bounce(path: string, error: unknown): never {
   const message = error instanceof ApiError ? error.message : 'The property service could not complete this request'
@@ -96,7 +103,7 @@ export async function recordClaim(propertyId: string, formData: FormData) {
   } catch (error) {
     bounce(`/properties/${propertyId}?tab=claims`, error)
   }
-  redirect(`/properties/${propertyId}?tab=claims&notice=claim-recorded`)
+  refreshProperty(propertyId)
 }
 
 export async function shareReadAccess(propertyId: string, formData: FormData) {
@@ -448,7 +455,7 @@ export async function uploadDocument(propertyId: string, formData: FormData) {
   } catch (error) {
     bounce(`/properties/${propertyId}?tab=documents`, error)
   }
-  redirect(`/properties/${propertyId}?tab=documents&notice=document-quarantined`)
+  refreshProperty(propertyId)
 }
 
 export async function openDiligenceRequest(propertyId: string, formData: FormData) {
@@ -466,7 +473,7 @@ export async function openDiligenceRequest(propertyId: string, formData: FormDat
   } catch (error) {
     bounce(`/properties/${propertyId}?tab=diligence`, error)
   }
-  redirect(`/properties/${propertyId}?tab=diligence&notice=diligence-opened`)
+  refreshProperty(propertyId)
 }
 
 export async function addDiligenceNote(propertyId: string, requestId: string, formData: FormData) {
@@ -481,7 +488,7 @@ export async function addDiligenceNote(propertyId: string, requestId: string, fo
   } catch (error) {
     bounce(`/properties/${propertyId}?tab=diligence`, error)
   }
-  redirect(`/properties/${propertyId}?tab=diligence&notice=diligence-noted`)
+  refreshProperty(propertyId)
 }
 
 export async function closeDiligenceRequest(propertyId: string, requestId: string) {
@@ -495,5 +502,5 @@ export async function closeDiligenceRequest(propertyId: string, requestId: strin
   } catch (error) {
     bounce(`/properties/${propertyId}?tab=diligence`, error)
   }
-  redirect(`/properties/${propertyId}?tab=diligence&notice=diligence-closed`)
+  refreshProperty(propertyId)
 }

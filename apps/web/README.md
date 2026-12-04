@@ -33,4 +33,6 @@ npm start
 
 Playwright harnesses under `e2e/` require an explicitly disposable database and local API/web processes. Prefer the commands documented in `docs/interview/START_LOCAL.md`. Do not point the harness at a shared database.
 
+The `playwright` job in `.github/workflows/web.yml` runs `scripts/run_web_e2e.py` on a fresh `oydp_web_e2e` database with the loopback development issuer. That database is not `oydp_security_test`. The harness truncates public tables there and signs in only the synthetic subjects it inserts.
+
 This workspace is pre-alpha. CSP and session controls are defense in depth, not production certification.
