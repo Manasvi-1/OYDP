@@ -2,6 +2,42 @@
 
 Append-only style session ledger for autonomous execution. Newest entry first.
 
+## 2026-12-04 — Active PostGIS 16 CI lane (T-NEXT-009)
+
+### Completed
+
+1. Branched `feat/phase1-pr2-active-postgis-ci` from `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. Did not touch `feat/passport-and-ownership-actions` or its dirty worktree.
+2. Active acceptance job `.github/workflows/database-security.yml` now uses `postgis/postgis:16-3.4` (same major image as `compose.yaml`). It creates disposable `oydp_postgis_proof`, applies `infra/db` through `scripts/migrate.py`, replays with an empty apply, checks `schema_migrations` checksums, provisions `oydp_app`, and proves cross-tenant read/update/delete/insert denial. `oydp_security_test` gets PostGIS only; pytest still applies migrations itself.
+3. The same job runs `apps/api/tests` and `tests/integration` with `TEST_DATABASE_URL` set, then `scripts/check_test_report.py`. Any skipped, failed, or empty JUnit report fails the job. Reference tests stay on `.github/workflows/checks.yml` (`postgis/postgis:17-3.5`, schema `oydp`, role `oydp_runtime`).
+4. **T-NEXT-009** is not CI-proving until that Active database security job is green on this commit. A green run is still not production acceptance, independent review, title verification, or E07 SpatialLedger.
+
+### Local commands (disposable database names only)
+
+Do not point these URLs at the Compose database `oydp`. The lane script refuses `oydp`, `postgres`, and any name without `test`, `proof`, `ci`, or `disposable`.
+
+```text
+POSTGRES_ADMIN_URL=postgresql://postgres:PASSWORD@127.0.0.1:5432/postgres
+PROOF_DATABASE_URL=postgresql://postgres:PASSWORD@127.0.0.1:5432/oydp_postgis_proof
+TEST_DATABASE_URL=postgresql://postgres:PASSWORD@127.0.0.1:5432/oydp_security_test
+RUNTIME_DATABASE_PASSWORD=<24+ random characters>
+PYTHONPATH=apps/api:.
+python scripts/active_postgis_ci.py
+python -m pytest -q apps/api/tests tests/integration --junitxml=test-results/database.xml
+python scripts/check_test_report.py test-results/database.xml
+```
+
+Reference lane, separate process and DSNs:
+
+```text
+PYTHONPATH=. python -m pytest -q tests/test_api.py tests/test_database.py tests/test_foundation.py
+```
+
+### Next task (resume here)
+
+Record T-NEXT-009 as **CI-proving** only after the GitHub Active database security run on this SHA is green, and cite that run. Do not merge on a red or missing run. Not GA.
+
+---
+
 ## 2026-11-26 — Property dedup candidates (no auto-merge)
 
 ### Completed

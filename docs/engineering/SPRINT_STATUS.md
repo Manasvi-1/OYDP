@@ -14,7 +14,7 @@
 | T-NEXT-012 web attribution write/display | Done on PR #38 branch (API already had PUT) |
 | Withdrawn-source conflicts for docs/reviews | Done (API 0.17.0) |
 | Process-local rate limit + docs exposure posture | Done (honest non-distributed) |
-| PostGIS IDOR / local PostGIS | **BLOCKED** (`T-NEXT-009`, no Docker) |
+| Active PostGIS 16 CI lane | **PENDING CI** (`T-NEXT-009`). Workflow is `postgis/postgis:16-3.4` + `oydp_app`. Label becomes **CI-proving** only after Active database security is green. Not production acceptance. |
 | Membership-revoke session posture | Done on main (PR #41). Live IdP revocation still blocked |
 | Evidence conflict dispositions | VERIFIED on main (PR #43/#44) |
 | Property dedup candidates (no auto-merge) | TESTED on `feat/property-dedup-candidates` (API 0.20.0; mig 023; 161 unit + 118 PG; web 54) |
@@ -27,4 +27,4 @@
 
 ## Carry-over
 
-- Automatic property merge (explicitly out of scope until designed); local PostGIS acceptance; scanner adapter; live IdP; engines E02/E04–E13; independent review; distributed rate limiting.
+- Automatic property merge (explicitly out of scope until designed); T-NEXT-009 until the PostGIS 16 active job is green; scanner adapter; live IdP; engines E02/E04–E13; independent review; distributed rate limiting.

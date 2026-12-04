@@ -2,6 +2,19 @@
 
 Only executed results are recorded. Skipped suites are named. Passing tests are not production approval.
 
+## 2026-12-04 — Active PostGIS 16 CI lane (contract tests only)
+
+Branch: `feat/phase1-pr2-active-postgis-ci` from `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. Interpreter: `C:\Users\WorkstationAdmin\OYDP\.venv` (Python environment already present on the main checkout; this worktree has no `.venv`). Docker CLI is not on PATH, so `scripts/active_postgis_ci.py` and `tests/integration` were not executed here.
+
+```text
+$env:PYTHONPATH = 'apps/api;.'
+python -m pytest -q apps/api/tests --junitxml=test-results/api-units.xml
+python scripts/check_test_report.py test-results/api-units.xml
+python scripts/secret_scan_light.py
+```
+
+**Result:** API units **176 passed**, 0 failed, 0 skipped, 1 Starlette/`httpx` deprecation warning. JUnit guard: `Acceptance report verified: 176 cases; zero skips/failures`. `SECRET_SCAN_HITS 0`. This does not make T-NEXT-009 CI-proving. PostGIS proof, integration suite, reference `tests/test_database.py`, npm, and production build were not run.
+
 ## 2026-11-26 — Disposition web UI
 
 Branch: `feat/evidence-conflict-disposition` (PR #43) continuing from API tip `c8690df`. Working directory `apps/web` after `npm ci`.
