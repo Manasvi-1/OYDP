@@ -4,7 +4,7 @@ Only executed results are recorded. Skipped suites are named. Passing tests are 
 
 ## 2026-12-04 — Active PostGIS 16 CI lane (contract tests only)
 
-Branch: `feat/phase1-pr2-active-postgis-ci` from `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. Interpreter: `C:\Users\WorkstationAdmin\OYDP\.venv` (Python environment already present on the main checkout; this worktree has no `.venv`). Docker CLI is not on PATH, so `scripts/active_postgis_ci.py` and `tests/integration` were not executed here.
+Branch: `feat/phase1-pr2-active-postgis-ci` from `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6` (later merged onto PR #47 tip). Interpreter: `C:\Users\WorkstationAdmin\OYDP\.venv`. Docker CLI is not on PATH, so `scripts/active_postgis_ci.py` and `tests/integration` were not executed locally.
 
 ```text
 $env:PYTHONPATH = 'apps/api;.'
@@ -18,6 +18,12 @@ python scripts/secret_scan_light.py
 ### GitHub evidence (same branch, commit `3c6ec76`)
 
 [Active database security run 47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) passed in 47s. Downloaded artifact `database-security-results/database.xml`: **294** cases, 0 skipped, 0 failed. The proof step (`scripts/active_postgis_ci.py`) succeeded before pytest. `gh pr checks 48` also showed API smoke, reference foundation, and web as pass. **T-NEXT-009 = CI-proving** on that commit. Not production acceptance.
+
+## 2026-12-04 — Phase 0 docs refresh (no suites executed)
+
+Branch `docs/phase0-build-ledger-refresh` from clean `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6` (merged PR #47). Documentation only in that session.
+
+**Not executed in Phase 0:** local pytest/npm/OpenAPI/secret scan/PostGIS/live IdP/scanner. **Looked up:** `gh pr checks` pass for PR #45 and #46 on the four jobs (active DB then used `postgres:16`). `/showcase` remains a **static mockup**.
 
 ## 2026-11-26 — Disposition web UI
 

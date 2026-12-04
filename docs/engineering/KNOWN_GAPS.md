@@ -2,7 +2,7 @@
 
 Honest unfinished / blocked / defective items. Prefer fixing security and foundation before engine expansion.
 
-Updated: 2026-11-26.
+Updated: 2026-12-04. Truth SHA: `origin/main` `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. This refresh did not re-run tests.
 
 ## Blocked on external infrastructure or human action
 
@@ -10,7 +10,7 @@ Updated: 2026-11-26.
 | --- | --- | --- | --- | --- |
 | G-IDP | Live Keycloak/OIDC enrollment and `auth_time` emission verification | High | Docker/daemon unavailable on audit machine; no production IdP | DevOidc + synthetic JWKS unit tests; realm mapper present |
 | G-SCAN | Production malware scanner adapter | Medium | No bundled AV product / paid service authorization | Fail-closed quarantine; download denied until `pass` |
-| G-PG-LOCAL | Local disposable PostGIS via Docker on developer machines | Medium | Docker CLI was absent on the authoring workstation | Active CI lane `postgis/postgis:16-3.4` is **CI-proving** on run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) (`3c6ec76`, 294 cases, 0 skips). Not production acceptance. Portable PostgreSQL without PostGIS is not that evidence. |
+| G-PG-LOCAL | Local disposable PostGIS via Docker on developer machines | Medium | Docker CLI often absent on authoring workstations | Active CI lane `postgis/postgis:16-3.4` is **CI-proving** on run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) (`3c6ec76`, 294 cases, 0 skips). Not production acceptance. Portable PostgreSQL without PostGIS is not that evidence. Reference `postgis/postgis:17-3.5` remains frozen `oydp/` only. |
 | G-REVIEW | Independent human/security review | High | Requires named reviewers | Self-review + automated negatives only |
 | G-WORM | External immutable audit sink | Medium | Ops/infrastructure | In-DB ledger + outbox (superuser can disable triggers) |
 | G-PRIVACY | Deletion, retention, legal hold, restore drills | High | Product/legal design incomplete | Not claimed |
@@ -21,12 +21,13 @@ Updated: 2026-11-26.
 | --- | --- | --- | --- |
 | G-MFA-INT | Many integration fixtures override `require_mfa=True` | Medium | Route-level unit gates added (`test_mfa_route_gates.py`); deepen DB-backed non-override cases when useful |
 | G-SESSION | Live IdP token revocation after membership revoke | High (SF-006) | Application not-before checks are implemented (migration 021, API 0.18.0). Provider revocation and live enrollment are not wired. A same-process token issued after `not_before` can still act if membership is restored |
-| G-E01-GRAPH | Evidence graph incomplete vs blueprint | Medium | Attribution, graph, conflicts, dispositions, and dedup **candidates** (no auto-merge) landed; automatic property merge and complete evidence graph still open |
-| G-ENGINES | E02, E04–E13 not started | Scope | Must remain commitments; do not fake |
+| G-E01-GRAPH | Evidence graph incomplete vs blueprint | Medium | Attribution, graph, conflicts, dispositions, and dedup **candidates** (PR #45, no auto-merge) are on main. Automatic property merge and a complete evidence graph are still open. `/showcase` does not fill this gap |
+| G-ENGINES | E02, E04–E13 not started | Scope | Must remain commitments. **E04 and E05 are Planned on this SHA.** Migrations `024`/`025` are not in `infra/db`. Do not describe uncommitted passport or collaboration work as shipped |
 | G-THREAT-DOC | Threat model row for files was stale | Low | Corrected earlier to reflect quarantine + BLOCKED scanner |
-| G-WEB-DEPTH | Web consumes subset of API; engines UI is disclosure-only | Medium | Graph/conflicts + disposition UI + `/dedup` candidate review; CSP + attribution on PR #38; engines UI remains disclosure-only |
+| G-WEB-DEPTH | Web consumes a subset of the API; engines UI is disclosure-only | Medium | Authenticated workspace has graph/conflicts, disposition UI, and `/dedup`. `/showcase` is a **static mockup** (PR #46), not more engine depth. `apps/web/README.md` still says API **0.19.0**; `apps/api` is **0.20.0** |
+| G-DOC-STALE | `docs/engineering/BUILD_PLAN.md` still audits pre-#45 `main` | Low | It names tip `b9acf7f` and a dirty dedup branch. This refresh did not rewrite that plan |
 | G-RATELIMIT | Process-local mutation throttle only | Medium | Not multi-worker / not edge; do not claim production DDoS protection |
-| G-PG-INT | Migration 020 + attribution negatives need disposable PG | Closed (non-PostGIS) | Portable PG 16.15 @ 55432: **250 passed** on PR #38 tip. Active PostGIS evidence is the separate T-NEXT-009 CI lane, still pending a green run |
+| G-PG-INT | Disposable PG for the active suite | Closed for `postgres:16`; PostGIS CI-proving | Portable PG and earlier `postgres:16` CI remain on record. Active PostGIS evidence is T-NEXT-009 run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) (294 cases, 0 skips). Not production acceptance. |
 
 ## Recently closed on this branch line
 
@@ -42,8 +43,9 @@ Updated: 2026-11-26.
 | Local non-PostGIS PG acceptance for 020 | This branch | Portable PG 250 passed @ 55432 |
 | Application session posture on membership revoke | PR #41 / main | Migration 021; API 0.18.0+. Live IdP revocation still open |
 | Human evidence-conflict dispositions (non-title) | `feat/evidence-conflict-disposition` / PR #43 | Migration 022; API 0.19.0; portable PG **273 passed**; web disposition UI wired (52 web tests). Does not clear conflicts or verify claims |
-| Property dedup candidates (no auto-merge) | `feat/property-dedup-candidates` | Migration 023; API 0.20.0; portable PG **118** integration + **161** unit; web `/dedup` 54 tests. Never merges properties or asserts title |
+| Property dedup candidates (no auto-merge) | PR #45 merged @ `3d1e97a` | Migration 023; API 0.20.0. Local 2026-11-26 session: **161** unit + **118** integration + web 54. CI jobs on #45 passed. Not re-run 2026-12-04. Never merges properties or asserts title |
+| Static concept showcase | PR #46 merged @ `078e5a6` | `/showcase` is a **static mockup** (`public/showcase/index.html`). No API client. CSP middleware skipped for that path only. Not an engine |
 
 ## Explicit non-goals this session
 
-Deploy, paid cloud spend, merging without a separate approval, force-push, rewriting reference `oydp/` backend, claiming GA or independent audit. **T-NEXT-009** is CI-proving on the cited GitHub run only. Do not treat that run as production acceptance.
+Deploy, paid cloud spend, merging when CI is red, force-push, rewriting frozen `oydp/` or root `migrations/`, claiming GA or independent audit, and folding PR #42 into unrelated branches. **T-NEXT-009** is CI-proving on the cited GitHub run only — not production acceptance.
