@@ -2,6 +2,22 @@
 
 Append-only style session ledger for autonomous execution. Newest entry first.
 
+## 2026-12-04 — Phase 1 PR3 Playwright CI
+
+### Completed
+
+1. Branched `feat/phase1-pr3-playwright-ci` from `origin/main` @ `078e5a6`. Did not touch `feat/passport-and-ownership-actions`. Later merged onto main after PR #47/#48.
+2. Web workflow job `playwright` runs `scripts/run_web_e2e.py` against its own Postgres 16 database `oydp_web_e2e` and loopback DevOidc. It does not use `oydp_security_test`. Job pinned to `ubuntu-24.04` (Playwright 1.56.1 rejects ubuntu-26.04).
+3. The harness truncates public tables and refuses database names that do not contain `e2e`. It runs `e2e/security.spec.mjs` and `e2e/journey.spec.mjs`.
+4. Loopback sign-in accepts the browser Host when Next reports `request.url` as localhost. Claim/document/diligence forms use a client `RefreshForm` that `router.replace`s after the server action so the tab updates under `next start` (server `redirect()` onto the same page can hang).
+5. Local verification earlier: guard 8 passed; web `npm test` 56 passed; typecheck exit 0; Playwright 5 passed on `oydp_pr3_web_e2e`; secret scan 0 hits. Re-prove on GitHub before merge.
+
+### Next task (resume here)
+
+Merge only when disposable Playwright is green on both push and pull_request events. `e2e/workspace.spec.mjs` remains outside this DevOidc harness.
+
+---
+
 ## 2026-12-04 — Active PostGIS 16 CI lane (T-NEXT-009)
 
 ### Completed
@@ -67,7 +83,7 @@ Active database security run [47291868961](https://github.com/Manasvi-1/OYDP/act
 
 ### Next task (resume here)
 
-Historical Phase 0 exit was met by PR #47. Continue with PostGIS CI-proving (this PR) then Playwright (#49) and walkthrough (#50). Not GA.
+Historical Phase 0 exit was met by PR #47. Continue with PostGIS CI-proving (PR #48, merged) then Playwright (#49) and walkthrough (#50). Not GA.
 
 ---
 

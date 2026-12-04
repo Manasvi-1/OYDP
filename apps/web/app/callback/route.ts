@@ -4,6 +4,7 @@ import { callPropertyApi } from '../../lib/api'
 import {
   beginCallback,
   callbackFailure,
+  callbackRequestUrl,
   CONNECT_BRIDGE_HTML,
   finishCallback,
 } from '../../lib/auth-callback.mjs'
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
   const pending = openJson(jar.get(OIDC_COOKIE)?.value, process.env.SESSION_KEY, OIDC_AAD)
   const started = beginCallback({
     redirectUri: config.redirectUri,
-    requestUrl: request.url,
+    requestUrl: callbackRequestUrl(request.url, request.headers.get('host'), config.redirectUri),
     now,
     code,
     state,
