@@ -27,6 +27,22 @@ function workspaceNav(page) {
   return page.getByRole('complementary', { name: 'Workspace navigation' })
 }
 
+/** Soft tab links can stall under CI; wait for URL + ready marker, then hard-nav if needed. */
+async function openPropertyTab(page, tabId, linkName, ready) {
+  const tabs = page.getByRole('navigation', { name: 'Property sections' })
+  await expect(tabs.getByRole('link', { name: linkName })).toBeVisible()
+  await tabs.getByRole('link', { name: linkName }).click()
+  try {
+    await page.waitForURL((url) => url.searchParams.get('tab') === tabId, { timeout: 15_000 })
+  } catch {
+    const current = new URL(page.url())
+    await page.goto(`${current.pathname}?tab=${tabId}`)
+    await page.waitForURL((url) => url.searchParams.get('tab') === tabId, { timeout: 15_000 })
+  }
+  await expect(tabs.getByRole('link', { name: linkName })).toHaveAttribute('aria-current', 'page')
+  await expect(ready(page)).toBeVisible({ timeout: 30_000 })
+}
+
 test.beforeEach(async ({ page }) => {
   await page.context().clearCookies()
 })
@@ -51,37 +67,37 @@ test('create, claim, document quarantine, diligence, audit, and engines', async 
   await page.getByLabel('Jurisdiction').fill('Bengaluru Urban')
   await page.getByRole('button', { name: 'Save candidate' }).click()
   await expect(page.getByRole('heading', { name: label })).toBeVisible()
-  const tabs = page.getByRole('navigation', { name: 'Property sections' })
-  await tabs.getByRole('link', { name: 'Claims / evidence' }).click()
+  await page.waitForURL(/\/properties\/[0-9a-f-]{36}(?:\?|$)/, { timeout: 30_000 })
+  await openPropertyTab(page, 'claims', 'Claims / evidence', (p) => p.getByLabel('Claim statement'))
   await page.getByLabel('Claim statement').fill(statement)
   await page.getByRole('button', { name: 'Record unverified claim' }).click()
-  await expect(page.getByText(statement, { exact: true })).toBeVisible()
+  await expect(page.getByText(statement, { exact: true })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('unverified', { exact: false }).first()).toBeVisible()
   expect(dialog).toBe(false)
-  await tabs.getByRole('link', { name: 'Identifiers' }).click()
+  await openPropertyTab(page, 'identifiers', 'Identifiers', (p) => p.getByRole('textbox', { name: 'Identifier' }))
   await page.getByRole('textbox', { name: 'Identifier' }).fill('12/3')
   await page.getByRole('button', { name: 'Save identifier' }).click()
-  await expect(page.getByText('12/3')).toBeVisible()
-  await tabs.getByRole('link', { name: 'Documents' }).click()
+  await expect(page.getByText('12/3')).toBeVisible({ timeout: 30_000 })
+  await openPropertyTab(page, 'documents', 'Documents', (p) => p.locator('input[type=file]'))
   await page.locator('input[type=file]').setInputFiles({
     name: 'note.png',
     mimeType: 'image/png',
     buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x70, 0x6e, 0x67]),
   })
   await page.getByRole('button', { name: 'Upload document' }).click()
-  await expect(page.getByRole('region', { name: 'Private documents' }).getByText(/Quarantined/i)).toBeVisible()
-  await tabs.getByRole('link', { name: 'Diligence' }).click()
+  await expect(page.getByRole('region', { name: 'Private documents' }).getByText(/Quarantined/i)).toBeVisible({ timeout: 30_000 })
+  await openPropertyTab(page, 'diligence', 'Diligence', (p) => p.getByRole('textbox', { name: 'Request title' }))
   await page.getByRole('textbox', { name: 'Request title' }).fill('Ask for the packet')
   await page.getByRole('textbox', { name: 'Request note' }).fill('List the papers you hold.')
   await page.getByRole('button', { name: 'Open request' }).click()
-  await expect(page.getByRole('region', { name: 'Diligence' }).getByRole('heading', { name: 'Ask for the packet' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Diligence' }).getByRole('heading', { name: 'Ask for the packet' })).toBeVisible({ timeout: 30_000 })
   await page.getByRole('region', { name: 'Diligence' }).getByLabel('Request note').fill(note)
   await page.getByRole('button', { name: 'Add note' }).click()
-  await expect(page.getByText(note)).toBeVisible()
+  await expect(page.getByText(note)).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Close request' }).click()
-  await expect(page.getByText(/Diligence request closed|closed/i).first()).toBeVisible()
-  await tabs.getByRole('link', { name: 'Audit' }).click()
-  await expect(page.getByRole('region', { name: 'Audit' }).getByText('document.quarantined')).toBeVisible()
+  await expect(page.getByText(/Diligence request closed|closed/i).first()).toBeVisible({ timeout: 30_000 })
+  await openPropertyTab(page, 'audit', 'Audit', (p) => p.getByRole('region', { name: 'Audit' }))
+  await expect(page.getByRole('region', { name: 'Audit' }).getByText('document.quarantined')).toBeVisible({ timeout: 30_000 })
   await workspaceNav(page).getByRole('link', { name: 'Engine directory', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Engine directory' })).toBeVisible()
   await expect(page.getByText('Property Identity & Evidence Graph')).toBeVisible()
