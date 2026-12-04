@@ -14,7 +14,7 @@
 | T-NEXT-012 web attribution write/display | Done on PR #38 branch (API already had PUT) |
 | Withdrawn-source conflicts for docs/reviews | Done (API 0.17.0) |
 | Process-local rate limit + docs exposure posture | Done (honest non-distributed) |
-| PostGIS IDOR / local PostGIS | **OPEN / BLOCKED** (`T-NEXT-009`). Closing PR #40 does not close the task. Reference PostGIS CI is not this gate |
+| Active PostGIS 16 CI lane | **CI-proving** (`T-NEXT-009`). Run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) on `3c6ec76`: 294 cases, 0 skipped, 0 failed. Not production acceptance. |
 | Membership-revoke session posture | Done on main (PR #41). Live IdP revocation still blocked |
 | Evidence conflict dispositions | VERIFIED on main (PR #43/#44) |
 | Property dedup candidates (no auto-merge) | On main (PR #45, API 0.20.0, migration 023). CI jobs passed. Local 161/118/web 54 not re-run |
@@ -33,7 +33,7 @@
 ## Carry-over
 
 - Automatic property merge (out of scope until designed).
-- Active PostGIS acceptance (T-NEXT-009).
+- T-NEXT-009 is CI-proving only — not production acceptance.
 - Scanner adapter, live IdP, independent review, distributed rate limiting.
 - Engines E02 and E04–E13, including E04 and E05, still planned.
 - Four regions stay commitments: Bengaluru Urban, Bengaluru Rural, other Karnataka districts, Hyderabad.

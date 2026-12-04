@@ -10,7 +10,7 @@ Updated: 2026-12-04. Truth SHA: `origin/main` `078e5a605955cb2c2a3ac7675819d63bc
 | --- | --- | --- | --- | --- |
 | G-IDP | Live Keycloak/OIDC enrollment and `auth_time` emission verification | High | Docker/daemon unavailable on audit machine; no production IdP | DevOidc + synthetic JWKS unit tests; realm mapper present |
 | G-SCAN | Production malware scanner adapter | Medium | No bundled AV product / paid service authorization | Fail-closed quarantine; download denied until `pass` |
-| G-PG-LOCAL | Local disposable PostGIS via Docker Compose | Medium | Docker CLI absent; Desktop engine pipe unavailable | Non-PostGIS active CI uses `postgres:16` and passed on PR #45 and #46 (not re-run here). **T-NEXT-009 stays OPEN / BLOCKED** until that active suite runs on PostGIS. Closing PR #40 does not close the task. Reference `postgis/postgis:17-3.5` is frozen `oydp/` only |
+| G-PG-LOCAL | Local disposable PostGIS via Docker on developer machines | Medium | Docker CLI often absent on authoring workstations | Active CI lane `postgis/postgis:16-3.4` is **CI-proving** on run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) (`3c6ec76`, 294 cases, 0 skips). Not production acceptance. Portable PostgreSQL without PostGIS is not that evidence. Reference `postgis/postgis:17-3.5` remains frozen `oydp/` only. |
 | G-REVIEW | Independent human/security review | High | Requires named reviewers | Self-review + automated negatives only |
 | G-WORM | External immutable audit sink | Medium | Ops/infrastructure | In-DB ledger + outbox (superuser can disable triggers) |
 | G-PRIVACY | Deletion, retention, legal hold, restore drills | High | Product/legal design incomplete | Not claimed |
@@ -27,7 +27,7 @@ Updated: 2026-12-04. Truth SHA: `origin/main` `078e5a605955cb2c2a3ac7675819d63bc
 | G-WEB-DEPTH | Web consumes a subset of the API; engines UI is disclosure-only | Medium | Authenticated workspace has graph/conflicts, disposition UI, and `/dedup`. `/showcase` is a **static mockup** (PR #46), not more engine depth. `apps/web/README.md` still says API **0.19.0**; `apps/api` is **0.20.0** |
 | G-DOC-STALE | `docs/engineering/BUILD_PLAN.md` still audits pre-#45 `main` | Low | It names tip `b9acf7f` and a dirty dedup branch. This refresh did not rewrite that plan |
 | G-RATELIMIT | Process-local mutation throttle only | Medium | Not multi-worker / not edge; do not claim production DDoS protection |
-| G-PG-INT | Non-PostGIS disposable PG for the active suite | Closed for `postgres:16` CI | Later local sessions recorded 273, then 161 unit + 118 integration (see BUILD_LEDGER). Those counts were not re-run on 2026-12-04. PR #45 and #46 active DB jobs passed. T-NEXT-009 still open |
+| G-PG-INT | Disposable PG for the active suite | Closed for `postgres:16`; PostGIS CI-proving | Portable PG and earlier `postgres:16` CI remain on record. Active PostGIS evidence is T-NEXT-009 run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) (294 cases, 0 skips). Not production acceptance. |
 
 ## Recently closed on this branch line
 
@@ -48,4 +48,4 @@ Updated: 2026-12-04. Truth SHA: `origin/main` `078e5a605955cb2c2a3ac7675819d63bc
 
 ## Explicit non-goals this session
 
-Deploy, paid cloud spend, merging when CI is red, force-push, rewriting frozen `oydp/` or root `migrations/`, claiming GA or independent audit, folding PR #42 into the ledger branch, and treating a closed #40 as proof of PostGIS. **T-NEXT-009 stays OPEN** until active PostGIS CI proves it. Do not stall other unblocked work on that gap, and do not mark the gap closed without that proof.
+Deploy, paid cloud spend, merging when CI is red, force-push, rewriting frozen `oydp/` or root `migrations/`, claiming GA or independent audit, and folding PR #42 into unrelated branches. **T-NEXT-009** is CI-proving on the cited GitHub run only — not production acceptance.

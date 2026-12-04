@@ -2,17 +2,28 @@
 
 Only executed results are recorded. Skipped suites are named. Passing tests are not production approval.
 
+## 2026-12-04 — Active PostGIS 16 CI lane (contract tests only)
+
+Branch: `feat/phase1-pr2-active-postgis-ci` from `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6` (later merged onto PR #47 tip). Interpreter: `C:\Users\WorkstationAdmin\OYDP\.venv`. Docker CLI is not on PATH, so `scripts/active_postgis_ci.py` and `tests/integration` were not executed locally.
+
+```text
+$env:PYTHONPATH = 'apps/api;.'
+python -m pytest -q apps/api/tests --junitxml=test-results/api-units.xml
+python scripts/check_test_report.py test-results/api-units.xml
+python scripts/secret_scan_light.py
+```
+
+**Result:** API units **176 passed**, 0 failed, 0 skipped, 1 Starlette/`httpx` deprecation warning. JUnit guard: `Acceptance report verified: 176 cases; zero skips/failures`. `SECRET_SCAN_HITS 0`. PostGIS proof and `tests/integration` were not executed on this workstation (no Docker CLI).
+
+### GitHub evidence (same branch, commit `3c6ec76`)
+
+[Active database security run 47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) passed in 47s. Downloaded artifact `database-security-results/database.xml`: **294** cases, 0 skipped, 0 failed. The proof step (`scripts/active_postgis_ci.py`) succeeded before pytest. `gh pr checks 48` also showed API smoke, reference foundation, and web as pass. **T-NEXT-009 = CI-proving** on that commit. Not production acceptance.
+
 ## 2026-12-04 — Phase 0 docs refresh (no suites executed)
 
-Branch `docs/phase0-build-ledger-refresh` from clean `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. This session changed documentation only.
+Branch `docs/phase0-build-ledger-refresh` from clean `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6` (merged PR #47). Documentation only in that session.
 
-**Not executed here:** `pytest` for `apps/api/tests` and `tests/integration`; `npm test`, `npm run typecheck`, `npm run build`; `export_active_openapi.py --check`; `secret_scan_light.py`; pip-audit; portable PostgreSQL; Docker; active PostGIS (T-NEXT-009); live IdP; malware scanner.
-
-**GitHub conclusions looked up, not re-run:** `gh pr checks` reported **pass** for PR #45 and PR #46 on all four jobs: `apps/api unit and OpenAPI`, `apps/api + infra/db acceptance` (workflow image `postgres:16`, not PostGIS), `web`, and `oydp reference package`. The reference job uses `postgis/postgis:17-3.5` for frozen `oydp/` and is not T-NEXT-009. Case totals inside those logs were not transcribed.
-
-**Newest local execution still on record** is the 2026-11-26 dedup session in `BUILD_LEDGER.md` (API units 161 passed, portable PG integration 118 passed, web 54 passed, typecheck and build exit 0). Those commands were not repeated. Sections below are older executed sessions, kept as history.
-
-`/showcase` (PR #46) is a **static mockup**. A green `web` job on that pull request does not promote it to an executable product workflow.
+**Not executed in Phase 0:** local pytest/npm/OpenAPI/secret scan/PostGIS/live IdP/scanner. **Looked up:** `gh pr checks` pass for PR #45 and #46 on the four jobs (active DB then used `postgres:16`). `/showcase` remains a **static mockup**.
 
 ## 2026-11-26 — Disposition web UI
 
