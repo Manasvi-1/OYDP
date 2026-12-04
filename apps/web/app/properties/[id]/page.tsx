@@ -41,6 +41,7 @@ import {
 } from '../../../lib/contract.mjs'
 import { readSession } from '../../../lib/session'
 import { bounded, formatWhen } from '../../components/format'
+import { RefreshForm } from '../../components/refresh-form'
 import { documentStatusLabel, StatusPill } from '../../components/status-pill'
 import { AccessForm } from './access-form'
 import { normalizeTab, PropertyTabs } from './tabs'
@@ -497,7 +498,11 @@ function ClaimsTab({ propertyId, claims, reviews, sources, documents, identifier
         </article>
       </div>
       <aside className="stack">
-        <form className="panel stack" action={recordClaim.bind(null, propertyId)}>
+        <RefreshForm
+          className="panel stack"
+          action={recordClaim.bind(null, propertyId)}
+          next={`/properties/${propertyId}?tab=claims&notice=claim-recorded`}
+        >
           <h2>Record a claim</h2>
           <label>
             Claim statement
@@ -513,7 +518,7 @@ function ClaimsTab({ propertyId, claims, reviews, sources, documents, identifier
             </select>
           </label>
           <button className="primary" type="submit">Record unverified claim</button>
-        </form>
+        </RefreshForm>
         <form className="panel stack" action={recordReview.bind(null, propertyId)}>
           <h2>Professional review</h2>
           <label>
@@ -692,13 +697,18 @@ function DocumentsTab({ propertyId, documents, claims, sources, identifiers }: {
           )
         }) : <p className="muted">No documents on this page.</p>}
       </div>
-      <form className="stack" action={uploadDocument.bind(null, propertyId)} encType="multipart/form-data">
+      <RefreshForm
+        className="stack"
+        action={uploadDocument.bind(null, propertyId)}
+        next={`/properties/${propertyId}?tab=documents&notice=document-quarantined`}
+        encType="multipart/form-data"
+      >
         <label>
           File
           <input name="document" type="file" required accept="application/pdf,image/png,image/jpeg" />
         </label>
         <button className="primary" type="submit">Upload document</button>
-      </form>
+      </RefreshForm>
     </section>
   )
 }
@@ -804,23 +814,34 @@ async function DiligenceTab({ propertyId, session, requests }: {
               </div>
               {request.status === 'open' ? (
                 <>
-                  <form className="stack" action={addDiligenceNote.bind(null, propertyId, request.id)}>
+                  <RefreshForm
+                    className="stack"
+                    action={addDiligenceNote.bind(null, propertyId, request.id)}
+                    next={`/properties/${propertyId}?tab=diligence&notice=diligence-noted`}
+                  >
                     <label>
                       Request note
                       <textarea name="body" required maxLength={10000} aria-label="Request note" />
                     </label>
                     <button className="secondary" type="submit">Add note</button>
-                  </form>
-                  <form action={closeDiligenceRequest.bind(null, propertyId, request.id)}>
+                  </RefreshForm>
+                  <RefreshForm
+                    action={closeDiligenceRequest.bind(null, propertyId, request.id)}
+                    next={`/properties/${propertyId}?tab=diligence&notice=diligence-closed`}
+                  >
                     <button className="secondary" type="submit">Close request</button>
-                  </form>
+                  </RefreshForm>
                 </>
               ) : null}
             </article>
           )) : <p className="muted">No diligence requests on this property.</p>}
         </div>
       </section>
-      <form className="panel stack" action={openDiligenceRequest.bind(null, propertyId)}>
+      <RefreshForm
+        className="panel stack"
+        action={openDiligenceRequest.bind(null, propertyId)}
+        next={`/properties/${propertyId}?tab=diligence&notice=diligence-opened`}
+      >
         <h2>Open request</h2>
         <p className="muted">Creator/editor with MFA can open a request. Readers can add notes while it stays open.</p>
         <label>
@@ -832,7 +853,7 @@ async function DiligenceTab({ propertyId, session, requests }: {
           <textarea name="body" required maxLength={10000} aria-label="Request note" />
         </label>
         <button className="primary" type="submit">Open request</button>
-      </form>
+      </RefreshForm>
     </div>
   )
 }

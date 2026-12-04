@@ -1,4 +1,8 @@
-# Active canonical API + infra/db (public schema, oydp_app). Not the reference oydp schema.
+# Active canonical API + infra/db (public schema, role oydp_app) on PostGIS 16.
+# Reference checks stay in checks.yml: postgis/postgis:17-3.5, schema oydp,
+# role oydp_runtime, and tests/test_api.py tests/test_database.py tests/test_foundation.py.
+# A green reference run is not acceptance for this job. A green run here is not
+# production approval, independent review, or E07 SpatialLedger acceptance.
 name: Active database security
 on:
   pull_request:
@@ -8,12 +12,12 @@ permissions:
   contents: read
 jobs:
   postgres-isolation:
-    name: apps/api + infra/db acceptance
+    name: apps/api + infra/db on PostGIS 16
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16
+        image: postgis/postgis:16-3.4
         env:
           POSTGRES_DB: oydp_security_test
           POSTGRES_PASSWORD: disposable-ci-only-password
@@ -21,8 +25,10 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d oydp_security_test"
-          --health-interval 5s --health-timeout 3s --health-retries 15
+          --health-interval 5s --health-timeout 3s --health-retries 30
     env:
+      POSTGRES_ADMIN_URL: postgresql://postgres:disposable-ci-only-password@localhost:5432/postgres
+      PROOF_DATABASE_URL: postgresql://postgres:disposable-ci-only-password@localhost:5432/oydp_postgis_proof
       TEST_DATABASE_URL: postgresql://postgres:disposable-ci-only-password@localhost:5432/oydp_security_test
       PYTHONPATH: apps/api:.
     steps:
@@ -31,8 +37,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install --require-hashes -r apps/api/requirements.lock
-      - run: python -m pytest -q apps/api/tests tests/integration --junitxml=test-results/database.xml
-      - run: python scripts/check_test_report.py test-results/database.xml
+      - name: Apply infra/db, replay checksums, prove oydp_app tenant denial
+        run: |
+          set -euo pipefail
+          export RUNTIME_DATABASE_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          python scripts/active_postgis_ci.py
+      - name: Active API and integration tests
+        run: python -m pytest -q apps/api/tests tests/integration --junitxml=test-results/database.xml
+      - name: Fail the job when any case was skipped or unsuccessful
+        run: python scripts/check_test_report.py test-results/database.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:

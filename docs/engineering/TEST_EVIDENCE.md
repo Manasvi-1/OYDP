@@ -13,7 +13,30 @@ OYDP_WEB_E2E_ALLOW=yes TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/o
 python scripts/secret_scan_light.py
 ```
 
-**Result:** database-name guard **8 passed**, 0 failed, 0 skipped. `npm test` **56 passed**, 0 failed, 0 skipped. `npm run typecheck` exit 0. Playwright **5 passed** (`e2e/security.spec.mjs`, `e2e/journey.spec.mjs`), 0 failed, 0 skipped, about 21s after the Next production build. `e2e/workspace.spec.mjs` was not invoked: it targets the retired single-page client and `scripts/web_e2e_api.py` JWKS substitution. `secret_scan_light.py` → `SECRET_SCAN_HITS 0`. The GitHub Actions job itself was not executed on a runner. Live IdP was not run. Not production approval.
+**Result:** database-name guard **8 passed**, 0 failed, 0 skipped. `npm test` **56 passed**, 0 failed, 0 skipped. `npm run typecheck` exit 0. Playwright **5 passed** (`e2e/security.spec.mjs`, `e2e/journey.spec.mjs`), 0 failed, 0 skipped, about 21s after the Next production build. `e2e/workspace.spec.mjs` was not invoked: it targets the retired single-page client and `scripts/web_e2e_api.py` JWKS substitution. `secret_scan_light.py` → `SECRET_SCAN_HITS 0`. Re-prove the disposable Playwright job on GitHub after the RefreshForm fix. Live IdP was not run. Not production approval.
+
+## 2026-12-04 — Active PostGIS 16 CI lane (contract tests only)
+
+Branch: `feat/phase1-pr2-active-postgis-ci` from `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6` (merged PR #48). Interpreter: `C:\Users\WorkstationAdmin\OYDP\.venv`. Docker CLI is not on PATH, so `scripts/active_postgis_ci.py` and `tests/integration` were not executed locally.
+
+```text
+$env:PYTHONPATH = 'apps/api;.'
+python -m pytest -q apps/api/tests --junitxml=test-results/api-units.xml
+python scripts/check_test_report.py test-results/api-units.xml
+python scripts/secret_scan_light.py
+```
+
+**Result:** API units **176 passed**, 0 failed, 0 skipped, 1 Starlette/`httpx` deprecation warning. JUnit guard: `Acceptance report verified: 176 cases; zero skips/failures`. `SECRET_SCAN_HITS 0`. PostGIS proof and `tests/integration` were not executed on this workstation (no Docker CLI).
+
+### GitHub evidence (same branch, commit `3c6ec76`)
+
+[Active database security run 47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) passed in 47s. Downloaded artifact `database-security-results/database.xml`: **294** cases, 0 skipped, 0 failed. The proof step (`scripts/active_postgis_ci.py`) succeeded before pytest. **T-NEXT-009 = CI-proving** on that commit. Not production acceptance.
+
+## 2026-12-04 — Phase 0 docs refresh (no suites executed)
+
+Branch `docs/phase0-build-ledger-refresh` from clean `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6` (merged PR #47). Documentation only in that session.
+
+**Not executed in Phase 0:** local pytest/npm/OpenAPI/secret scan/PostGIS/live IdP/scanner. **Looked up:** `gh pr checks` pass for PR #45 and #46 on the four jobs (active DB then used `postgres:16`). `/showcase` remains a **static mockup**.
 
 ## 2026-11-26 — Disposition web UI
 

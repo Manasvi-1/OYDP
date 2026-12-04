@@ -45,7 +45,7 @@ This plan is grounded only in repository evidence (code, migrations, docs, tests
 | Schema / DB role | `public` / `oydp_app` | `oydp` / `oydp_runtime` |
 | Subjects | string OIDC `sub` | UUID `sub` |
 | Auth | JWKS URL (`OIDC_*`) | pinned JWT public key |
-| CI acceptance | `api-smoke.yml` + `database-security.yml` (+ `web.yml` if FE touched) | `checks.yml` (PostGIS) — **not** active-API acceptance |
+| CI acceptance | `api-smoke.yml` + `database-security.yml` on `postgis/postgis:16-3.4`, role `oydp_app` (+ `web.yml` if FE touched) | `checks.yml` (`postgis/postgis:17-3.5`, role `oydp_runtime`) — **not** active-API acceptance |
 | Tests | `PYTHONPATH=apps/api:. pytest apps/api/tests tests/integration` | `PYTHONPATH=. pytest tests/test_api.py tests/test_database.py tests/test_foundation.py` |
 
 **Rule:** Never treat green reference CI as active acceptance. Never sync data between trees. Never rewrite `oydp/` to “catch up.”
@@ -164,7 +164,7 @@ Phases are ordered. Later phases assume earlier acceptance unless explicitly par
 | **P1-2** Conflict UX depth | Stronger web surfacing of withdrawn citations + disposition history (no new outcome types without design) | PR #43 | Only `noted` / `kept_unresolved`; signals stay unresolved | Web unit + bounce error paths | Outcomes that clear conflicts or assert title |
 | **P1-3** G-MFA-INT deepen | Add DB-backed MFA negative cases without overriding `require_mfa` on more high-risk paths | Existing route units | Integration proves MFA on selected write paths with real Depends | Extend `test_z_*` carefully | Disabling MFA in prod config |
 | **P1-4** G-WEB-DEPTH | Wire remaining E01 read/write surfaces still API-only (as prioritized) | Session/CSP intact | Server actions via `lib/api.ts`; no `NEXT_PUBLIC_*` API origin; CSP holds | web unit + middleware/csp tests | Fake engine completeness on `/engines` |
-| **P1-5** T-NEXT-009 (when unblocked) | PostGIS disposable env + spatial/IDOR acceptance | Docker/PostGIS available | Native PostGIS suite green; document active CI strategy | IDOR + RLS under PostGIS | Stalling all E01 work until Docker returns |
+| **P1-5** T-NEXT-009 | Active PostGIS 16 CI lane for `apps/api` + `infra/db` | GitHub-hosted `postgis/postgis:16-3.4` | Active database security green; label **CI-proving** only then | `oydp_app` tenant R/W denial, checksum replay, zero DB skips | Calling a green run production acceptance, or conflating it with `checks.yml` |
 
 **Phase 1 gates:** active unit + integration 0 skip in CI; negative cross-tenant on every new table/RPC; migration static privilege tests for new SECURITY DEFINER helpers; web build/typecheck; threat-model row updates if attack surface changes.
 
@@ -292,7 +292,7 @@ Passing tests mean those commands were executed and passed. Historical BUILD_LED
 | Dirty dedup tree | API 0.20.0 + 023 + web `/dedup` uncommitted — easy to lose or collide with other worktrees | High |
 | G-IDP / SF-006 | No live IdP enrollment / provider revocation proof | High for any shared demo |
 | G-SCAN / SF-003 | No malware scanner | Medium; mitigated fail-closed |
-| T-NEXT-009 | PostGIS IDOR acceptance blocked (no Docker) | Medium; active CI uses `postgres:16` only |
+| T-NEXT-009 | CI-proving on run 47291868961 (`3c6ec76`, 294 cases, 0 skips). Not production acceptance | Medium for any production claim; the lane is evidenced in CI |
 | G-REVIEW | No independent security review | High for any “hardened” claim |
 | G-PRIVACY | No deletion/retention/restore | High before multi-tenant production |
 | G-RATELIMIT | Process-local only | Medium under multi-worker |
@@ -303,7 +303,7 @@ Passing tests mean those commands were executed and passed. Historical BUILD_LED
 ### Open questions
 
 1. Merge order: dedup PR first vs Dependabot #42 / docs #39–#40?
-2. When Docker returns, does active `database-security.yml` stay on `postgres:16` with a separate PostGIS job, or switch?
+2. Resolved for this lane: active `database-security.yml` switches to `postgis/postgis:16-3.4`. Reference `checks.yml` stays on `postgis/postgis:17-3.5` and `oydp_runtime`.
 3. Which IdP is canonical for first live enrollment (Keycloak vs other)?
 4. First post-E01 engine priority: E04 passport packaging vs E03 expansion vs E02 grounded advisor?
 5. Who performs G-REVIEW, and against which threat model revision?

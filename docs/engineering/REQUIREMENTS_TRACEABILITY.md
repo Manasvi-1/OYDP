@@ -9,7 +9,8 @@ Companion: `docs/implementation/TRACEABILITY.md` (historical). This file is the 
 | Modular monolith, 13 engines retained as commitments | `docs/ENGINE_REGISTER.md`; web Engines page Planned disclosure | Doc + UI honesty | E01 partial; others NOT_STARTED |
 | Property identity private create/read | `apps/api` properties routes; `infra/db/001`,`006` | unit + CI integration | TESTED / CI VERIFIED |
 | Tenant membership from DB, not client | `authorized_db` + `tenant_memberships` | CI RLS/integration | CI VERIFIED |
-| PostgreSQL RLS / `oydp_app` | `infra/db/*`; `scripts/migrate.py` | CI database-security | CI VERIFIED; local BLOCKED |
+| PostgreSQL RLS / `oydp_app` | `infra/db/*`; `scripts/migrate.py` | CI database-security | CI-proving on PostGIS 16 run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) |
+| Active PostGIS 16 lane | `database-security.yml`; `scripts/active_postgis_ci.py` | Checksum replay, `oydp_app` tenant R/W denial, JUnit zero-skip guard | **CI-proving** on `3c6ec76`: 294 cases, 0 skipped, 0 failed. Not production acceptance. Reference `checks.yml` stays separate |
 | Read/write grants, revoke, expiry | SECURITY DEFINER grant functions | CI integration | CI VERIFIED |
 | Unverified attributed claims | claim routes + `007` | CI + OpenAPI `unverified` const | TESTED / CI |
 | MFA on high-risk mutations | `require_mfa` + route Depends | `test_auth.py`, `test_mfa_route_gates.py` | TESTED |
