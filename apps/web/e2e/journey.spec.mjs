@@ -43,20 +43,20 @@ async function openPropertyTab(page, tabId, linkName, ready) {
   await expect(ready(page)).toBeVisible({ timeout: 30_000 })
 }
 
-/** Server actions may finish the API call while App Router soft-nav hangs; hard-load the tab. */
-async function submitAndReloadTab(page, buttonName, apiPathIncludes, tabId) {
+/** Server actions call the API from Node, so the browser never sees /v1/*; wait for Next-Action. */
+async function submitAndReloadTab(page, buttonName, tabId) {
+  const path = new URL(page.url()).pathname
   await Promise.all([
     page.waitForResponse(
-      (response) => (
-        response.url().includes(apiPathIncludes)
-        && ['POST', 'PUT'].includes(response.request().method())
-        && response.ok()
-      ),
+      (response) => {
+        if (response.request().method() !== 'POST') return false
+        const headers = response.request().headers()
+        return Boolean(headers['next-action'] || headers['Next-Action'])
+      },
       { timeout: 30_000 },
     ),
     page.getByRole('button', { name: buttonName }).click(),
   ])
-  const path = new URL(page.url()).pathname
   await page.goto(`${path}?tab=${tabId}`)
   await page.waitForURL((url) => url.searchParams.get('tab') === tabId, { timeout: 15_000, waitUntil: 'commit' })
 }
@@ -88,13 +88,13 @@ test('create, claim, document quarantine, diligence, audit, and engines', async 
   await page.waitForURL(/\/properties\/[0-9a-f-]{36}(?:\?|$)/, { timeout: 30_000 })
   await openPropertyTab(page, 'claims', 'Claims / evidence', (p) => p.getByLabel('Claim statement'))
   await page.getByLabel('Claim statement').fill(statement)
-  await submitAndReloadTab(page, 'Record unverified claim', '/claims', 'claims')
+  await submitAndReloadTab(page, 'Record unverified claim', 'claims')
   await expect(page.getByText(statement, { exact: true })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('unverified', { exact: false }).first()).toBeVisible()
   expect(dialog).toBe(false)
   await openPropertyTab(page, 'identifiers', 'Identifiers', (p) => p.getByRole('textbox', { name: 'Identifier' }))
   await page.getByRole('textbox', { name: 'Identifier' }).fill('12/3')
-  await submitAndReloadTab(page, 'Save identifier', '/identifiers', 'identifiers')
+  await submitAndReloadTab(page, 'Save identifier', 'identifiers')
   await expect(page.getByText('12/3')).toBeVisible({ timeout: 30_000 })
   await openPropertyTab(page, 'documents', 'Documents', (p) => p.locator('input[type=file]'))
   await page.locator('input[type=file]').setInputFiles({
@@ -102,17 +102,17 @@ test('create, claim, document quarantine, diligence, audit, and engines', async 
     mimeType: 'image/png',
     buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x70, 0x6e, 0x67]),
   })
-  await submitAndReloadTab(page, 'Upload document', '/documents', 'documents')
+  await submitAndReloadTab(page, 'Upload document', 'documents')
   await expect(page.getByRole('region', { name: 'Private documents' }).getByText(/Quarantined · Scan unavailable/i)).toBeVisible({ timeout: 30_000 })
   await openPropertyTab(page, 'diligence', 'Diligence', (p) => p.getByRole('textbox', { name: 'Request title' }))
   await page.getByRole('textbox', { name: 'Request title' }).fill('Ask for the packet')
   await page.getByRole('textbox', { name: 'Request note' }).fill('List the papers you hold.')
-  await submitAndReloadTab(page, 'Open request', '/requests', 'diligence')
+  await submitAndReloadTab(page, 'Open request', 'diligence')
   await expect(page.getByRole('region', { name: 'Diligence' }).getByRole('heading', { name: 'Ask for the packet' })).toBeVisible({ timeout: 30_000 })
   await page.getByRole('region', { name: 'Diligence' }).getByLabel('Request note').fill(note)
-  await submitAndReloadTab(page, 'Add note', '/notes', 'diligence')
+  await submitAndReloadTab(page, 'Add note', 'diligence')
   await expect(page.getByText(note)).toBeVisible({ timeout: 30_000 })
-  await submitAndReloadTab(page, 'Close request', '/close', 'diligence')
+  await submitAndReloadTab(page, 'Close request', 'diligence')
   await expect(page.getByText(/Diligence request closed|closed/i).first()).toBeVisible({ timeout: 30_000 })
   await openPropertyTab(page, 'audit', 'Audit', (p) => p.getByRole('region', { name: 'Audit' }))
   await expect(page.getByRole('region', { name: 'Audit' }).getByText('document.quarantined')).toBeVisible({ timeout: 30_000 })
