@@ -20,7 +20,7 @@ Source hierarchy: controlled OYDP master blueprint, 13-engine specification, arc
 | E07 GIS | Not implemented | Pending |
 | E08 valuation | Not implemented | Pending |
 | E09 concept studio | Not implemented | Pending |
-| E10 feasibility | Not implemented | Pending |
+| E10 feasibility | `apps/api/app/feasibility.py` pure functions only | Planned workflow. No route, no stored scenario, no market data. Unit tests do not raise the engine label |
 | E11 marketplace | Not implemented | Pending |
 | E12 spatial twin | Not implemented | Pending |
 | E13 institutional API | Not implemented | Pending |
