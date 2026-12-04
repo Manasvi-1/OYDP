@@ -13,7 +13,11 @@ python scripts/check_test_report.py test-results/api-units.xml
 python scripts/secret_scan_light.py
 ```
 
-**Result:** API units **176 passed**, 0 failed, 0 skipped, 1 Starlette/`httpx` deprecation warning. JUnit guard: `Acceptance report verified: 176 cases; zero skips/failures`. `SECRET_SCAN_HITS 0`. This does not make T-NEXT-009 CI-proving. PostGIS proof, integration suite, reference `tests/test_database.py`, npm, and production build were not run.
+**Result:** API units **176 passed**, 0 failed, 0 skipped, 1 Starlette/`httpx` deprecation warning. JUnit guard: `Acceptance report verified: 176 cases; zero skips/failures`. `SECRET_SCAN_HITS 0`. PostGIS proof and `tests/integration` were not executed on this workstation (no Docker CLI).
+
+### GitHub evidence (same branch, commit `3c6ec76`)
+
+[Active database security run 47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) passed in 47s. Downloaded artifact `database-security-results/database.xml`: **294** cases, 0 skipped, 0 failed. The proof step (`scripts/active_postgis_ci.py`) succeeded before pytest. `gh pr checks 48` also showed API smoke, reference foundation, and web as pass. **T-NEXT-009 = CI-proving** on that commit. Not production acceptance.
 
 ## 2026-11-26 — Disposition web UI
 

@@ -10,7 +10,7 @@ Updated: 2026-11-26.
 | --- | --- | --- | --- | --- |
 | G-IDP | Live Keycloak/OIDC enrollment and `auth_time` emission verification | High | Docker/daemon unavailable on audit machine; no production IdP | DevOidc + synthetic JWKS unit tests; realm mapper present |
 | G-SCAN | Production malware scanner adapter | Medium | No bundled AV product / paid service authorization | Fail-closed quarantine; download denied until `pass` |
-| G-PG-LOCAL | Local disposable PostGIS via Docker on developer machines | Medium | Docker may still be absent on a given workstation | Active CI lane is now `postgis/postgis:16-3.4` in `database-security.yml`. **T-NEXT-009** stays **PENDING CI** until that job is green, then **CI-proving** only. Portable PostgreSQL without PostGIS is not that evidence. |
+| G-PG-LOCAL | Local disposable PostGIS via Docker on developer machines | Medium | Docker CLI was absent on the authoring workstation | Active CI lane `postgis/postgis:16-3.4` is **CI-proving** on run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) (`3c6ec76`, 294 cases, 0 skips). Not production acceptance. Portable PostgreSQL without PostGIS is not that evidence. |
 | G-REVIEW | Independent human/security review | High | Requires named reviewers | Self-review + automated negatives only |
 | G-WORM | External immutable audit sink | Medium | Ops/infrastructure | In-DB ledger + outbox (superuser can disable triggers) |
 | G-PRIVACY | Deletion, retention, legal hold, restore drills | High | Product/legal design incomplete | Not claimed |
@@ -46,4 +46,4 @@ Updated: 2026-11-26.
 
 ## Explicit non-goals this session
 
-Deploy, paid cloud spend, merging when CI is red or missing, force-push, rewriting reference `oydp/` backend, claiming GA or independent audit. Do not mark **T-NEXT-009** CI-proving before the Active database security job is green, and do not treat that green run as production acceptance.
+Deploy, paid cloud spend, merging without a separate approval, force-push, rewriting reference `oydp/` backend, claiming GA or independent audit. **T-NEXT-009** is CI-proving on the cited GitHub run only. Do not treat that run as production acceptance.

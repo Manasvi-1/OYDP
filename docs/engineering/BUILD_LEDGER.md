@@ -9,7 +9,7 @@ Append-only style session ledger for autonomous execution. Newest entry first.
 1. Branched `feat/phase1-pr2-active-postgis-ci` from `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. Did not touch `feat/passport-and-ownership-actions` or its dirty worktree.
 2. Active acceptance job `.github/workflows/database-security.yml` now uses `postgis/postgis:16-3.4` (same major image as `compose.yaml`). It creates disposable `oydp_postgis_proof`, applies `infra/db` through `scripts/migrate.py`, replays with an empty apply, checks `schema_migrations` checksums, provisions `oydp_app`, and proves cross-tenant read/update/delete/insert denial. `oydp_security_test` gets PostGIS only; pytest still applies migrations itself.
 3. The same job runs `apps/api/tests` and `tests/integration` with `TEST_DATABASE_URL` set, then `scripts/check_test_report.py`. Any skipped, failed, or empty JUnit report fails the job. Reference tests stay on `.github/workflows/checks.yml` (`postgis/postgis:17-3.5`, schema `oydp`, role `oydp_runtime`).
-4. **T-NEXT-009** is not CI-proving until that Active database security job is green on this commit. A green run is still not production acceptance, independent review, title verification, or E07 SpatialLedger.
+4. **T-NEXT-009** is **CI-proving** on `3c6ec76` via run 47291868961 (294 cases, 0 skipped, 0 failed). A green run is not production acceptance, independent review, title verification, or E07 SpatialLedger. Evidence entry follows.
 
 ### Local commands (disposable database names only)
 
@@ -34,7 +34,17 @@ PYTHONPATH=. python -m pytest -q tests/test_api.py tests/test_database.py tests/
 
 ### Next task (resume here)
 
-Record T-NEXT-009 as **CI-proving** only after the GitHub Active database security run on this SHA is green, and cite that run. Do not merge on a red or missing run. Not GA.
+Recorded below: Active database security on `3c6ec76` is green. Keep that label at **CI-proving**. Do not merge unless a human asks. Not GA.
+
+---
+
+## 2026-12-04 — T-NEXT-009 CI evidence
+
+Active database security run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) on `3c6ec76c7b8f5ea920662847de3af6faa39c1611` passed. Job [144901945077](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961/job/144901945077): `postgis/postgis:16-3.4`, proof step succeeded, then `apps/api/tests` + `tests/integration`. Artifact `database.xml`: **294** cases, 0 skipped, 0 failed. `scripts/check_test_report.py` passed in that job. Reference checks and API smoke also passed on the PR. **T-NEXT-009 = CI-proving.** Not production acceptance, not an independent review, not E07.
+
+### Next task (resume here)
+
+Do not merge this PR unless a human asks. Not GA.
 
 ---
 

@@ -292,7 +292,7 @@ Passing tests mean those commands were executed and passed. Historical BUILD_LED
 | Dirty dedup tree | API 0.20.0 + 023 + web `/dedup` uncommitted — easy to lose or collide with other worktrees | High |
 | G-IDP / SF-006 | No live IdP enrollment / provider revocation proof | High for any shared demo |
 | G-SCAN / SF-003 | No malware scanner | Medium; mitigated fail-closed |
-| T-NEXT-009 | Active PostGIS lane is authored; evidence is a green GitHub run that does not exist yet | Medium until CI is green. Not production acceptance even then |
+| T-NEXT-009 | CI-proving on run 47291868961 (`3c6ec76`, 294 cases, 0 skips). Not production acceptance | Medium for any production claim; the lane is evidenced in CI |
 | G-REVIEW | No independent security review | High for any “hardened” claim |
 | G-PRIVACY | No deletion/retention/restore | High before multi-tenant production |
 | G-RATELIMIT | Process-local only | Medium under multi-worker |
