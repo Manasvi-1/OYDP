@@ -2,7 +2,7 @@
 
 Honest unfinished / blocked / defective items. Prefer fixing security and foundation before engine expansion.
 
-Updated: 2026-11-26.
+Updated: 2026-12-04. Phase 2 qualification scaffolding is `docs/engineering/phases/phase2/PHASE2_GATE_REGISTER.md`. That register does not close the gaps below.
 
 ## Blocked on external infrastructure or human action
 
