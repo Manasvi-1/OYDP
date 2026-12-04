@@ -2,6 +2,29 @@
 
 Append-only style session ledger for autonomous execution. Newest entry first.
 
+## 2026-12-04 — Phase 1 PR4 synthetic Bengaluru Urban walkthrough
+
+### Completed
+
+1. Branched `feat/phase1-pr4-synthetic-walkthrough` from `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. No edits on `feat/passport-and-ownership-actions`. Migrations 024 and 025 are not in this tree and are not applied.
+2. `scripts/phase1_synthetic_walkthrough.py` runs a disposable-database journey on the active API: DevOidc authorization-code sign-in, synthetic Bengaluru Urban apartment, unverified claim, read grant, diligence request and reader note, quarantined PDF with blocked download, consent-gated export (`title_verified` false), revoke, and cross-tenant / non-member denial.
+3. Script SHA-256 `d588914c19ae9c7056c41fb1d4a9fe0d25a948cce67a9bddca13ee65760f3483`. CLI on portable PostgreSQL 16.15 @ `127.0.0.1:55432`, database `oydp_walkthrough_test`: **passed**, 23 steps, 0 failures. Evidence JSON omits tokens, the storage key, the database URL, and file bytes.
+4. Verification with `C:\Users\WorkstationAdmin\OYDP\.venv` (Python 3.11.9) and `PYTHONPATH=apps/api;.`:
+   - `apps/api/tests` → **167 passed**, 0 failed, 0 skipped, 1 Starlette/`httpx` deprecation warning.
+   - Fresh `oydp_walkthrough_test` → `tests/integration` **119 passed**, 0 failed, 0 skipped, 1 warning (75s).
+   - `export_active_openapi.py --check` → match. `secret_scan_light.py` → `SECRET_SCAN_HITS 0`. `compileall` → exit 0.
+5. Web npm test/typecheck/build not run (no web change). PostGIS / T-NEXT-009 not run. Live IdP not run. No scanner pass was fabricated.
+
+### Phase 1 milestone
+
+**Not exited.** This accepts the synthetic E01 path through migration 023. P1-1 graph depth, P1-2 conflict UX, broader P1-3 MFA integration, P1-4 web depth, and P1-5 PostGIS remain open, as do live IdP, a real scanner, independent review, and engines E02 and E04–E13.
+
+### Next task (resume here)
+
+Keep Phase 1 open. Do not treat this walkthrough as production approval, title verification, or government coverage.
+
+---
+
 ## 2026-11-26 — Property dedup candidates (no auto-merge)
 
 ### Completed

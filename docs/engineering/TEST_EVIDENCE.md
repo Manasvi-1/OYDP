@@ -2,6 +2,23 @@
 
 Only executed results are recorded. Skipped suites are named. Passing tests are not production approval.
 
+## 2026-12-04 — Phase 1 synthetic Bengaluru Urban walkthrough
+
+Branch start: `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. Interpreter: `C:\Users\WorkstationAdmin\OYDP\.venv` Python 3.11.9. Portable PostgreSQL **16.15** @ `127.0.0.1:55432`. Database `oydp_walkthrough_test` dropped and recreated before the integration regression. Docker not used. Web not modified. Script SHA-256 `d588914c19ae9c7056c41fb1d4a9fe0d25a948cce67a9bddca13ee65760f3483`.
+
+```text
+PYTHONPATH=apps/api;. .\.venv\Scripts\python.exe -m pytest -q apps/api/tests
+TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/oydp_walkthrough_test
+PYTHONPATH=apps/api;. .\.venv\Scripts\python.exe -m pytest -q tests/integration
+.\.venv\Scripts\python.exe scripts/export_active_openapi.py --check
+.\.venv\Scripts\python.exe scripts/secret_scan_light.py
+.\.venv\Scripts\python.exe -m compileall -q apps/api/app scripts tools/dev_oidc.py
+OYDP_WALKTHROUGH_ALLOW=yes TEST_DATABASE_URL=... RUNTIME_DATABASE_PASSWORD set
+.\.venv\Scripts\python.exe scripts/phase1_synthetic_walkthrough.py
+```
+
+**Result:** API units **167 passed**, 0 failed, 0 skipped, 1 Starlette/`httpx` deprecation warning. Fresh-database integration **119 passed**, 0 failed, 0 skipped, 1 warning (75.15s). OpenAPI contract matches. `SECRET_SCAN_HITS 0`. Compile exit 0. CLI walkthrough **passed**, 23/23 steps, ceiling `023_property_dedup_candidates.sql`. npm test/typecheck/build not run. PostGIS / T-NEXT-009 not run. Live IdP not run.
+
 ## 2026-11-26 — Disposition web UI
 
 Branch: `feat/evidence-conflict-disposition` (PR #43) continuing from API tip `c8690df`. Working directory `apps/web` after `npm ci`.
