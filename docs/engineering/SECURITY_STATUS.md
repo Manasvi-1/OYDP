@@ -2,7 +2,7 @@
 
 Engineering self-assessment. **Not** an independent audit or production certification.
 
-Updated: 2026-11-26. Companion: `docs/implementation/SECURITY_FINDINGS.md`, `docs/THREAT_MODEL.md`.
+Updated: 2026-12-05. Companion: `docs/implementation/SECURITY_FINDINGS.md`, `docs/THREAT_MODEL.md`. Phase 2 gates do not close the findings below.
 
 ## Control summary
 
@@ -46,3 +46,5 @@ Updated: 2026-11-26. Companion: `docs/implementation/SECURITY_FINDINGS.md`, `doc
 ## Residual risk statement
 
 Automated green tests do not prove production security. Live IdP, malware scanning, session revocation at the provider, privacy deletion, and independent review remain open. Application membership-session checks are not a substitute for provider revocation. Do not ship GA on this evidence alone.
+
+Phase 2 pilot gates (`docs/engineering/phases/phase2/PHASE2_GATE_REGISTER.md`) add synthetic DevOidc classification, a CI scanner harness, an in-process storage-key rotation check, and fail-closed review, counsel, and rate-limit predicates. They leave SF-003, SF-006, G-PRIVACY, G-RATELIMIT, and G-REVIEW open. Track C named people are UNASSIGNED. Exit C is BLOCKED. `pilot_real_records_allowed()` stays false. `OYDP_IDP_REVOCATION_OBSERVED` does not close SF-006.
