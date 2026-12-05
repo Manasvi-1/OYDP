@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { DocumentScanForm } from './document-scan-form'
 import { notFound, redirect } from 'next/navigation'
 import {
   acceptParticipantInvitation,
@@ -20,7 +21,6 @@ import {
   recordIdentifier,
   recordReview,
   registerSource,
-  requestDocumentScan,
   revokeExportConsent,
   revokeReadAccess,
   rejectParticipantInvitation,
@@ -810,9 +810,7 @@ function DocumentsTab({ propertyId, documents, claims, sources, identifiers }: {
                 <p className="muted">No download. The API blocks content until scan_state is pass.</p>
               )}
               {item.scan_state === 'quarantined' ? (
-                <form action={requestDocumentScan.bind(null, propertyId, item.id)}>
-                  <button type="submit">Request malware scan</button>
-                </form>
+                <DocumentScanForm propertyId={propertyId} documentId={item.id} />
               ) : null}
               <form className="stack" action={attributeDocument.bind(null, propertyId, item.id)}>
                 <h3 className="section-title">Update attribution</h3>

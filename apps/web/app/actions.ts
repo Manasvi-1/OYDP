@@ -456,20 +456,21 @@ export async function uploadDocument(propertyId: string, formData: FormData) {
   refreshProperty(propertyId)
 }
 
-export async function requestDocumentScan(propertyId: string, documentId: string) {
+export async function requestDocumentScan(
+  propertyId: string, documentId: string, _previous: string | null, _formData: FormData,
+): Promise<string | null> {
+  if (!UUID.test(propertyId) || !UUID.test(documentId)) {
+    return 'The document is unavailable.'
+  }
   const session = await readSession()
   if (!session) redirect('/')
-  const path = `/properties/${propertyId}?tab=documents`
-  if (!UUID.test(propertyId) || !UUID.test(documentId)) {
-    redirect('/properties')
-  }
   try {
     await callPropertyApi(session, `/v1/properties/${propertyId}/documents/${documentId}/scan`, { method: 'POST' })
   } catch (error) {
-    bounce(path, error)
+    return error instanceof ApiError ? error.message : 'The property service could not complete this request'
   }
   refreshProperty(propertyId)
-  redirect(path)
+  return null
 }
 
 export async function openDiligenceRequest(propertyId: string, formData: FormData) {
