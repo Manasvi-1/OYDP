@@ -8,7 +8,6 @@ import {
   grantExportConsent,
   openDiligenceRequest,
   recordClaim,
-  recordEvidenceConflictDisposition,
   recordIdentifier,
   recordReview,
   registerSource,
@@ -20,9 +19,12 @@ import {
 } from '../../actions'
 import {
   DISPOSITION_SUCCESS_NOTICE,
-  dispositionActionLabels,
+  dispositionOutcomeTone,
   dispositionsForSignal,
-  visibleDispositionOutcomes,
+  signalHasRecordedDisposition,
+  signalKindLabel,
+  sortDispositionHistory,
+  withdrawnCitationEdges,
 } from '../../../lib/disposition.mjs'
 import { ApiError, callPropertyApi } from '../../../lib/api'
 import {
@@ -30,6 +32,7 @@ import {
   claimsQuery,
   correctionsQuery,
   documentsQuery,
+  evidenceConflictDispositionsQuery,
   evidenceConflictsQuery,
   evidenceGraphQuery,
   identifiersQuery,
@@ -44,6 +47,7 @@ import { bounded, formatWhen } from '../../components/format'
 import { RefreshForm } from '../../components/refresh-form'
 import { documentStatusLabel, StatusPill } from '../../components/status-pill'
 import { AccessForm } from './access-form'
+import { DispositionForm } from './disposition-form'
 import { normalizeTab, PropertyTabs } from './tabs'
 import { WriterForm } from './writer-form'
 
@@ -175,6 +179,14 @@ interface DispositionAnnotation {
   recorded_at: string
 }
 
+interface DispositionRecord extends DispositionAnnotation {
+  reason: string
+  recorded_by: string
+  title_effect?: string
+  verification_unchanged?: boolean
+  notice?: string
+}
+
 interface EvidenceConflictsPayload {
   property_id: string
   title_verified: boolean
@@ -222,6 +234,9 @@ export default async function PropertyPage({ params, searchParams }: {
     : { value: null, error: '' }
   const evidenceConflicts = tab === 'graph'
     ? await loadPage<EvidenceConflictsPayload>(session, evidenceConflictsQuery(id))
+    : { value: null, error: '' }
+  const dispositionHistory = tab === 'graph'
+    ? await loadPage<PageResult<DispositionRecord>>(session, evidenceConflictDispositionsQuery(id, undefined))
     : { value: null, error: '' }
 
   const notice = {
@@ -285,7 +300,14 @@ export default async function PropertyPage({ params, searchParams }: {
           identifiers={identifiers}
         />
       ) : null}
-      {tab === 'graph' ? <GraphTab propertyId={id} graph={evidenceGraph} conflicts={evidenceConflicts} /> : null}
+      {tab === 'graph' ? (
+        <GraphTab
+          propertyId={id}
+          graph={evidenceGraph}
+          conflicts={evidenceConflicts}
+          dispositionHistory={dispositionHistory}
+        />
+      ) : null}
       {tab === 'documents' ? (
         <DocumentsTab
           propertyId={id}
@@ -867,71 +889,91 @@ function SignalDispositions({
   signalKind,
   signalId,
   dispositions,
+  history,
+  edges,
 }: {
   propertyId: string
   signalKind: string
   signalId: string
   dispositions: DispositionAnnotation[]
+  history: DispositionRecord[]
+  edges: EvidenceGraphEdge[]
 }) {
-  const matched = dispositionsForSignal(dispositions, signalKind, signalId) as DispositionAnnotation[]
-  const labels = dispositionActionLabels()
-  const outcomes = visibleDispositionOutcomes()
+  const annotationMatched = dispositionsForSignal(dispositions, signalKind, signalId) as DispositionAnnotation[]
+  const historyMatched = dispositionsForSignal(history, signalKind, signalId) as DispositionRecord[]
+  const matched: Array<{
+    id: string
+    outcome: string
+    recorded_at: string
+    reason?: string
+    recorded_by?: string
+  }> = historyMatched.length
+    ? historyMatched
+    : annotationMatched.map((row) => ({
+      id: row.id,
+      outcome: row.outcome,
+      recorded_at: row.recorded_at,
+    }))
+  const recorded = signalHasRecordedDisposition(matched)
+  const citedSources = withdrawnCitationEdges(edges, signalKind, signalId) as EvidenceGraphEdge[]
   return (
     <div className="stack">
+      <div className="meta">
+        <StatusPill label="Signal unresolved" tone="warn" />
+        <StatusPill
+          label={recorded ? 'Disposition recorded' : 'No disposition yet'}
+          tone={recorded ? 'info' : 'planned'}
+        />
+      </div>
+      {citedSources.length ? (
+        <div className="stack">
+          <h4 className="section-title">Cited source edges</h4>
+          <p className="muted">
+            Read-only graph edges for this signal. Withdrawn status comes from the conflict feed, not from this list inventing evidence.
+          </p>
+          {citedSources.map((edge) => (
+            <div key={`${edge.from_id}-${edge.to_id}-${edge.relation}`} className="meta">
+              <span>{edge.relation}</span>
+              <span className="mono">{shortId(edge.to_id)}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {matched.length ? (
         <div className="stack">
           <h4 className="section-title">Recorded dispositions</h4>
           {matched.map((row) => (
-            <div key={row.id} className="meta">
-              <StatusPill label={row.outcome} tone="info" />
-              <span>{formatWhen(row.recorded_at)}</span>
-              <span className="mono">{shortId(row.id)}</span>
-            </div>
+            <article key={row.id} className="stack">
+              <div className="meta">
+                <StatusPill label={row.outcome} tone={dispositionOutcomeTone(row.outcome)} />
+                <span>{formatWhen(row.recorded_at)}</span>
+                {row.recorded_by ? <span className="mono">{row.recorded_by}</span> : null}
+                <span className="mono">{shortId(row.id)}</span>
+              </div>
+              {row.reason ? <p>{row.reason}</p> : null}
+              <p className="muted">A disposition does not clear this signal or verify title.</p>
+            </article>
           ))}
-          <p className="muted">A disposition does not clear this signal or verify title.</p>
         </div>
       ) : (
-        <p className="muted">No disposition recorded for this signal yet.</p>
+        <p className="muted">No disposition recorded for this signal yet. The conflict remains unresolved.</p>
       )}
-      <form className="stack" action={recordEvidenceConflictDisposition.bind(null, propertyId)}>
-        <input type="hidden" name="signalKind" value={signalKind} />
-        <input type="hidden" name="signalId" value={signalId} />
-        <h4 className="section-title">Record disposition</h4>
-        <p className="muted">
-          Writer role with fresh MFA is required by the API. Only note or keep-unresolved is allowed.
-          The conflict stays unresolved.
-        </p>
-        <label>
-          Outcome
-          <select name="outcome" required defaultValue="noted" aria-label={`Disposition outcome for ${signalKind}`}>
-            {outcomes.map((outcome) => (
-              <option key={outcome} value={outcome}>{labels[outcome as keyof typeof labels] ?? outcome}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Reason
-          <textarea
-            name="reason"
-            required
-            maxLength={500}
-            aria-label={`Disposition reason for ${signalKind}`}
-          />
-        </label>
-        <button className="secondary" type="submit">Submit disposition</button>
-      </form>
+      <DispositionForm propertyId={propertyId} signalKind={signalKind} signalId={signalId} />
     </div>
   )
 }
 
-function GraphTab({ propertyId, graph, conflicts }: {
+function GraphTab({ propertyId, graph, conflicts, dispositionHistory }: {
   propertyId: string
   graph: LoadedPage<EvidenceGraphPayload>
   conflicts: LoadedPage<EvidenceConflictsPayload>
+  dispositionHistory: LoadedPage<PageResult<DispositionRecord>>
 }) {
   const conflictBody = conflicts.value
   const graphBody = graph.value
   const dispositions = conflictBody?.dispositions ?? []
+  const history = sortDispositionHistory(dispositionHistory.value?.items ?? []) as DispositionRecord[]
+  const edges = graphBody?.edges ?? []
   return (
     <div className="workspace">
       <div className="stack">
@@ -956,6 +998,7 @@ function GraphTab({ propertyId, graph, conflicts }: {
                 />
                 <span>{conflictBody.open_unverified_claim_count} open unverified claim(s)</span>
                 <span>{dispositions.length} disposition annotation(s)</span>
+                <span>{history.length} disposition history row(s)</span>
               </div>
               <p className="muted">{conflictBody.notice}</p>
               {conflictBody.multiple_open_unverified_claims ? (
@@ -981,6 +1024,7 @@ function GraphTab({ propertyId, graph, conflicts }: {
                       <article key={item.id} className="card stack">
                         <div className="meta">
                           <StatusPill label={item.status} tone="warn" />
+                          <StatusPill label="Signal unresolved" tone="warn" />
                           <span>{item.scheme}</span>
                           <span className="mono">{item.identifier_value}</span>
                           <span>v{item.version}</span>
@@ -991,6 +1035,8 @@ function GraphTab({ propertyId, graph, conflicts }: {
                           signalKind="identifier_conflict"
                           signalId={item.id}
                           dispositions={dispositions}
+                          history={history}
+                          edges={edges}
                         />
                       </article>
                     ))}
@@ -1003,12 +1049,17 @@ function GraphTab({ propertyId, graph, conflicts }: {
                   <div className="grid">
                     {conflictBody.claims_citing_withdrawn_sources.map((claimId) => (
                       <article key={claimId} className="card stack">
-                        <span className="mono">{shortId(claimId)}</span>
+                        <div className="meta">
+                          <StatusPill label="Signal unresolved" tone="warn" />
+                          <span className="mono">{shortId(claimId)}</span>
+                        </div>
                         <SignalDispositions
                           propertyId={propertyId}
                           signalKind="withdrawn_claim_citation"
                           signalId={claimId}
                           dispositions={dispositions}
+                          history={history}
+                          edges={edges}
                         />
                       </article>
                     ))}
@@ -1021,12 +1072,17 @@ function GraphTab({ propertyId, graph, conflicts }: {
                   <div className="grid">
                     {conflictBody.documents_citing_withdrawn_sources.map((documentId) => (
                       <article key={documentId} className="card stack">
-                        <span className="mono">{shortId(documentId)}</span>
+                        <div className="meta">
+                          <StatusPill label="Signal unresolved" tone="warn" />
+                          <span className="mono">{shortId(documentId)}</span>
+                        </div>
                         <SignalDispositions
                           propertyId={propertyId}
                           signalKind="withdrawn_document_citation"
                           signalId={documentId}
                           dispositions={dispositions}
+                          history={history}
+                          edges={edges}
                         />
                       </article>
                     ))}
@@ -1039,12 +1095,17 @@ function GraphTab({ propertyId, graph, conflicts }: {
                   <div className="grid">
                     {conflictBody.reviews_citing_withdrawn_sources.map((reviewId) => (
                       <article key={reviewId} className="card stack">
-                        <span className="mono">{shortId(reviewId)}</span>
+                        <div className="meta">
+                          <StatusPill label="Signal unresolved" tone="warn" />
+                          <span className="mono">{shortId(reviewId)}</span>
+                        </div>
                         <SignalDispositions
                           propertyId={propertyId}
                           signalKind="withdrawn_review_citation"
                           signalId={reviewId}
                           dispositions={dispositions}
+                          history={history}
+                          edges={edges}
                         />
                       </article>
                     ))}
@@ -1053,6 +1114,38 @@ function GraphTab({ propertyId, graph, conflicts }: {
               ) : <p className="muted">No reviews currently cite a withdrawn source.</p>}
             </>
           ) : null}
+        </article>
+
+        <article className="panel stack" aria-labelledby="disposition-history-heading">
+          <h2 id="disposition-history-heading">Disposition history</h2>
+          <p className="muted">
+            Append-only human notes from the disposition API. Recording a disposition never clears the conflict,
+            merges properties, or verifies title.
+          </p>
+          {dispositionHistory.error ? <p className="banner" role="alert">{dispositionHistory.error}</p> : null}
+          {!dispositionHistory.error && !dispositionHistory.value ? (
+            <p className="muted">Disposition history is still loading.</p>
+          ) : null}
+          {history.length ? (
+            <div className="stack">
+              {history.map((row) => (
+                <article key={row.id} className="card stack">
+                  <div className="meta">
+                    <StatusPill label={row.outcome} tone={dispositionOutcomeTone(row.outcome)} />
+                    <StatusPill label="Signal stays unresolved" tone="warn" />
+                    <span>{signalKindLabel(row.signal_kind)}</span>
+                    <span className="mono">{shortId(row.signal_id)}</span>
+                    <span className="mono">{row.recorded_by}</span>
+                    <span>{formatWhen(row.recorded_at)}</span>
+                  </div>
+                  <p>{row.reason}</p>
+                  <p className="muted">{row.notice ?? 'Disposition does not clear conflicts or assert title.'}</p>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">No dispositions recorded for this property yet.</p>
+          )}
         </article>
 
         <article className="panel stack" aria-labelledby="graph-heading">
