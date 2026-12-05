@@ -20,6 +20,7 @@ import {
   recordIdentifier,
   recordReview,
   registerSource,
+  requestDocumentScan,
   revokeExportConsent,
   revokeReadAccess,
   rejectParticipantInvitation,
@@ -784,9 +785,7 @@ function DocumentsTab({ propertyId, documents, claims, sources, identifiers }: {
     <section className="panel stack" aria-label="Private documents">
       <h2>Private documents</h2>
       <p className="muted">
-        Uploaded files are encrypted and quarantined. This workspace has no malware scanner configured.
-        Statuses stay truthful: quarantined, rejected, or available for authorized download only when the backend scan state is pass.
-        Attribution links do not change scan state or title.
+        Uploaded files are encrypted and quarantined. Authorized downloads become available after a passing scan.
       </p>
       {documents.error ? <p className="banner">{documents.error}</p> : null}
       <div className="grid">
@@ -810,6 +809,11 @@ function DocumentsTab({ propertyId, documents, claims, sources, identifiers }: {
               ) : (
                 <p className="muted">No download. The API blocks content until scan_state is pass.</p>
               )}
+              {item.scan_state === 'quarantined' ? (
+                <form action={requestDocumentScan.bind(null, propertyId, item.id)}>
+                  <button type="submit">Request malware scan</button>
+                </form>
+              ) : null}
               <form className="stack" action={attributeDocument.bind(null, propertyId, item.id)}>
                 <h3 className="section-title">Update attribution</h3>
                 <p className="muted">Selected fields replace; leave a field blank to keep the current link.</p>
@@ -1043,6 +1047,9 @@ function SignalDispositions({
     }))
   const recorded = signalHasRecordedDisposition(matched)
   const citedSources = withdrawnCitationEdges(edges, signalKind, signalId) as EvidenceGraphEdge[]
+  const identifierConflict = signalKind === 'identifier_conflict'
+    ? edges.find((edge) => edge.from_id === signalId && edge.relation === 'conflicts_with_identifier')
+    : undefined
   return (
     <div className="stack">
       <div className="meta">
@@ -1052,6 +1059,9 @@ function SignalDispositions({
           tone={recorded ? 'info' : 'planned'}
         />
       </div>
+      {identifierConflict ? (
+        <p>Conflicts with identifier <span className="mono">{shortId(identifierConflict.to_id)}</span></p>
+      ) : null}
       {citedSources.length ? (
         <div className="stack">
           <h4 className="section-title">Cited source edges</h4>
@@ -1299,14 +1309,14 @@ function GraphTab({ propertyId, graph, conflicts, dispositionHistory }: {
                       <div className="meta">
                         <span>{edge.from_kind}</span>
                         <span className="mono">{shortId(edge.from_id)}</span>
-                        <span>{edge.relation}</span>
+                        <span>{edge.relation.replaceAll('_', ' ')}</span>
                         <span>{edge.to_kind}</span>
                         <span className="mono">{shortId(edge.to_id)}</span>
                       </div>
                     </article>
                   ))}
                 </div>
-              ) : <p className="muted">No attribution edges on this property yet.</p>}
+              ) : <p className="muted">No evidence links on this property yet.</p>}
             </>
           ) : null}
         </article>

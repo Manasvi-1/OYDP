@@ -144,7 +144,7 @@ def _http(url: str, body: str | None = None):
         return exc.code, dict(exc.headers), exc.read()
 
 
-def sign_in(server, subject: str) -> str:
+def sign_in(server, subject: str, *, mfa: bool = True) -> str:
     """Authorization-code + PKCE login against the loopback DevOidc issuer."""
     verifier = secrets.token_urlsafe(48)
     challenge = urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
@@ -163,7 +163,7 @@ def sign_in(server, subject: str) -> str:
         raise WalkthroughFailed(_failure(f'dev_oidc authorize page returned {status}'))
     status, headers, body = _http(
         f'{server.issuer}/authorize',
-        urlencode({'state': state, 'subject': subject, 'mfa': '1'}),
+        urlencode({'state': state, 'subject': subject, 'mfa': '1' if mfa else '0'}),
     )
     if status != 302:
         raise WalkthroughFailed(_failure(f'dev_oidc sign-in for {subject} returned {status}'))
@@ -316,6 +316,7 @@ def run_walkthrough(admin_dsn: str, runtime_password: str, *, allow: bool = Fals
             'ok': True,
             'subjects': profiles,
         })
+        tokens['owner_without_mfa'] = sign_in(server, OWNER, mfa=False)
         storage_key = urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip('=')
         runtime_dsn = make_conninfo(admin_dsn, user='oydp_app', password=runtime_password)
         previous = _apply_runtime_env(runtime_dsn, server.issuer, storage_key)
@@ -533,9 +534,24 @@ def _journey(client, tokens, owner_tenant: str, other_tenant: str, steps: list) 
     anonymous = _call(client, 'get', f'/v1/properties/{property_id}', None, owner_tenant)
     _record(steps, 'unauthenticated_denial', 'GET', '/v1/properties/{id}', anonymous, 401)
 
-    owner_still = _call(client, 'get', f'/v1/properties/{property_id}', owner, owner_tenant)
+    owner_without_mfa = tokens['owner_without_mfa']
+    for name, method, suffix, payload in (
+        ('correction_denied_without_mfa', 'patch', '', {'label': 'Denied label', 'jurisdiction': JURISDICTION}),
+        ('export_denied_without_mfa', 'post', '/exports', {}),
+        ('scan_denied_without_mfa', 'post', f'/documents/{document_id}/scan', {}),
+    ):
+        response = _call(
+            client, method, f'/v1/properties/{property_id}{suffix}', owner_without_mfa, owner_tenant,
+            json=payload,
+        )
+        path = f'/v1/properties/{{id}}{suffix}'.replace(document_id, '{documentId}')
+        _record(steps, name, method.upper(), path, response, 403)
+        if _json(response).get('detail') != 'MFA access token required':
+            raise WalkthroughFailed(_failure('Request was not denied by the MFA gate', steps))
+
+    owner_still = _call(client, 'get', f'/v1/properties/{property_id}', owner_without_mfa, owner_tenant)
     entry = _record(steps, 'owner_retains_property', 'GET', '/v1/properties/{id}', owner_still, 200)
-    if _json(owner_still).get('jurisdiction') != JURISDICTION:
+    if _json(owner_still).get('label') != LABEL or _json(owner_still).get('jurisdiction') != JURISDICTION:
         raise WalkthroughFailed(_failure('Owner lost the synthetic property', steps))
     entry['jurisdiction'] = JURISDICTION
     return {'property_id': property_id, 'request_id': request_id, 'document_id': document_id}

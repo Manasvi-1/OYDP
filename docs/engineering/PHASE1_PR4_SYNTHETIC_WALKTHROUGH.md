@@ -16,6 +16,7 @@ Start ref for this branch: `078e5a605955cb2c2a3ac7675819d63bc96db6a6`.
 8. Owner uploads a tiny synthetic PDF. `scan_state` stays `quarantined`. The scanner route returns 503. Content download returns 403 and does not release bytes.
 9. Export without consent returns 403. After `passport_export` consent, the packet returns `title_verified: false`, the unverified claim, and quarantined document metadata. The reader cannot export.
 10. Owner revokes the reader. The reader then receives 404. The outsider receives 404 on their own tenant and 403 when they present the owner's tenant id. A missing token receives 401.
+11. A valid owner token without MFA can read the property. The same token receives 403 at the MFA gate for correction, export, and scan requests.
 
 Stdout is JSON evidence: head commit, SHA-256 of the script, database name only (no URL or password), migration ceiling, step statuses, and coverage limits. Tokens, the storage key, and file bytes are not printed.
 
@@ -33,7 +34,7 @@ $env:PYTHONPATH = 'apps/api;.'
 python scripts/phase1_synthetic_walkthrough.py
 ```
 
-The integration test runs the same 23-step journey on schema 025 and checks the denial responses and the non-title export.
+The integration test runs the 26-step journey on schema 025 and checks MFA, access isolation, and the non-title export.
 
 ```powershell
 $env:TEST_DATABASE_URL = 'postgresql://postgres@127.0.0.1:55432/oydp_walkthrough_test'

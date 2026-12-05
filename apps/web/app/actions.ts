@@ -456,6 +456,22 @@ export async function uploadDocument(propertyId: string, formData: FormData) {
   refreshProperty(propertyId)
 }
 
+export async function requestDocumentScan(propertyId: string, documentId: string) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  const path = `/properties/${propertyId}?tab=documents`
+  if (!UUID.test(propertyId) || !UUID.test(documentId)) {
+    redirect('/properties')
+  }
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/documents/${documentId}/scan`, { method: 'POST' })
+  } catch (error) {
+    bounce(path, error)
+  }
+  refreshProperty(propertyId)
+  redirect(path)
+}
+
 export async function openDiligenceRequest(propertyId: string, formData: FormData) {
   if (!UUID.test(propertyId)) redirect('/properties')
   const session = await readSession()

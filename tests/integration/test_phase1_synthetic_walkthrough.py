@@ -14,7 +14,10 @@ def test_bengaluru_urban_apartment_walkthrough():
     evidence = run_walkthrough(DSN, PASSWORD, allow=True)
     assert evidence['migration_ceiling'] == CEILING_NAME
     steps = {step['name']: step for step in evidence['steps']}
-    assert len(steps) == 23
+    assert len(steps) == 26
+    assert steps['correction_denied_without_mfa']['status'] == 403
+    assert steps['export_denied_without_mfa']['status'] == 403
+    assert steps['scan_denied_without_mfa']['status'] == 403
     assert all(step['ok'] for step in steps.values())
     assert steps['cross_tenant_denial']['status'] == 404
     assert steps['reader_denied_after_revoke']['status'] == 404
