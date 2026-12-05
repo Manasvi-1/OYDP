@@ -1,7 +1,11 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import {
+  acceptParticipantInvitation,
   addDiligenceNote,
+  cancelEvidenceRequest,
+  closeEvidenceRequest,
+  createParticipantInvitation,
   attributeDocument,
   cancelOwnershipAction,
   closeDiligenceRequest,
@@ -10,6 +14,7 @@ import {
   createPassportVersion,
   grantExportConsent,
   openDiligenceRequest,
+  openEvidenceRequest,
   openOwnershipAction,
   recordClaim,
   recordIdentifier,
@@ -17,7 +22,11 @@ import {
   registerSource,
   revokeExportConsent,
   revokeReadAccess,
+  rejectParticipantInvitation,
+  reviewEvidenceRequest,
+  revokeParticipantInvitation,
   revokeWriteAccess,
+  submitEvidenceRequest,
   uploadDocument,
   withdrawSource,
 } from '../../actions'
@@ -40,6 +49,9 @@ import {
   evidenceConflictsQuery,
   evidenceGraphQuery,
   identifiersQuery,
+  evidenceRequestsQuery,
+  invitationsQuery,
+  myInvitationsQuery,
   notesQuery,
   ownershipActionsQuery,
   passportVersionsQuery,
@@ -161,6 +173,40 @@ interface EvidenceGraphEdge {
   relation: string
 }
 
+interface InvitationItem {
+  id: string
+  property_id: string
+  invitee_subject: string
+  invited_by: string
+  permission_scope: string
+  participant_role: string
+  status: string
+  expires_at: string
+  created_at: string
+  responded_at: string | null
+  revoked_at: string | null
+  invitation_token?: string | null
+  notice?: string
+}
+
+interface EvidenceRequestItem {
+  id: string
+  diligence_request_id: string
+  category: string
+  description: string
+  responsible_subject: string
+  due_at: string | null
+  status: string
+  created_by: string
+  created_at: string
+  submitted_at: string | null
+  reviewed_at: string | null
+  closed_at: string | null
+  cancelled_at: string | null
+  legal_verification_claimed: boolean
+  notice: string
+}
+
 interface PassportVersionItem {
   id: string
   version_number: number
@@ -243,7 +289,7 @@ interface EvidenceConflictsPayload {
 
 export default async function PropertyPage({ params, searchParams }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ error?: string; notice?: string; cursor?: string; tab?: string }>
+  searchParams: Promise<{ error?: string; notice?: string; cursor?: string; tab?: string; invite_token?: string }>
 }) {
   const session = await readSession()
   if (!session) redirect('/')
@@ -273,6 +319,15 @@ export default async function PropertyPage({ params, searchParams }: {
     : { value: null, error: '' }
   const ownershipActions = tab === 'tasks'
     ? await loadPage<PageResult<OwnershipActionItem>>(session, ownershipActionsQuery(id, undefined))
+    : { value: null, error: '' }
+  const invitations = tab === 'collaboration'
+    ? await loadPage<PageResult<InvitationItem>>(session, invitationsQuery(id, undefined))
+    : { value: null, error: '' }
+  const myInvitations = tab === 'collaboration'
+    ? await loadPage<PageResult<InvitationItem>>(session, myInvitationsQuery(undefined))
+    : { value: null, error: '' }
+  const evidenceRequests = tab === 'collaboration'
+    ? await loadPage<PageResult<EvidenceRequestItem>>(session, evidenceRequestsQuery(id, undefined))
     : { value: null, error: '' }
   const evidenceGraph = tab === 'graph'
     ? await loadPage<EvidenceGraphPayload>(session, evidenceGraphQuery(id))
@@ -307,6 +362,17 @@ export default async function PropertyPage({ params, searchParams }: {
     'ownership-action-opened': 'Ownership action task opened. Workspace tracking only; ownership is unchanged.',
     'ownership-action-completed': 'Ownership action task completed. Completion does not change legal ownership.',
     'ownership-action-cancelled': 'Ownership action task cancelled. Cancellation does not change legal ownership.',
+    'invitation-created': query.invite_token
+      ? `Participant invitation created. One-time token (copy now; not stored in plaintext): ${bounded(query.invite_token)}`
+      : 'Participant invitation created. Copy the one-time token from the API response; it is not stored in plaintext.',
+    'invitation-revoked': 'Participant invitation revoked. Revoked tokens cannot be accepted.',
+    'invitation-accepted': 'Invitation accepted. Scoped workspace access was granted via existing grant tables.',
+    'invitation-rejected': 'Invitation rejected. No property access was granted.',
+    'evidence-request-opened': 'Evidence request opened. Submission or review is not legal verification.',
+    'evidence-request-submitted': 'Evidence submitted against the request. Not legally verified.',
+    'evidence-request-reviewed': 'Workspace evidence-request review recorded. Not legal certification.',
+    'evidence-request-closed': 'Evidence request closed. Closed means workspace status only.',
+    'evidence-request-cancelled': 'Evidence request cancelled. Cancellation is not a legal conclusion.',
   }[query.notice ?? ''] ?? ''
 
   return (
@@ -368,6 +434,16 @@ export default async function PropertyPage({ params, searchParams }: {
       ) : null}
       {tab === 'access' ? <AccessTab propertyId={id} /> : null}
       {tab === 'diligence' ? <DiligenceTab propertyId={id} session={session} requests={requests} /> : null}
+      {tab === 'collaboration' ? (
+        <CollaborationTab
+          propertyId={id}
+          invitations={invitations}
+          myInvitations={myInvitations}
+          evidenceRequests={evidenceRequests}
+          diligenceRequests={requests}
+          claims={claims}
+        />
+      ) : null}
       {tab === 'passport' ? <PassportTab propertyId={id} versions={passportVersions} /> : null}
       {tab === 'tasks' ? <OwnershipTasksTab propertyId={id} actions={ownershipActions} /> : null}
       {tab === 'audit' ? <AuditTab audit={audit} /> : null}
@@ -1235,6 +1311,214 @@ function GraphTab({ propertyId, graph, conflicts, dispositionHistory }: {
           ) : null}
         </article>
       </div>
+    </div>
+  )
+}
+
+function CollaborationTab({ propertyId, invitations, myInvitations, evidenceRequests, diligenceRequests, claims }: {
+  propertyId: string
+  invitations: LoadedPage<PageResult<InvitationItem>>
+  myInvitations: LoadedPage<PageResult<InvitationItem>>
+  evidenceRequests: LoadedPage<PageResult<EvidenceRequestItem>>
+  diligenceRequests: LoadedPage<PageResult<RequestItem>>
+  claims: LoadedPage<PageResult<ClaimItem>>
+}) {
+  const openDiligence = (diligenceRequests.value?.items ?? []).filter((item) => item.status === 'open')
+  const pendingMine = (myInvitations.value?.items ?? []).filter(
+    (item) => item.property_id === propertyId && item.status === 'pending',
+  )
+  const defaultExpiry = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16)
+  return (
+    <div className="workspace">
+      <section className="panel stack" aria-label="Participant invitations">
+        <h2>Participant invitations</h2>
+        <p className="muted">
+          Invitations grant scoped property access via existing read/write grants after acceptance.
+          They are not membership discovery, legal authority, or title verification.
+        </p>
+        {invitations.error ? <p className="banner">{invitations.error}</p> : null}
+        <div className="stack">
+          {invitations.value?.items?.length ? invitations.value.items.map((item) => (
+            <article key={item.id} className="card stack">
+              <div className="meta">
+                <StatusPill label={item.status} />
+                <span className="mono">{item.invitee_subject}</span>
+                <span>{item.permission_scope} / {item.participant_role}</span>
+                <span>Expires {formatWhen(item.expires_at)}</span>
+              </div>
+              {item.status === 'pending' ? (
+                <RefreshForm action={revokeParticipantInvitation.bind(null, propertyId, item.id)} next={`/properties/${propertyId}?tab=collaboration&notice=invitation-revoked`}>
+                  <button className="secondary" type="submit">Revoke invitation</button>
+                </RefreshForm>
+              ) : null}
+            </article>
+          )) : <p className="muted">No invitations on this property yet.</p>}
+        </div>
+      </section>
+
+      <RefreshForm className="panel stack" action={createParticipantInvitation.bind(null, propertyId)} next={`/properties/${propertyId}?tab=collaboration&notice=invitation-created`}>
+        <h2>Invite participant</h2>
+        <p className="muted">Invitee must already be a tenant member. MFA required. Token is hashed at rest.</p>
+        <label>
+          Invitee subject
+          <input name="invitee_subject" required maxLength={255} autoComplete="off" aria-label="Invitee subject" />
+        </label>
+        <label>
+          Expires at
+          <input name="expires_at" type="datetime-local" required defaultValue={defaultExpiry} aria-label="Invitation expiry" />
+        </label>
+        <label>
+          Permission scope
+          <select name="permission_scope" defaultValue="read" aria-label="Permission scope">
+            <option value="read">read</option>
+            <option value="write">write</option>
+          </select>
+        </label>
+        <label>
+          Participant role
+          <select name="participant_role" defaultValue="viewer" aria-label="Participant role">
+            <option value="viewer">viewer</option>
+            <option value="diligence_collaborator">diligence_collaborator</option>
+            <option value="professional_reviewer">professional_reviewer</option>
+          </select>
+        </label>
+        <button type="submit">Create invitation</button>
+      </RefreshForm>
+
+      <section className="panel stack" aria-label="Invitations addressed to you">
+        <h2>Accept or reject (your invitations)</h2>
+        <p className="muted">Paste the one-time invitation token you received. Wrong-tenant or expired tokens fail closed.</p>
+        {myInvitations.error ? <p className="banner">{myInvitations.error}</p> : null}
+        {pendingMine.length ? pendingMine.map((item) => (
+          <article key={item.id} className="card stack">
+            <div className="meta">
+              <StatusPill label={item.status} />
+              <span>From {item.invited_by}</span>
+              <span>{item.permission_scope} / {item.participant_role}</span>
+            </div>
+            <RefreshForm className="stack" action={acceptParticipantInvitation} next={`/properties/${propertyId}?tab=collaboration&notice=invitation-accepted`}>
+              <input type="hidden" name="invitation_id" value={item.id} />
+              <input type="hidden" name="property_id" value={propertyId} />
+              <label>
+                Invitation token
+                <input name="invitation_token" required minLength={16} maxLength={128} autoComplete="off" aria-label="Invitation token" />
+              </label>
+              <button type="submit">Accept invitation</button>
+            </RefreshForm>
+            <RefreshForm className="stack" action={rejectParticipantInvitation} next={`/properties/${propertyId}?tab=collaboration&notice=invitation-rejected`}>
+              <input type="hidden" name="invitation_id" value={item.id} />
+              <input type="hidden" name="property_id" value={propertyId} />
+              <label>
+                Invitation token
+                <input name="invitation_token" required minLength={16} maxLength={128} autoComplete="off" aria-label="Reject invitation token" />
+              </label>
+              <button className="secondary" type="submit">Reject invitation</button>
+            </RefreshForm>
+          </article>
+        )) : <p className="muted">No pending invitations for you on this property.</p>}
+      </section>
+
+      <section className="panel stack" aria-label="Diligence evidence requests">
+        <h2>Diligence evidence requests</h2>
+        <p className="muted">
+          Evidence requests track workspace submissions and professional reviews.
+          Submission or review is not legal verification or title certification.
+        </p>
+        {evidenceRequests.error ? <p className="banner">{evidenceRequests.error}</p> : null}
+        <div className="stack">
+          {evidenceRequests.value?.items?.length ? evidenceRequests.value.items.map((item) => (
+            <article key={item.id} className="card stack">
+              <h2>{item.category}</h2>
+              <p className="claim">{item.description}</p>
+              <div className="meta">
+                <StatusPill label={item.status} />
+                <span>Responsible {item.responsible_subject}</span>
+                <span>{item.created_by}</span>
+                <span>{formatWhen(item.created_at)}</span>
+                {item.legal_verification_claimed ? null : <span>Not legally verified</span>}
+              </div>
+              {item.status === 'open' ? (
+                <>
+                  <RefreshForm className="stack" action={submitEvidenceRequest.bind(null, propertyId, item.id)} next={`/properties/${propertyId}?tab=collaboration&notice=evidence-request-submitted`}>
+                    <label>
+                      Claim id
+                      <select name="claim_id" aria-label="Claim for evidence submission">
+                        <option value="">Select claim</option>
+                        {(claims.value?.items ?? []).map((claim) => (
+                          <option key={claim.id} value={claim.id}>{claim.statement.slice(0, 80)}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Note
+                      <textarea name="note" maxLength={5000} aria-label="Evidence submission note" />
+                    </label>
+                    <button type="submit">Submit evidence</button>
+                  </RefreshForm>
+                  <RefreshForm action={cancelEvidenceRequest.bind(null, propertyId, item.id)} next={`/properties/${propertyId}?tab=collaboration&notice=evidence-request-cancelled`}>
+                    <button className="secondary" type="submit">Cancel request</button>
+                  </RefreshForm>
+                </>
+              ) : null}
+              {item.status === 'submitted' ? (
+                <RefreshForm className="stack" action={reviewEvidenceRequest.bind(null, propertyId, item.id)} next={`/properties/${propertyId}?tab=collaboration&notice=evidence-request-reviewed`}>
+                  <label>
+                    Findings
+                    <textarea name="findings" required maxLength={5000} aria-label="Evidence review findings" />
+                  </label>
+                  <label>
+                    Review status
+                    <select name="review_status" defaultValue="noted" aria-label="Evidence review status">
+                      <option value="noted">noted</option>
+                      <option value="needs_more">needs_more</option>
+                      <option value="accepted_workspace">accepted_workspace</option>
+                    </select>
+                  </label>
+                  <button type="submit">Record workspace review</button>
+                </RefreshForm>
+              ) : null}
+              {item.status === 'reviewed' || item.status === 'submitted' || item.status === 'open' ? (
+                <RefreshForm action={closeEvidenceRequest.bind(null, propertyId, item.id)} next={`/properties/${propertyId}?tab=collaboration&notice=evidence-request-closed`}>
+                  <button className="secondary" type="submit">Close request</button>
+                </RefreshForm>
+              ) : null}
+            </article>
+          )) : <p className="muted">No evidence requests yet.</p>}
+        </div>
+      </section>
+
+      <RefreshForm className="panel stack" action={openEvidenceRequest.bind(null, propertyId)} next={`/properties/${propertyId}?tab=collaboration&notice=evidence-request-opened`}>
+        <h2>Open evidence request</h2>
+        <p className="muted">Requires an open diligence request and a responsible participant who can already read the property.</p>
+        <label>
+          Diligence request
+          <select name="diligence_request_id" required aria-label="Diligence request">
+            <option value="">Select open diligence request</option>
+            {openDiligence.map((item) => (
+              <option key={item.id} value={item.id}>{item.title}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Category
+          <select name="category" defaultValue="other" aria-label="Evidence category">
+            <option value="title_document">title_document</option>
+            <option value="survey">survey</option>
+            <option value="tax">tax</option>
+            <option value="identity">identity</option>
+            <option value="other">other</option>
+          </select>
+        </label>
+        <label>
+          Description
+          <textarea name="description" required maxLength={10000} aria-label="Evidence request description" />
+        </label>
+        <label>
+          Responsible subject
+          <input name="responsible_subject" required maxLength={255} autoComplete="off" aria-label="Responsible subject" />
+        </label>
+        <button type="submit">Open evidence request</button>
+      </RefreshForm>
     </div>
   )
 }

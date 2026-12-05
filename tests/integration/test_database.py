@@ -430,7 +430,7 @@ def test_migration_attributes_only_audited_records(tmp_path):
             for pid in (known,unknown):
                 conn.execute("INSERT INTO properties(id,tenant_id,label,jurisdiction) VALUES(%s,%s,'Legacy','KA')",(pid,A))
             conn.execute("INSERT INTO property_audit_events(tenant_id,property_id,actor_subject,event_type) VALUES(%s,%s,'alice','property.created')",(A,known))
-        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql']
+        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql']
         provision_runtime(upgrade,PASSWORD)
         with psycopg.connect(make_conninfo(upgrade,user='oydp_app',password=PASSWORD)) as conn:
             conn.execute("SELECT set_config('app.tenant_id',%s,true),set_config('app.subject_id','alice',true)",(str(A),))
@@ -2342,3 +2342,180 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
     as_subject('alice')
 
 
+def test_collaboration_invitation_evidence_request_lifecycle(api, private_record):
+    """E03 collaboration: invite → accept → evidence request → submit → review → passport → task → audit."""
+    from datetime import datetime, timedelta, timezone
+
+    pid, peer, headers, _share_data, as_subject = private_record
+    expiry = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()
+
+    claim = api.post(
+        f'/v1/properties/{pid}/claims',
+        headers=headers,
+        json={'statement': 'Collaboration claim remains unverified'},
+    )
+    assert claim.status_code == 201, claim.text
+    claim_id = claim.json()['id']
+
+    diligence = api.post(
+        f'/v1/properties/{pid}/requests',
+        headers=headers,
+        json={'title': 'Collaboration diligence', 'body': 'Invite peer and request evidence'},
+    )
+    assert diligence.status_code == 201, diligence.text
+    diligence_id = diligence.json()['id']
+
+    invited = api.post(
+        f'/v1/properties/{pid}/invitations',
+        headers=headers,
+        json={
+            'invitee_subject': peer,
+            'expires_at': expiry,
+            'permission_scope': 'write',
+            'participant_role': 'diligence_collaborator',
+        },
+    )
+    assert invited.status_code == 201, invited.text
+    invitation = invited.json()
+    token = invitation['invitation_token']
+    invitation_id = invitation['id']
+    assert token and invitation['status'] == 'pending'
+    assert 'token_hash' not in invitation
+
+    listed = api.get(f'/v1/properties/{pid}/invitations', headers=headers)
+    assert listed.status_code == 200, listed.text
+    assert listed.json()['items'][0]['invitation_token'] is None
+
+    as_subject(peer)
+    mine = api.get('/v1/participant-invitations', headers=headers)
+    assert mine.status_code == 200, mine.text
+    assert any(item['id'] == invitation_id for item in mine.json()['items'])
+    # Scoped access denied before acceptance.
+    assert api.get(f'/v1/properties/{pid}', headers=headers).status_code == 404
+    accepted = api.post(
+        f'/v1/participant-invitations/{invitation_id}/accept',
+        headers=headers,
+        json={'invitation_token': token},
+    )
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json()['status'] == 'accepted'
+    assert api.get(f'/v1/properties/{pid}', headers=headers).status_code == 200
+
+    as_subject('alice')
+    evidence_req = api.post(
+        f'/v1/properties/{pid}/evidence-requests',
+        headers=headers,
+        json={
+            'diligence_request_id': diligence_id,
+            'category': 'other',
+            'description': 'Please attach supporting claim evidence',
+            'responsible_subject': peer,
+        },
+    )
+    assert evidence_req.status_code == 201, evidence_req.text
+    assert evidence_req.json()['legal_verification_claimed'] is False
+    request_id = evidence_req.json()['id']
+
+    as_subject(peer)
+    submitted = api.post(
+        f'/v1/properties/{pid}/evidence-requests/{request_id}/submit',
+        headers=headers,
+        json={'claim_id': claim_id, 'note': 'Linked existing claim'},
+    )
+    assert submitted.status_code == 200, submitted.text
+    assert submitted.json()['legal_verification_claimed'] is False
+    assert submitted.json()['request_status'] == 'submitted'
+
+    as_subject('alice')
+    reviewed = api.post(
+        f'/v1/properties/{pid}/evidence-requests/{request_id}/reviews',
+        headers=headers,
+        json={'findings': 'Workspace review noted; not legal certification', 'review_status': 'noted'},
+    )
+    assert reviewed.status_code == 200, reviewed.text
+    assert reviewed.json()['legal_conclusion'] is False
+    history = api.get(f'/v1/properties/{pid}/evidence-requests/{request_id}', headers=headers)
+    assert history.status_code == 200, history.text
+    assert history.json()['request']['status'] == 'reviewed'
+    assert len(history.json()['submissions']) == 1
+    assert len(history.json()['reviews']) == 1
+    closed = api.post(f'/v1/properties/{pid}/evidence-requests/{request_id}/close', headers=headers)
+    assert closed.status_code == 200, closed.text
+    assert closed.json()['status'] == 'closed'
+
+    consent = api.post(f'/v1/properties/{pid}/consents', headers=headers, json={'purpose': 'passport_export'})
+    assert consent.status_code == 200, consent.text
+    passport = api.post(f'/v1/properties/{pid}/passport-versions', headers=headers)
+    assert passport.status_code == 201, passport.text
+    assert passport.json()['title_verified'] is False
+    task = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={'title': 'Post-collaboration follow-up', 'body': 'Ownership unchanged workspace task'},
+    )
+    assert task.status_code == 201, task.text
+    assert task.json()['ownership_changed'] is False
+
+    audit = api.get(f'/v1/properties/{pid}/audit', headers=headers)
+    assert audit.status_code == 200, audit.text
+    event_types = {row['event_type'] for row in audit.json()['items']}
+    assert 'invitation.created' in event_types
+    assert 'invitation.accepted' in event_types
+    assert 'evidence_request.opened' in event_types
+    assert 'evidence_request.submitted' in event_types
+    assert 'evidence_request.reviewed' in event_types
+    assert 'evidence_request.closed' in event_types
+    assert 'passport.version_recorded' in event_types
+    assert 'ownership_action.opened' in event_types
+
+
+def test_invitation_expired_revoked_and_wrong_token_are_unusable(api, private_record):
+    from datetime import datetime, timedelta, timezone
+
+    pid, peer, headers, _share, as_subject = private_record
+    expiry = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+    created = api.post(
+        f'/v1/properties/{pid}/invitations',
+        headers=headers,
+        json={'invitee_subject': peer, 'expires_at': expiry, 'permission_scope': 'read'},
+    )
+    assert created.status_code == 201, created.text
+    invitation_id = created.json()['id']
+    token = created.json()['invitation_token']
+
+    revoked = api.post(f'/v1/properties/{pid}/invitations/{invitation_id}/revoke', headers=headers)
+    assert revoked.status_code == 200, revoked.text
+    assert revoked.json()['status'] == 'revoked'
+    as_subject(peer)
+    assert api.post(
+        f'/v1/participant-invitations/{invitation_id}/accept',
+        headers=headers,
+        json={'invitation_token': token},
+    ).status_code == 404
+
+    as_subject('alice')
+    second = api.post(
+        f'/v1/properties/{pid}/invitations',
+        headers=headers,
+        json={'invitee_subject': peer, 'expires_at': expiry, 'permission_scope': 'read'},
+    )
+    assert second.status_code == 201, second.text
+    as_subject(peer)
+    assert api.post(
+        f'/v1/participant-invitations/{second.json()["id"]}/accept',
+        headers=headers,
+        json={'invitation_token': 'definitely-wrong-token-value'},
+    ).status_code == 404
+    rejected = api.post(
+        f'/v1/participant-invitations/{second.json()["id"]}/reject',
+        headers=headers,
+        json={'invitation_token': second.json()['invitation_token']},
+    )
+    assert rejected.status_code == 200, rejected.text
+    assert rejected.json()['status'] == 'rejected'
+    assert api.post(
+        f'/v1/participant-invitations/{second.json()["id"]}/accept',
+        headers=headers,
+        json={'invitation_token': second.json()['invitation_token']},
+    ).status_code == 404
+    as_subject('alice')

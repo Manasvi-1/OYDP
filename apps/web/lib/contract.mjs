@@ -198,4 +198,22 @@ export function ownershipActionsQuery(propertyId, cursor) {
   return propertyQuery(propertyId, 'ownership-actions', cursor)
 }
 
+export function invitationsQuery(propertyId, cursor) {
+  return propertyQuery(propertyId, 'invitations', cursor)
+}
+
+export function myInvitationsQuery(cursor) {
+  const params = new URLSearchParams({ limit: '25' })
+  if (cursor) params.set('cursor', cursor)
+  return `/v1/participant-invitations?${params.toString()}`
+}
+
+export function evidenceRequestsQuery(propertyId, cursor) {
+  return propertyQuery(propertyId, 'evidence-requests', cursor)
+}
+
+export function evidenceRequestHistoryQuery(propertyId, requestId) {
+  return `/v1/properties/${propertyId}/evidence-requests/${requestId}`
+}
+
 export { SESSION_COOKIE, UUID }
