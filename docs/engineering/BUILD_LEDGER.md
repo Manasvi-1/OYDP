@@ -2,6 +2,76 @@
 
 Append-only style session ledger for autonomous execution. Newest entry first.
 
+## 2026-11-27 — E01 conflict disposition UX depth (P1-2)
+
+### Completed
+
+1. Continued on uncommitted `feat/passport-and-ownership-actions`. Did not switch branches. Preserved prior passport/ownership/collab/dedup dirty tree. Frozen `oydp/` / root `migrations/` untouched. No API/schema changes in this slice (disposition API remains migration 022 / PR #43).
+2. Conflict UX depth on property **Evidence graph** tab:
+   - Loads existing `GET .../evidence-conflict-dispositions` history (reason, actor, outcome, timestamps).
+   - Distinguishes **Signal unresolved** from **Disposition recorded**; outcome tones differ for `noted` vs `kept_unresolved`.
+   - Surfaces read-only withdrawn-citation source edges from the evidence graph (no invented evidence).
+   - Client `DispositionForm` uses `useFormStatus` to disable submit while pending (duplicate-submit guard).
+   - Success/validation/permission/server copy helpers in `lib/disposition.mjs`; bounce errors still via existing `?error=` banner.
+3. Integrity preserved: only `noted` / `kept_unresolved`; signals stay unresolved; no merge/title UI; original conflict history untouched.
+4. Verification (portable PostgreSQL 16 @ `127.0.0.1:55432`, fresh DB `oydp_disposition_ux_test`; Windows `python311._pth` requires sys.path bootstrap):
+   - `apps/api/tests` → **185 passed**, 0 failed, 0 skipped, 1 warning.
+   - `tests/integration` → **124 passed**, 0 failed, 0 skipped, 1 warning (~46s).
+   - `apps/web`: `npm test` → **58 passed**; `npm run typecheck` → exit 0; `npm run build` → exit 0 (Next.js 15.5.28).
+   - `secret_scan_light.py` → `SECRET_SCAN_HITS 0`.
+   - OpenAPI `--check` still reports stale vs dirty API 0.22.0 tree (pre-existing passport/collab drift; not introduced by this web UX slice).
+5. **Not committed / not pushed** (user forbade). Browser E2E with live IdP **BLOCKED**. **T-NEXT-009** PostGIS remains BLOCKED. Not GA.
+
+### Next task (resume here)
+
+Commit/PR only when asked (likely after parking or splitting passport/collab + this UX). Then deepen MFA integration negatives or remaining G-WEB-DEPTH surfaces. Skip T-NEXT-009 while Docker unavailable. Not GA.
+
+---
+
+## 2026-11-27 — E03 collaboration vertical slice (invitations + evidence requests)
+
+### Completed
+
+1. Continued on uncommitted `feat/passport-and-ownership-actions` (API was 0.21.0 / mig 024). Frozen `oydp/` / root `migrations/` untouched. E01/E04/E05 surfaces preserved.
+2. Migration **025** adds `property_participant_invitations` (SHA-256 `token_hash` only; no plaintext at rest), `diligence_evidence_requests` / submissions / reviews with `legal_verification_claimed=false` and `legal_conclusion=false`. Writes via SECURITY DEFINER helpers; RLS + select-only `oydp_app` (token_hash column never granted).
+3. API **0.22.0**: MFA-gated invite create/accept/reject/revoke; evidence-request open/submit/review/close/cancel; list + history; audit events `invitation.*` / `evidence_request.*`. Acceptance atomically grants scoped read/write via existing grant tables. Expired/revoked/wrong-token unusable.
+4. Web property **Collaboration** tab (invitations + evidence requests + workspace reviews) + contract helpers; engines page honesty for E03 collab.
+5. Verification (portable PostgreSQL 16 @ `127.0.0.1:55432`, fresh DB `oydp_collab_test`; Windows `python311._pth` requires sys.path bootstrap):
+   - `apps/api/tests` → **178 passed**, 0 failed, 0 skipped, 1 warning.
+   - `tests/integration` → **124 passed**, 0 failed, 0 skipped, 1 warning (~96s).
+   - OpenAPI export/check → match `0.22.0`. `secret_scan_light.py` → `SECRET_SCAN_HITS 0`.
+   - `apps/web`: `npm test` → **54 passed**; `npm run typecheck` → exit 0; `npm run build` → exit 0 (Next.js 15.5.28).
+6. Lifecycle integration proves invite → accept → evidence request → submit → review → passport → ownership task → audit without title/legal certification.
+7. **Not committed / not pushed** (user forbade). Browser E2E with live IdP **BLOCKED** (no Docker/IdP). **T-NEXT-009** PostGIS remains BLOCKED. Not GA.
+
+### Next task (resume here)
+
+Commit/PR only when asked. Then offers/templates remain out of scope; deepen retention/selective passport sharing or unblock IdP/scanner. Skip T-NEXT-009 while Docker unavailable. Not GA.
+
+---
+
+## 2026-11-26 — E04 passport versions + E05 ownership actions (lifecycle slice)
+
+### Completed
+
+1. Branched `feat/passport-and-ownership-actions` from `feat/property-dedup-candidates` (API 0.20.0 / mig 023). Frozen `oydp/` / root `migrations/` untouched. Dedup surfaces left intact.
+2. Migration **024** adds append-only `property_passport_versions` (consent-gated evidence ref snapshots; `legal_ownership_asserted=false`, `title_verified=false`) and `ownership_action_tasks` (workspace tasks; `ownership_changed=false`, `legal_effect=none`, `source_kind=user_defined` only). Writes via SECURITY DEFINER helpers; RLS + select-only `oydp_app`.
+3. API **0.21.0**: MFA-gated passport version create; list/get versions; MFA-gated ownership-action open/complete/cancel; list; audit events `passport.version_recorded`, `ownership_action.*`. No ownership transfer helpers.
+4. Web property tabs **Passport** and **Ownership tasks** + overview metrics; engines page honesty for E04/E05 partial; contract queries + d.ts.
+5. Verification (portable PostgreSQL 16 @ `127.0.0.1:55432`, fresh DB `oydp_lifecycle_test`; Windows `python311._pth` requires sys.path bootstrap):
+   - `apps/api/tests` → **167 passed**, 0 failed, 0 skipped, 2 warnings.
+   - `tests/integration` → **121 passed**, 0 failed, 0 skipped, 1 warning (~48s).
+   - OpenAPI export/check → match `0.21.0`. `secret_scan_light.py` → `SECRET_SCAN_HITS 0`.
+   - `apps/web`: `npm test` → **54 passed**; `npm run typecheck` → exit 0; `npm run build` → exit 0 (Next.js 15.5.28).
+6. Lifecycle integration proves evidence → review → diligence → passport → ownership task → export/audit without title or ownership assertion.
+7. **Not committed / not pushed** (user did not authorize). **T-NEXT-009** PostGIS remains BLOCKED. Live IdP / scanner / GA unchanged.
+
+### Next task (resume here)
+
+Commit/PR only when asked. Then deepen E03 (invitations / evidence-request templates) or passport selective sharing / retention, still without title claims. Skip T-NEXT-009 while Docker unavailable. Not GA.
+
+---
+
 ## 2026-11-26 — Property dedup candidates (no auto-merge)
 
 ### Completed

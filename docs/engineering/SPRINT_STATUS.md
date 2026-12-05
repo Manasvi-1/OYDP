@@ -1,7 +1,7 @@
 # Sprint status
 
-**Sprint focus:** E01 property dedup **candidates** (API 0.20.0 + `/dedup` web). Disposition PR #43/#44 on main. Do not merge unless CI green and gates re-confirmed.  
-**Date:** 2026-11-26.
+**Sprint focus:** Dirty `feat/passport-and-ownership-actions` (dedup + passport + ownership actions + collab + conflict UX depth). Disposition API/UI base VERIFIED on main (PR #43/#44). Do not merge unless asked and CI green.  
+**Date:** 2026-11-27.
 
 ## Goals
 
@@ -17,13 +17,14 @@
 | PostGIS IDOR / local PostGIS | **BLOCKED** (`T-NEXT-009`, no Docker) |
 | Membership-revoke session posture | Done on main (PR #41). Live IdP revocation still blocked |
 | Evidence conflict dispositions | VERIFIED on main (PR #43/#44) |
+| Conflict UX depth (P1-2) | TESTED locally (history + submit guard; web 58 + API 185 + PG 124); not committed |
 | Property dedup candidates (no auto-merge) | TESTED on `feat/property-dedup-candidates` (API 0.20.0; mig 023; 161 unit + 118 PG; web 54) |
 | Live Keycloak verification | Blocked |
 | GA readiness | Not in sprint — gates open |
 
 ## In flight
 
-- Property dedup candidates feature branch pending PR CI / merge gates.
+- Uncommitted stack on `feat/passport-and-ownership-actions` (dedup → E04/E05 → E03 collab → disposition UX depth). Split/commit only when asked.
 
 ## Carry-over
 

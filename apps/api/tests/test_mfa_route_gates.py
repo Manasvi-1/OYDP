@@ -113,6 +113,65 @@ def _headers(token: str):
                 }
             },
         ),
+        ('post', '/v1/properties/{pid}/passport-versions', {}),
+        (
+            'post',
+            '/v1/properties/{pid}/ownership-actions',
+            {'json': {'title': 'Task gate', 'body': 'Ownership action MFA gate'}},
+        ),
+        (
+            'post',
+            '/v1/properties/{pid}/ownership-actions/{aid}/complete',
+            {'json': {'completion_note': 'Completed under MFA gate check'}},
+        ),
+        ('post', '/v1/properties/{pid}/ownership-actions/{aid}/cancel', {}),
+        (
+            'post',
+            '/v1/properties/{pid}/invitations',
+            {
+                'json': {
+                    'invitee_subject': 'bob',
+                    'expires_at': '2099-01-01T00:00:00+00:00',
+                    'permission_scope': 'read',
+                    'participant_role': 'viewer',
+                }
+            },
+        ),
+        ('post', '/v1/properties/{pid}/invitations/{iid}/revoke', {}),
+        (
+            'post',
+            '/v1/participant-invitations/{iid}/accept',
+            {'json': {'invitation_token': 'synthetic-invitation-token'}},
+        ),
+        (
+            'post',
+            '/v1/participant-invitations/{iid}/reject',
+            {'json': {'invitation_token': 'synthetic-invitation-token'}},
+        ),
+        (
+            'post',
+            '/v1/properties/{pid}/evidence-requests',
+            {
+                'json': {
+                    'diligence_request_id': str(uuid4()),
+                    'category': 'other',
+                    'description': 'Need supporting papers',
+                    'responsible_subject': 'bob',
+                }
+            },
+        ),
+        (
+            'post',
+            '/v1/properties/{pid}/evidence-requests/{rid}/submit',
+            {'json': {'claim_id': str(uuid4()), 'note': 'Attached claim'}},
+        ),
+        (
+            'post',
+            '/v1/properties/{pid}/evidence-requests/{rid}/reviews',
+            {'json': {'findings': 'Workspace note only', 'review_status': 'noted'}},
+        ),
+        ('post', '/v1/properties/{pid}/evidence-requests/{rid}/close', {}),
+        ('post', '/v1/properties/{pid}/evidence-requests/{rid}/cancel', {}),
         ('post', '/v1/tenant/membership-revocations', {'json': {'subject_id': 'bob'}}),
         ('post', '/v1/tenant/session-invalidations', {'json': {'subject_id': 'bob'}}),
     ],
@@ -120,7 +179,10 @@ def _headers(token: str):
 def test_high_risk_routes_reject_password_only_amr(mfa_client, method, path, kwargs):
     client, token, now = mfa_client
     pid = str(uuid4())
-    target = path.format(pid=pid, did=str(uuid4()), cid=str(uuid4()))
+    target = path.format(
+        pid=pid, did=str(uuid4()), cid=str(uuid4()), aid=str(uuid4()),
+        iid=str(uuid4()), rid=str(uuid4()),
+    )
     response = getattr(client, method)(
         target,
         headers=_headers(token(amr=['pwd'], auth_time=now)),

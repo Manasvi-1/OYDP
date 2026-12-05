@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OYDP — Own Your Dream Property | Property Lifecycle Operating System</title>
+<meta name="description" content="OYDP — Own Your Dream Property. A research-first, 13-engine property lifecycle operating system for Karnataka & Telangana. Concept, architecture and design © 2026 Manasvi Gowda P. All Rights Reserved.">
+<meta name="author" content="Manasvi Gowda P">
+<meta name="theme-color" content="#060A12">
+<meta property="og:title" content="OYDP — Own Your Dream Property">
+<meta property="og:description" content="13 engines. One provable property story. Research-first property intelligence for Karnataka & Telangana.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060A12'/%3E%3Cpath d='M14 34 L32 18 L50 34' stroke='%23F2B33D' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='20' y='36' width='10' height='10' fill='%2312705A'/%3E%3Crect x='34' y='36' width='10' height='10' fill='%234C8DFF'/%3E%3Ccircle cx='32' cy='50' r='3' fill='%23F2B33D'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/fraunces@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/space-grotesk@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5/index.css">
+<style>
+/* ============ OYDP DESIGN SYSTEM — © 2026 Manasvi Gowda P ============ */
+:root{
+  --ink:#060A12; --ink2:#0A101C; --panel:#0D1524; --panel2:#111B2E; --panel3:#16223A;
+  --line:rgba(150,172,208,.14); --line2:rgba(150,172,208,.26);
+  --estate:#0E4D3C; --estate2:#12705A; --mint:#3ECF8E;
+  --gold:#F2B33D; --gold2:#FFD27A; --saffron:#FF9E2C;
+  --blue:#4C8DFF; --cyan:#39C6E8; --terra:#E4572E; --magenta:#E858B8; --violet:#9D7BFF; --lime:#A8E05F;
+  --ok:#34D399; --warn:#F5B83D; --danger:#F0563E; --info:#4C8DFF;
+  --parch:#F3ECDD; --parch2:#E9DEC6; --inkwarm:#241C10; --warmmut:#6E614B;
+  --txt:#E9EEF7; --mut:#9AA7BD; --mut2:#66758F;
+  --disp:'Fraunces Variable',Georgia,serif;
+  --ui:'Space Grotesk Variable',system-ui,sans-serif;
+  --mono:'JetBrains Mono Variable',ui-monospace,monospace;
+  --ease:cubic-bezier(.22,.9,.28,1);
+  --navh:72px;
+  --glow-gold:0 0 0 1px rgba(242,179,61,.35),0 8px 32px -8px rgba(242,179,61,.45);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--txt);font-family:var(--ui);font-size:16px;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(242,179,61,.85);color:#1A1206}
+/* Scrollbars in the artifact's own language */
+*{scrollbar-width:thin;scrollbar-color:#1E5C49 #0A101C}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:#0A101C}
+*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#1E5C49,#8A6420);border-radius:8px;border:2px solid #0A101C}
+*::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#2C8A6E,#F2B33D)}
+.parchscroll{scrollbar-color:#B49A62 #E9DEC6}
+.parchscroll::-webkit-scrollbar-track{background:#E9DEC6}
+.parchscroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#B49A62,#8A6420);border-color:#E9DEC6}
+a{color:inherit;text-decoration:none}
+button{font-family:var(--ui);cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:var(--ui)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+img,svg,canvas{display:block;max-width:100%}
+section{position:relative;scroll-margin-top:calc(var(--navh) + 16px)}
+.wrap{width:min(1240px,92%);margin:0 auto;position:relative;z-index:2}
+.mono{font-family:var(--mono)}
+/* grain */
+.grain{position:fixed;inset:-50%;z-index:60;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  animation:grain 9s steps(6) infinite}
+@keyframes grain{0%,100%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-4%)}60%{transform:translate(-3%,-2%)}80%{transform:translate(4%,2%)}}
+/* ============ NAV ============ */
+#nav{position:fixed;top:0;left:0;right:0;height:var(--navh);z-index:100;display:flex;align-items:center;
+  background:rgba(6,10,18,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--line);transition:background .4s}
+#nav .wrap{display:flex;align-items:center;gap:26px;width:min(1320px,94%)}
+.brand{display:flex;align-items:center;gap:11px;flex-shrink:0}
+.brand svg{width:36px;height:36px}
+.brand b{font-family:var(--disp);font-weight:640;font-size:1.22rem;letter-spacing:.02em}
+.brand small{display:block;font-family:var(--mono);font-size:.56rem;letter-spacing:.24em;color:var(--gold);text-transform:uppercase;margin-top:1px}
+#navLinks{display:flex;gap:4px;margin-left:auto}
+#navLinks a{padding:8px 13px;border-radius:9px;font-size:.86rem;font-weight:500;color:var(--mut);transition:.25s;position:relative}
+#navLinks a:hover{color:var(--txt);background:rgba(150,172,208,.08)}
+#navLinks a.active{color:var(--gold2)}
+#navLinks a.active::after{content:"";position:absolute;left:13px;right:13px;bottom:3px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--estate2))}
+.navcta{flex-shrink:0;padding:9px 18px;border-radius:10px;font-weight:600;font-size:.85rem;color:#1A1206;
+  background:linear-gradient(120deg,var(--gold2),var(--gold) 55%,var(--saffron));box-shadow:0 4px 18px -6px rgba(242,179,61,.55);transition:.25s}
+.navcta:hover{transform:translateY(-1px);box-shadow:0 8px 26px -6px rgba(242,179,61,.7)}
+#navToggle{display:none;margin-left:auto;width:42px;height:42px;border-radius:10px;border:1px solid var(--line2);flex-direction:column;align-items:center;justify-content:center;gap:5px}
+#navToggle span{width:18px;height:2px;background:var(--txt);border-radius:2px;transition:.3s}
+#navToggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+#navToggle.open span:nth-child(2){opacity:0}
+#navToggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+#mobileMenu{position:fixed;top:var(--navh);left:0;right:0;z-index:99;background:rgba(8,13,23,.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--line2);
+  display:none;flex-direction:column;padding:14px 5% 22px;gap:2px;transform:translateY(-8px);opacity:0;transition:.3s var(--ease)}
+#mobileMenu.show{transform:none;opacity:1}
+#mobileMenu a{padding:13px 10px;border-radius:10px;font-weight:500;color:var(--mut);border-bottom:1px solid rgba(150,172,208,.07)}
+#mobileMenu a:hover{color:var(--gold2);background:rgba(242,179,61,.06)}
+#scrollProgress{position:fixed;top:var(--navh);left:0;height:2px;z-index:101;width:0%;background:linear-gradient(90deg,var(--estate2),var(--gold),var(--terra));box-shadow:0 0 12px rgba(242,179,61,.6)}
+/* ============ HERO ============ */
+#home{min-height:100svh;display:flex;align-items:center;padding:calc(var(--navh) + 46px) 0 70px;overflow:hidden;
+  background:radial-gradient(1100px 620px at 12% -8%,rgba(18,112,90,.34),transparent 60%),
+             radial-gradient(900px 560px at 88% 12%,rgba(76,141,255,.16),transparent 60%),
+             radial-gradient(760px 520px at 70% 100%,rgba(242,179,61,.10),transparent 60%),var(--ink)}
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.aurora{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;z-index:0;pointer-events:none}
+.au1{width:560px;height:560px;left:-160px;top:-120px;background:radial-gradient(circle,rgba(18,112,90,.55),transparent 70%);animation:drift1 22s ease-in-out infinite alternate}
+.au2{width:480px;height:480px;right:-120px;top:22%;background:radial-gradient(circle,rgba(76,141,255,.3),transparent 70%);animation:drift2 26s ease-in-out infinite alternate}
+.au3{width:420px;height:420px;left:34%;bottom:-180px;background:radial-gradient(circle,rgba(242,179,61,.22),transparent 70%);animation:drift1 30s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(90px,60px) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-70px,80px) scale(.9)}}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.68rem;letter-spacing:.26em;text-transform:uppercase;color:var(--gold);
+  border:1px solid rgba(242,179,61,.3);padding:7px 14px;border-radius:100px;background:rgba(242,179,61,.06)}
+.eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);animation:blink 2.4s infinite}
+@keyframes blink{50%{opacity:.35}}
+h1{font-family:var(--disp);font-weight:560;font-size:clamp(2.7rem,5.6vw,4.7rem);line-height:1.04;letter-spacing:-.015em;margin:26px 0 22px}
+h1 .grad{background:linear-gradient(100deg,var(--gold2) 5%,var(--saffron) 45%,var(--terra) 90%);-webkit-background-clip:text;background-clip:text;color:transparent;font-style:italic;font-weight:480}
+h1 .ln{display:block;overflow:hidden}
+h1 .ln>span{display:inline-block;transform:translateY(110%);animation:riseIn 1s var(--ease) forwards}
+h1 .ln:nth-child(2)>span{animation-delay:.12s}
+h1 .ln:nth-child(3)>span{animation-delay:.24s}
+@keyframes riseIn{to{transform:none}}
+.hero-sub{color:var(--mut);font-size:1.06rem;max-width:56ch;opacity:0;animation:fadeUp .9s .5s var(--ease) forwards}
+.hero-sub b{color:var(--txt);font-weight:600}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.hero-ctas{display:flex;gap:14px;margin:32px 0 34px;flex-wrap:wrap;opacity:0;animation:fadeUp .9s .65s var(--ease) forwards}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:14px 26px;border-radius:12px;font-weight:600;font-size:.95rem;transition:.28s var(--ease)}
+.btn-gold{color:#1A1206;background:linear-gradient(120deg,var(--gold2),var(--gold) 55%,var(--saffron));box-shadow:0 6px 24px -8px rgba(242,179,61,.6)}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 12px 34px -8px rgba(242,179,61,.75)}
+.btn-ghost{border:1px solid var(--line2);color:var(--txt);background:rgba(150,172,208,.05)}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold2);background:rgba(242,179,61,.07);transform:translateY(-2px)}
+.hero-stats{display:flex;gap:0;flex-wrap:wrap;opacity:0;animation:fadeUp .9s .8s var(--ease) forwards;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(10,16,28,.55);backdrop-filter:blur(8px)}
+.hstat{padding:15px 22px;border-right:1px solid var(--line);flex:1;min-width:120px}
+.hstat:last-child{border-right:none}
+.hstat b{font-family:var(--disp);font-size:1.55rem;font-weight:600;display:block;line-height:1.1}
+.hstat span{font-family:var(--mono);font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut2)}
+.hstat:nth-child(1) b{color:var(--gold2)}.hstat:nth-child(2) b{color:var(--mint)}.hstat:nth-child(3) b{color:var(--blue)}.hstat:nth-child(4) b{color:var(--terra)}
+/* passport card */
+.passport-zone{position:relative;perspective:1100px;opacity:0;animation:fadeUp 1s .7s var(--ease) forwards}
+#passportCard{position:relative;border-radius:20px;padding:26px 26px 22px;transform-style:preserve-3d;transition:transform .2s ease-out;
+  background:linear-gradient(150deg,rgba(18,28,48,.92),rgba(10,16,28,.94));border:1px solid rgba(242,179,61,.28);
+  box-shadow:0 30px 80px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.07)}
+#passportCard::before{content:"";position:absolute;inset:0;border-radius:20px;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,210,122,.09) 45%,rgba(76,141,255,.08) 55%,transparent 70%);background-size:250% 250%;animation:sheen 7s ease-in-out infinite}
+@keyframes sheen{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
+.pp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.pp-head .t{font-family:var(--mono);font-size:.62rem;letter-spacing:.24em;color:var(--gold);text-transform:uppercase}
+.pp-head .t b{display:block;font-family:var(--disp);font-size:1.15rem;letter-spacing:.02em;color:var(--txt);text-transform:none;margin-top:3px}
+.pp-id{font-family:var(--mono);font-size:.72rem;color:var(--cyan);background:rgba(57,198,232,.08);border:1px solid rgba(57,198,232,.25);padding:5px 10px;border-radius:7px;margin-bottom:16px;display:inline-block}
+.pp-rows{display:grid;gap:9px;margin-bottom:16px}
+.pp-row{display:flex;justify-content:space-between;font-size:.83rem;padding-bottom:8px;border-bottom:1px dashed rgba(150,172,208,.14)}
+.pp-row span{color:var(--mut2)}.pp-row b{font-weight:500;font-family:var(--mono);font-size:.76rem}
+.pp-ev{display:flex;flex-wrap:wrap;gap:7px}
+.evchip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.6rem;letter-spacing:.05em;padding:5px 10px;border-radius:100px;border:1px solid var(--line2);color:var(--mut)}
+.evchip i{width:6px;height:6px;border-radius:50%}
+.pp-note{margin-top:15px;font-family:var(--mono);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut2);display:flex;align-items:center;gap:8px}
+.pp-note::before{content:"";width:26px;height:1px;background:var(--gold)}
+.float-chip{position:absolute;font-family:var(--mono);font-size:.62rem;padding:8px 13px;border-radius:10px;background:rgba(13,21,36,.92);border:1px solid var(--line2);box-shadow:0 12px 32px -12px rgba(0,0,0,.7);animation:bob 5s ease-in-out infinite;z-index:3}
+.fc1{top:-18px;right:8%;color:var(--mint);border-color:rgba(62,207,142,.35)}
+.fc2{bottom:-16px;left:-4%;color:var(--gold2);border-color:rgba(242,179,61,.35);animation-delay:1.4s}
+@keyframes bob{50%{transform:translateY(-9px)}}
+.scrollcue{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);z-index:3;font-family:var(--mono);font-size:.58rem;letter-spacing:.3em;color:var(--mut2);text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:8px}
+.scrollcue::after{content:"";width:1px;height:34px;background:linear-gradient(180deg,var(--gold),transparent);animation:cue 1.8s infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}55%{transform:scaleY(1);transform-origin:top}56%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+/* marquee */
+.marquee{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(10,16,28,.6);overflow:hidden;padding:15px 0;position:relative;z-index:2}
+.mq-track{display:flex;gap:44px;width:max-content;animation:mq 46s linear infinite;font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--mut2);white-space:nowrap}
+.marquee:hover .mq-track{animation-play-state:paused}
+.mq-track em{color:var(--gold);font-style:normal;margin-right:44px}
+@keyframes mq{to{transform:translateX(-50%)}}
+/* ============ SECTION SCAFFOLD ============ */
+.sec{padding:110px 0}
+.sec-head{max-width:760px;margin-bottom:52px}
+.sec-eyebrow{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:.66rem;letter-spacing:.28em;text-transform:uppercase;color:var(--h,var(--gold));margin-bottom:16px}
+.sec-eyebrow::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--h,var(--gold));box-shadow:0 0 12px var(--h,var(--gold));transform:rotate(45deg)}
+h2{font-family:var(--disp);font-weight:560;font-size:clamp(1.9rem,3.6vw,3rem);line-height:1.1;letter-spacing:-.01em}
+h2 em{font-style:italic;font-weight:460;color:var(--h,var(--gold2))}
+.sec-sub{color:var(--mut);margin-top:16px;font-size:1rem;max-width:64ch}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s var(--ease) var(--d,0s),transform .8s var(--ease) var(--d,0s)}
+.reveal.in{opacity:1;transform:none}
+/* ============ VISION ============ */
+#vision{background:linear-gradient(180deg,var(--ink) 0%,#081019 50%,var(--ink) 100%)}
+#vision::before{content:"";position:absolute;inset:0;background:radial-gradient(800px 400px at 90% 20%,rgba(76,141,255,.08),transparent 60%);pointer-events:none}
+.vision-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;margin-bottom:64px;align-items:start}
+.vision-copy p{color:var(--mut);margin-bottom:16px}
+.vision-copy p b{color:var(--txt)}
+.isnot{border:1px solid var(--line);border-radius:18px;background:linear-gradient(160deg,var(--panel),var(--ink2));overflow:hidden}
+.isnot .row{display:flex;gap:16px;padding:19px 22px;border-bottom:1px solid var(--line);align-items:flex-start;transition:.25s}
+.isnot .row:last-child{border-bottom:none}
+.isnot .row:hover{background:rgba(242,179,61,.04)}
+.isnot .tag{font-family:var(--mono);font-size:.58rem;letter-spacing:.14em;padding:5px 10px;border-radius:6px;flex-shrink:0;margin-top:3px;text-transform:uppercase}
+.tag-not{color:var(--danger);border:1px solid rgba(240,86,62,.35);background:rgba(240,86,62,.07)}
+.tag-is{color:var(--mint);border:1px solid rgba(62,207,142,.35);background:rgba(62,207,142,.07)}
+.isnot .row p{font-size:.88rem;color:var(--mut)}
+.isnot .row p b{color:var(--txt);display:block;font-size:.95rem;margin-bottom:2px}
+/* lifecycle */
+.lc-shell{border:1px solid var(--line);border-radius:20px;background:linear-gradient(160deg,rgba(14,77,60,.14),rgba(13,21,36,.7));padding:30px 28px;position:relative;overflow:hidden}
+.lc-shell::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.lc-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px;flex-wrap:wrap}
+.lc-top h3{font-family:var(--disp);font-size:1.3rem;font-weight:560}
+.lc-ctrl{display:flex;gap:8px}
+.lc-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--mut);transition:.2s;font-size:.9rem}
+.lc-btn:hover{border-color:var(--gold);color:var(--gold2)}
+#lcAuto{width:auto;padding:0 15px;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase}
+#lcAuto.on{border-color:var(--mint);color:var(--mint);background:rgba(62,207,142,.08)}
+#lifecycleRail{display:flex;gap:0;overflow-x:auto;padding:6px 2px 18px;scroll-snap-type:x proximity}
+.lc-node{flex-shrink:0;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:9px;width:104px;position:relative;padding-top:4px}
+.lc-node::before{content:"";position:absolute;top:19px;left:50%;width:100%;height:2px;background:var(--line2)}
+.lc-node:last-child::before{display:none}
+.lc-dot{width:32px;height:32px;border-radius:50%;border:2px solid var(--line2);background:var(--ink2);display:grid;place-items:center;font-family:var(--mono);font-size:.62rem;color:var(--mut2);position:relative;z-index:1;transition:.3s var(--ease)}
+.lc-node span{font-size:.66rem;text-align:center;color:var(--mut2);line-height:1.3;font-weight:500;transition:.3s}
+.lc-node:hover .lc-dot{border-color:var(--gold);color:var(--gold2)}
+.lc-node.active .lc-dot{border-color:var(--gold);background:linear-gradient(140deg,var(--gold),var(--saffron));color:#1A1206;box-shadow:0 0 20px rgba(242,179,61,.5);transform:scale(1.18)}
+.lc-node.active span{color:var(--gold2)}
+.lc-node.done .lc-dot{border-color:var(--estate2);color:var(--mint)}
+.lc-node.done::before{background:linear-gradient(90deg,var(--estate2),var(--line2))}
+#lcDetail{margin-top:8px;border-top:1px dashed var(--line2);padding-top:22px;display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;min-height:110px}
+#lcDetail .num{font-family:var(--disp);font-size:2.6rem;font-weight:500;color:var(--gold);line-height:1;font-style:italic}
+#lcDetail h4{font-size:1.08rem;font-weight:600;margin-bottom:5px}
+#lcDetail p{color:var(--mut);font-size:.88rem;max-width:62ch}
+#lcEngines{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+#lcEngines .mono{font-size:.6rem;color:var(--mut2);letter-spacing:.14em;text-transform:uppercase}
+.lc-echips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.lc-echip{font-family:var(--mono);font-size:.62rem;padding:4px 9px;border-radius:6px;border:1px solid rgba(242,179,61,.3);color:var(--gold2);background:rgba(242,179,61,.06);cursor:pointer;transition:.2s}
+.lc-echip:hover{background:rgba(242,179,61,.16)}
+/* ============ ENGINES ============ */
+#engines{background:radial-gradient(1000px 560px at 8% 10%,rgba(14,77,60,.28),transparent 60%),radial-gradient(700px 400px at 95% 85%,rgba(242,179,61,.06),transparent 60%),var(--ink2)}
+.eng-toolbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:30px}
+.eng-search{position:relative;flex:1;min-width:220px;max-width:340px}
+.eng-search input{width:100%;padding:12px 16px 12px 40px;border-radius:12px;border:1px solid var(--line2);background:rgba(10,16,28,.7);color:var(--txt);font-size:.88rem;transition:.25s}
+.eng-search input:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3px rgba(242,179,61,.15)}
+.eng-search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--mut2)}
+.eng-search kbd{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:.62rem;color:var(--mut2);border:1px solid var(--line2);border-radius:5px;padding:2px 7px}
+#engineFilters{display:flex;gap:7px;flex-wrap:wrap}
+.fchip{padding:8px 15px;border-radius:100px;border:1px solid var(--line2);font-size:.76rem;font-weight:500;color:var(--mut);transition:.22s}
+.fchip:hover{color:var(--txt);border-color:var(--mut2)}
+.fchip.active{color:#1A1206;background:linear-gradient(120deg,var(--gold2),var(--gold));border-color:transparent;font-weight:600}
+#engineCount{margin-left:auto;font-family:var(--mono);font-size:.66rem;letter-spacing:.16em;color:var(--mut2);text-transform:uppercase}
+#engineGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:16px}
+.ecard{--h:var(--gold);position:relative;border:1px solid var(--line);border-radius:17px;padding:22px 21px 18px;background:linear-gradient(165deg,var(--panel) 0%,var(--ink2) 100%);cursor:pointer;transition:.3s var(--ease);overflow:hidden;text-align:left;display:flex;flex-direction:column;gap:12px}
+.ecard::before{content:"";position:absolute;inset:0;background:radial-gradient(340px 200px at 20% 0%,color-mix(in srgb,var(--h) 14%,transparent),transparent 70%);opacity:0;transition:.35s}
+.ecard:hover{transform:translateY(-5px);border-color:color-mix(in srgb,var(--h) 55%,transparent);box-shadow:0 22px 48px -18px rgba(0,0,0,.8),0 0 0 1px color-mix(in srgb,var(--h) 25%,transparent)}
+.ecard:hover::before{opacity:1}
+.ecard .top{display:flex;align-items:center;justify-content:space-between}
+.ecard .num{font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;color:var(--h)}
+.ecard .status{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.55rem;letter-spacing:.1em;color:var(--mint);text-transform:uppercase}
+.ecard .status i{width:5px;height:5px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.ecard .icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--h) 40%,transparent);background:color-mix(in srgb,var(--h) 10%,transparent);color:var(--h);transition:.3s}
+.ecard:hover .icon{transform:scale(1.08) rotate(-4deg);box-shadow:0 0 22px color-mix(in srgb,var(--h) 35%,transparent)}
+.ecard .icon svg{width:22px;height:22px}
+.ecard h3{font-size:1rem;font-weight:600;line-height:1.3}
+.ecard p{font-size:.8rem;color:var(--mut);line-height:1.5;flex:1}
+.ecard .tags{display:flex;gap:6px;flex-wrap:wrap}
+.ecard .tags span{font-family:var(--mono);font-size:.56rem;letter-spacing:.06em;padding:3px 8px;border-radius:5px;background:rgba(150,172,208,.08);color:var(--mut2);border:1px solid var(--line)}
+.ecard .open{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;color:var(--h);text-transform:uppercase;display:flex;align-items:center;gap:7px;opacity:.75;transition:.25s}
+.ecard:hover .open{opacity:1;gap:11px}
+#engineEmpty{display:none;padding:60px 20px;text-align:center;color:var(--mut2);border:1px dashed var(--line2);border-radius:16px;font-size:.9rem}
+/* drawer */
+#drawerOverlay{position:fixed;inset:0;background:rgba(4,7,13,.7);backdrop-filter:blur(4px);z-index:140;opacity:0;pointer-events:none;transition:.35s}
+#drawerOverlay.show{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);z-index:150;background:linear-gradient(170deg,#0E1728,#080D18);border-left:1px solid var(--line2);transform:translateX(102%);transition:transform .45s var(--ease);display:flex;flex-direction:column;box-shadow:-40px 0 90px rgba(0,0,0,.6)}
+#drawer.show{transform:none}
+.dr-head{padding:22px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;flex-shrink:0}
+.dr-head .n{font-family:var(--mono);font-size:.7rem;letter-spacing:.2em;color:var(--dh,var(--gold))}
+.dr-head h3{font-family:var(--disp);font-size:1.25rem;font-weight:580;flex:1;line-height:1.2}
+.dr-nav{display:flex;gap:7px}
+.dr-nav button,#drawerClose{width:36px;height:36px;border-radius:9px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--mut);transition:.2s;font-size:.95rem}
+.dr-nav button:hover,#drawerClose:hover{border-color:var(--gold);color:var(--gold2)}
+#drawerBody{overflow-y:auto;padding:26px;flex:1}
+.dr-block{margin-bottom:26px}
+.dr-block .lbl{font-family:var(--mono);font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;color:var(--dh,var(--gold));margin-bottom:11px;display:flex;align-items:center;gap:9px}
+.dr-block .lbl::after{content:"";flex:1;height:1px;background:var(--line)}
+.dr-block p{color:var(--mut);font-size:.9rem}
+.dr-list{list-style:none;display:grid;gap:9px}
+.dr-list li{display:flex;gap:11px;font-size:.86rem;color:var(--mut);align-items:flex-start}
+.dr-list li::before{content:"◆";color:var(--dh,var(--gold));font-size:.6rem;margin-top:5px;flex-shrink:0}
+.dr-list.defer li::before{content:"◇";color:var(--mut2)}
+.dr-list.defer li{color:var(--mut2)}
+.dr-chips{display:flex;flex-wrap:wrap;gap:7px}
+.dr-chips span{font-family:var(--mono);font-size:.64rem;padding:6px 11px;border-radius:8px;border:1px solid var(--line2);color:var(--mut);background:rgba(150,172,208,.05)}
+.dr-guard{border:1px solid rgba(245,184,61,.3);background:rgba(245,184,61,.06);border-radius:12px;padding:15px 17px;font-size:.82rem;color:var(--gold2);display:flex;gap:11px}
+.dr-guard svg{width:18px;height:18px;flex-shrink:0;margin-top:2px}
+/* ============ STUDIO ============ */
+#studio{background:radial-gradient(900px 500px at 92% 8%,rgba(76,141,255,.13),transparent 60%),radial-gradient(700px 500px at 5% 90%,rgba(157,123,255,.09),transparent 60%),var(--ink)}
+.st-tabs{display:inline-flex;gap:5px;border:1px solid var(--line2);border-radius:13px;padding:5px;background:rgba(10,16,28,.7);margin-bottom:26px}
+.st-tab{padding:10px 22px;border-radius:9px;font-size:.85rem;font-weight:600;color:var(--mut);transition:.25s;display:flex;align-items:center;gap:9px}
+.st-tab .mono{font-size:.6rem;color:var(--mut2)}
+.st-tab.active{background:linear-gradient(120deg,rgba(76,141,255,.2),rgba(157,123,255,.18));color:var(--txt);box-shadow:inset 0 0 0 1px rgba(76,141,255,.4)}
+.st-tab.active .mono{color:var(--blue)}
+.st-pane{display:none}
+.st-pane.active{display:block;animation:fadeUp .5s var(--ease)}
+.st-grid{display:grid;grid-template-columns:1fr 330px;gap:20px;align-items:start}
+.canvas-shell{border:1px solid var(--line2);border-radius:18px;background:#0A0F1B;overflow:hidden;position:relative}
+.canvas-shell .cs-head{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2)}
+.cs-head .live{display:flex;align-items:center;gap:7px;color:var(--mint)}
+.cs-head .live i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 9px var(--mint);animation:blink 2s infinite}
+#layoutWrap{position:relative;height:clamp(340px,44vw,540px)}
+#layoutCanvas,#cashCanvas{width:100%;height:100%}
+#lcTooltip{position:absolute;pointer-events:none;background:rgba(8,13,23,.95);border:1px solid var(--gold);border-radius:10px;padding:9px 13px;font-family:var(--mono);font-size:.66rem;line-height:1.7;color:var(--txt);opacity:0;transition:opacity .15s;z-index:5;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#lcTooltip b{color:var(--gold2)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.metric{background:#0C1322;padding:13px 15px}
+.metric b{font-family:var(--mono);font-size:1rem;font-weight:600;display:block;color:var(--txt)}
+.metric span{font-family:var(--mono);font-size:.55rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut2)}
+.metric.gold b{color:var(--gold2)}.metric.mint b{color:var(--mint)}.metric.blue b{color:var(--blue)}.metric.terra b{color:var(--terra)}.metric.violet b{color:var(--violet)}.metric.warn b{color:var(--warn)}
+.legend-row{display:flex;gap:16px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:.6rem;color:var(--mut2);align-items:center}
+.legend-row .lg{display:flex;align-items:center;gap:6px}
+.legend-row .sw{width:11px;height:11px;border-radius:3px}
+.legend-row .hint{margin-left:auto;color:var(--gold);letter-spacing:.04em}
+/* control panel */
+.ctl-panel{border:1px solid var(--line2);border-radius:18px;background:linear-gradient(170deg,var(--panel2),var(--ink2));padding:20px;position:sticky;top:calc(var(--navh) + 16px);max-height:calc(100vh - var(--navh) - 32px);overflow-y:auto}
+.ctl-panel h4{font-family:var(--mono);font-size:.6rem;letter-spacing:.26em;text-transform:uppercase;color:var(--blue);margin:18px 0 12px;display:flex;align-items:center;gap:9px}
+.ctl-panel h4:first-child{margin-top:0}
+.ctl-panel h4::after{content:"";flex:1;height:1px;background:var(--line)}
+.ctl{margin-bottom:13px}
+.ctl .lab{display:flex;justify-content:space-between;font-size:.76rem;color:var(--mut);margin-bottom:6px}
+.ctl .lab output{font-family:var(--mono);font-size:.7rem;color:var(--gold2)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(90deg,var(--estate2),var(--blue));opacity:.85}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--gold2);border:2px solid #1A1206;margin-top:-6px;box-shadow:0 0 0 3px rgba(242,179,61,.25),0 2px 8px rgba(0,0,0,.5);transition:.15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2);box-shadow:0 0 0 5px rgba(242,179,61,.3)}
+input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:linear-gradient(90deg,var(--estate2),var(--blue))}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--gold2);border:2px solid #1A1206}
+.ctl select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--ink2);color:var(--txt);font-size:.82rem;cursor:pointer}
+.ctl select:focus{border-color:var(--blue);outline:none}
+.tgl-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:.78rem;color:var(--mut)}
+.tgl{position:relative;width:40px;height:22px;flex-shrink:0}
+.tgl input{opacity:0;width:100%;height:100%;position:absolute;cursor:pointer;z-index:2;margin:0}
+.tgl .tr{position:absolute;inset:0;border-radius:100px;background:var(--ink);border:1px solid var(--line2);transition:.25s}
+.tgl .tr::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--mut2);transition:.25s var(--ease)}
+.tgl input:checked+.tr{background:rgba(62,207,142,.2);border-color:var(--mint)}
+.tgl input:checked+.tr::after{left:20px;background:var(--mint);box-shadow:0 0 10px rgba(62,207,142,.6)}
+.ctl-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}
+.abtn{padding:11px 10px;border-radius:10px;font-size:.76rem;font-weight:600;border:1px solid var(--line2);color:var(--mut);transition:.22s;display:flex;align-items:center;justify-content:center;gap:7px}
+.abtn:hover{color:var(--txt);border-color:var(--mut2);transform:translateY(-1px)}
+.abtn.gold{grid-column:1/-1;color:#1A1206;background:linear-gradient(120deg,var(--gold2),var(--gold));border:none}
+.abtn.gold:hover{box-shadow:0 8px 22px -8px rgba(242,179,61,.7)}
+.abtn.blue{color:var(--blue);border-color:rgba(76,141,255,.4)}
+.abtn.blue:hover{background:rgba(76,141,255,.1)}
+.st-note{margin-top:16px;font-size:.72rem;color:var(--mut2);border-left:2px solid var(--warn);padding-left:12px;line-height:1.55}
+.st-note b{color:var(--warn)}
+/* feasibility */
+.fe-grid{display:grid;grid-template-columns:330px 1fr;gap:20px;align-items:start}
+.scen-row{display:flex;gap:6px;margin-bottom:16px}
+.fscen{flex:1;padding:9px 6px;border-radius:9px;border:1px solid var(--line2);font-size:.7rem;font-weight:600;color:var(--mut);transition:.2s}
+.fscen.active{color:var(--gold2);border-color:var(--gold);background:rgba(242,179,61,.09)}
+.fe-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.fres{border:1px solid var(--line);border-radius:14px;padding:16px 17px;background:linear-gradient(160deg,var(--panel),var(--ink2))}
+.fres b{font-family:var(--mono);font-size:1.22rem;font-weight:600;display:block;line-height:1.2}
+.fres span{font-family:var(--mono);font-size:.56rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut2)}
+.fres small{display:block;font-size:.66rem;color:var(--mut2);margin-top:3px}
+.fres.rev b{color:var(--blue)}.fres.cost b{color:var(--terra)}.fres.profit b{color:var(--mint)}.fres.neg b{color:var(--danger)!important}
+.fres.margin b{color:var(--gold2)}.fres.be b{color:var(--violet)}.fres.peak b{color:var(--warn)}
+.cost-shell,.cash-shell{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px;margin-bottom:16px}
+.cost-shell h5,.cash-shell h5{font-family:var(--mono);font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--mut2);margin-bottom:14px}
+#costBar{display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--ink);gap:1px}
+#costBar div{transition:width .5s var(--ease);min-width:0}
+#costLegend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px 16px;margin-top:13px}
+#costLegend .cl{display:flex;align-items:center;gap:8px;font-size:.7rem;color:var(--mut)}
+#costLegend .cl i{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+#costLegend .cl b{margin-left:auto;font-family:var(--mono);font-size:.66rem;color:var(--txt)}
+.cash-wrap{height:210px;position:relative}
+/* ============ EVIDENCE ============ */
+#evidence{background:radial-gradient(800px 480px at 10% 20%,rgba(228,87,46,.09),transparent 60%),var(--ink2)}
+.ev-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:22px;align-items:stretch}
+.graph-shell{border:1px solid var(--line2);border-radius:18px;background:radial-gradient(600px 400px at 50% 40%,rgba(14,77,60,.18),transparent 70%),#0A0F1B;position:relative;overflow:hidden;min-height:460px}
+.graph-shell .cs-head{border-bottom:1px solid var(--line)}
+#graphSvg{width:100%;height:calc(100% - 45px);min-height:415px;touch-action:none}
+.gnode{cursor:grab}
+.gnode:active{cursor:grabbing}
+.gnode circle.core{transition:.25s}
+.gnode:hover circle.core,.gnode.sel circle.core{filter:brightness(1.3)}
+.gnode text{pointer-events:none;user-select:none}
+#graphReset{position:absolute;bottom:14px;right:14px;font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut2);border:1px solid var(--line2);padding:7px 13px;border-radius:8px;background:rgba(8,13,23,.8);transition:.2s}
+#graphReset:hover{color:var(--gold2);border-color:var(--gold)}
+.graph-hint{position:absolute;bottom:14px;left:16px;font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;color:var(--mut2)}
+#graphPanel{border:1px solid var(--line2);border-radius:18px;background:linear-gradient(170deg,var(--panel2),var(--ink2));padding:24px;display:flex;flex-direction:column}
+#graphPanel .gp-class{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;padding:6px 12px;border-radius:100px;margin-bottom:16px;width:max-content}
+#graphPanel h3{font-family:var(--disp);font-size:1.35rem;font-weight:580;margin-bottom:10px}
+#graphPanel .gp-desc{color:var(--mut);font-size:.88rem;margin-bottom:18px}
+.gp-meta{display:grid;gap:12px;margin-top:auto}
+.gp-meta .m{border-top:1px dashed var(--line2);padding-top:11px}
+.gp-meta .m span{font-family:var(--mono);font-size:.56rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);display:block;margin-bottom:4px}
+.gp-meta .m p{font-size:.8rem;color:var(--mut)}
+.trust-band{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:44px}
+.tb-card{border:1px solid var(--line);border-radius:14px;padding:19px;background:rgba(13,21,36,.6);transition:.3s}
+.tb-card:hover{border-color:rgba(242,179,61,.4);transform:translateY(-3px)}
+.tb-card .n{font-family:var(--mono);font-size:.6rem;color:var(--gold);letter-spacing:.2em;margin-bottom:9px}
+.tb-card h4{font-size:.92rem;font-weight:600;margin-bottom:6px}
+.tb-card p{font-size:.76rem;color:var(--mut2);line-height:1.55}
+/* ============ MARKETS ============ */
+#markets{background:radial-gradient(900px 520px at 88% 15%,rgba(57,198,232,.1),transparent 60%),radial-gradient(700px 400px at 8% 90%,rgba(76,141,255,.09),transparent 60%),var(--ink)}
+.mtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.mtab{padding:12px 20px;border-radius:12px;border:1px solid var(--line2);font-size:.85rem;font-weight:600;color:var(--mut);transition:.25s;display:flex;align-items:center;gap:9px}
+.mtab i{width:8px;height:8px;border-radius:50%;background:var(--mh,var(--gold))}
+.mtab:hover{color:var(--txt)}
+.mtab.active{color:var(--txt);border-color:var(--mh,var(--gold));background:color-mix(in srgb,var(--mh,var(--gold)) 10%,transparent);box-shadow:0 0 20px -6px var(--mh,var(--gold))}
+.mpane{display:none}
+.mpane.active{display:block;animation:fadeUp .5s var(--ease)}
+.m-hero{border:1px solid var(--line2);border-radius:18px;padding:28px;background:linear-gradient(150deg,color-mix(in srgb,var(--mh,var(--gold)) 9%,var(--panel)),var(--ink2));margin-bottom:16px}
+.m-hero h3{font-family:var(--disp);font-size:1.5rem;font-weight:580;margin-bottom:8px}
+.m-hero p{color:var(--mut);font-size:.92rem;max-width:80ch}
+.m-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.m-col{border:1px solid var(--line);border-radius:14px;padding:20px;background:rgba(13,21,36,.55)}
+.m-col h4{font-family:var(--mono);font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--mh,var(--gold));margin-bottom:13px}
+.m-col ul{list-style:none;display:grid;gap:8px}
+.m-col li{font-size:.82rem;color:var(--mut);display:flex;gap:9px}
+.m-col li::before{content:"→";color:var(--mh,var(--gold));flex-shrink:0}
+#districtCloud{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.dchip{font-size:.74rem;padding:7px 13px;border-radius:100px;border:1px solid var(--line2);color:var(--mut);transition:.2s;cursor:default}
+.dchip:hover{color:var(--gold2);border-color:var(--gold);background:rgba(242,179,61,.07);transform:translateY(-2px)}
+.dchip.hot{border-color:rgba(62,207,142,.4);color:var(--mint)}
+.data-matrix{margin-top:38px;border:1px solid var(--line2);border-radius:16px;overflow:hidden}
+.data-matrix .dm-head{padding:16px 22px;background:rgba(13,21,36,.8);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.dm-head h4{font-family:var(--disp);font-size:1.1rem;font-weight:580}
+.dm-head span{font-family:var(--mono);font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:var(--warn)}
+.tbl-scroll{overflow-x:auto}
+table.dm{width:100%;border-collapse:collapse;font-size:.8rem;min-width:760px}
+table.dm th{font-family:var(--mono);font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);text-align:left;padding:12px 18px;border-bottom:1px solid var(--line);background:rgba(10,16,28,.6)}
+table.dm td{padding:12px 18px;border-bottom:1px solid rgba(150,172,208,.07);color:var(--mut);vertical-align:top}
+table.dm tr:last-child td{border-bottom:none}
+table.dm tr:hover td{background:rgba(242,179,61,.03)}
+table.dm td:first-child{color:var(--txt);font-weight:600}
+.src-badge{font-family:var(--mono);font-size:.58rem;padding:4px 9px;border-radius:6px;white-space:nowrap}
+.sb-portal{color:var(--blue);border:1px solid rgba(76,141,255,.35);background:rgba(76,141,255,.07)}
+.sb-user{color:var(--mint);border:1px solid rgba(62,207,142,.35);background:rgba(62,207,142,.07)}
+.sb-ref{color:var(--warn);border:1px solid rgba(245,184,61,.35);background:rgba(245,184,61,.07)}
+/* ============ ROADMAP ============ */
+#roadmap{background:radial-gradient(800px 500px at 12% 12%,rgba(242,179,61,.08),transparent 60%),var(--ink2)}
+#roadTracks{display:grid;gap:14px;position:relative}
+.track{border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,var(--panel),var(--ink2));overflow:hidden;transition:.3s}
+.track.open{border-color:color-mix(in srgb,var(--th) 45%,transparent)}
+.track-head{width:100%;display:flex;align-items:center;gap:18px;padding:20px 24px;text-align:left;transition:.2s}
+.track-head:hover{background:rgba(242,179,61,.03)}
+.track-head .tn{font-family:var(--mono);font-size:.66rem;color:var(--th);letter-spacing:.14em;flex-shrink:0;width:88px}
+.track-head h3{font-size:1.02rem;font-weight:600;flex:1}
+.track-head .dur{font-family:var(--mono);font-size:.62rem;color:var(--mut2);letter-spacing:.08em}
+.track-head .chev{width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--mut2);transition:.35s var(--ease);flex-shrink:0}
+.track.open .chev{transform:rotate(180deg);color:var(--th);border-color:var(--th)}
+.track-body{max-height:0;overflow:hidden;transition:max-height .5s var(--ease)}
+.track-inner{padding:4px 24px 24px;border-top:1px dashed var(--line)}
+.phase-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:16px 0}
+.phase{display:flex;gap:11px;align-items:baseline;font-size:.8rem;color:var(--mut);padding:9px 12px;border-radius:9px;background:rgba(150,172,208,.05);border:1px solid rgba(150,172,208,.08)}
+.phase b{font-family:var(--mono);font-size:.64rem;color:var(--th);flex-shrink:0}
+.gate{display:flex;gap:10px;align-items:flex-start;font-size:.78rem;color:var(--gold2);border:1px solid rgba(242,179,61,.28);background:rgba(242,179,61,.05);border-radius:10px;padding:12px 15px}
+.gate b{font-family:var(--mono);font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;flex-shrink:0;margin-top:2px;color:var(--gold)}
+.road-note{margin-top:22px;font-size:.78rem;color:var(--mut2);display:flex;gap:10px;align-items:flex-start}
+.road-note svg{width:16px;height:16px;flex-shrink:0;margin-top:2px;color:var(--warn)}
+/* ============ ARCHITECTURE ============ */
+#architecture{background:radial-gradient(900px 500px at 90% 20%,rgba(157,123,255,.1),transparent 60%),var(--ink)}
+.arch-diagram{border:1px solid var(--line2);border-radius:20px;background:linear-gradient(170deg,rgba(17,27,46,.8),rgba(8,13,23,.9));padding:30px;margin-bottom:34px;position:relative;overflow:hidden}
+.arch-diagram::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 39px,rgba(150,172,208,.045) 39px 40px),repeating-linear-gradient(90deg,transparent 0 39px,rgba(150,172,208,.045) 39px 40px);pointer-events:none}
+.arch-layer{position:relative;border:1px dashed var(--line2);border-radius:14px;padding:16px 18px 18px;margin-bottom:14px}
+.arch-layer .al-label{position:absolute;top:-9px;left:16px;font-family:var(--mono);font-size:.56rem;letter-spacing:.22em;text-transform:uppercase;background:var(--ink2);padding:2px 10px;border-radius:5px;color:var(--ah,var(--gold));border:1px solid var(--line2)}
+.arch-boxes{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.abox{flex:1;min-width:130px;border:1px solid color-mix(in srgb,var(--ah,var(--gold)) 35%,transparent);background:color-mix(in srgb,var(--ah,var(--gold)) 7%,rgba(10,16,28,.7));border-radius:10px;padding:12px 14px;font-size:.78rem;font-weight:600;text-align:center;transition:.25s}
+.abox:hover{transform:translateY(-2px);box-shadow:0 8px 22px -10px var(--ah,var(--gold))}
+.abox small{display:block;font-family:var(--mono);font-size:.56rem;font-weight:400;color:var(--mut2);margin-top:4px;letter-spacing:.04em}
+.arch-connector{display:flex;justify-content:center;margin:-6px 0 8px;color:var(--mut2);font-size:.8rem;position:relative;z-index:1}
+.arch-modules{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:7px;margin-top:6px}
+.amod{font-family:var(--mono);font-size:.6rem;padding:8px 9px;border-radius:8px;border:1px solid var(--line2);color:var(--mut);text-align:center;background:rgba(10,16,28,.6);transition:.2s}
+.amod:hover{color:var(--gold2);border-color:var(--gold)}
+.stack-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:15px}
+.stack-card{border:1px solid var(--line);border-radius:15px;padding:21px;background:linear-gradient(165deg,var(--panel),var(--ink2));transition:.3s}
+.stack-card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--sh) 50%,transparent)}
+.stack-card h4{display:flex;align-items:center;gap:10px;font-size:.95rem;font-weight:600;margin-bottom:8px}
+.stack-card h4 i{width:9px;height:9px;border-radius:3px;background:var(--sh);box-shadow:0 0 10px var(--sh);transform:rotate(45deg)}
+.stack-card p{font-size:.76rem;color:var(--mut2);margin-bottom:13px;line-height:1.55}
+.stack-card .chips{display:flex;flex-wrap:wrap;gap:6px}
+.stack-card .chips span{font-family:var(--mono);font-size:.6rem;padding:4px 9px;border-radius:6px;background:color-mix(in srgb,var(--sh) 9%,transparent);border:1px solid color-mix(in srgb,var(--sh) 30%,transparent);color:color-mix(in srgb,var(--sh) 80%,#fff)}
+/* ============ FOUNDER ============ */
+#founder{background:radial-gradient(900px 560px at 50% 0%,rgba(242,179,61,.1),transparent 55%),radial-gradient(700px 400px at 10% 100%,rgba(14,77,60,.25),transparent 60%),var(--ink2);overflow:hidden}
+.founder-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:60px;align-items:center}
+.seal-zone{display:flex;justify-content:center;position:relative}
+#sealSvg{width:min(360px,80vw);height:auto;filter:drop-shadow(0 20px 60px rgba(242,179,61,.2))}
+.seal-ring{animation:spin 60s linear infinite;transform-origin:200px 200px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.founder-copy .role{font-family:var(--mono);font-size:.66rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
+.founder-copy h2{font-size:clamp(2.2rem,4vw,3.4rem)}
+.founder-copy .sig{font-family:var(--disp);font-style:italic;font-weight:420;font-size:1.5rem;color:var(--gold2);margin:14px 0 20px;opacity:.9}
+.founder-copy p{color:var(--mut);margin-bottom:14px;max-width:58ch}
+.rights-card{border:1px solid rgba(242,179,61,.35);border-radius:16px;background:linear-gradient(150deg,rgba(242,179,61,.07),rgba(13,21,36,.8));padding:22px;margin-top:24px}
+.rights-card .rc-head{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+.rights-card p{font-size:.82rem;color:var(--mut);margin-bottom:16px}
+.rights-card p b{color:var(--gold2)}
+.rc-actions{display:flex;gap:10px;flex-wrap:wrap}
+/* ============ LEGAL (parchment) ============ */
+#legal{background:linear-gradient(175deg,var(--parch) 0%,var(--parch2) 100%);color:var(--inkwarm);padding:110px 0}
+#legal::before{content:"";position:absolute;inset:0;opacity:.35;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.47 0 0 0 0 0.32 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23p)'/%3E%3C/svg%3E")}
+#legal .sec-eyebrow{color:#8A6420}
+#legal .sec-eyebrow::before{background:#8A6420;box-shadow:none}
+#legal h2{color:var(--inkwarm)}
+#legal h2 em{color:#8A6420}
+#legal .sec-sub{color:var(--warmmut)}
+.legal-shell{border:1px solid rgba(138,100,32,.35);border-radius:20px;background:rgba(255,252,244,.75);box-shadow:0 30px 70px -30px rgba(90,70,30,.35);overflow:hidden;position:relative}
+.legal-shell::after{content:"OYDP";position:absolute;right:-20px;bottom:-44px;font-family:var(--disp);font-size:11rem;font-weight:700;color:rgba(138,100,32,.06);pointer-events:none;line-height:1}
+.ltabs{display:flex;gap:4px;padding:14px 18px 0;border-bottom:1px solid rgba(138,100,32,.25);overflow-x:auto}
+.ltab{padding:12px 20px;font-size:.84rem;font-weight:600;color:var(--warmmut);border-radius:10px 10px 0 0;border:1px solid transparent;border-bottom:none;white-space:nowrap;transition:.2s;position:relative;top:1px}
+.ltab:hover{color:var(--inkwarm)}
+.ltab.active{color:#8A6420;background:rgba(255,252,244,.95);border-color:rgba(138,100,32,.3)}
+.legal-meta{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 28px 0;flex-wrap:wrap}
+.legal-meta .lm{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--warmmut)}
+#btnLegalDl{display:inline-flex;align-items:center;gap:8px;font-size:.74rem;font-weight:600;color:#8A6420;border:1px solid rgba(138,100,32,.45);padding:8px 15px;border-radius:9px;transition:.2s;background:rgba(255,252,244,.8)}
+#btnLegalDl:hover{background:#8A6420;color:var(--parch)}
+#legalDoc{padding:20px 30px 34px;max-height:520px;overflow-y:auto;position:relative;z-index:1}
+#legalDoc h3{font-family:var(--disp);font-size:1.5rem;font-weight:600;margin:6px 0 16px;color:var(--inkwarm)}
+#legalDoc h4{font-family:var(--disp);font-size:1.02rem;font-weight:640;margin:22px 0 8px;color:#5C431A}
+#legalDoc p{font-size:.87rem;color:#4A3F2C;margin-bottom:10px;line-height:1.7}
+#legalDoc ul{margin:0 0 12px 4px;list-style:none;display:grid;gap:6px}
+#legalDoc li{font-size:.85rem;color:#4A3F2C;padding-left:20px;position:relative;line-height:1.6}
+#legalDoc li::before{content:"§";position:absolute;left:0;color:#B49A62;font-size:.75rem}
+#legalDoc strong{color:var(--inkwarm)}
+.legal-foot{padding:16px 28px;border-top:1px solid rgba(138,100,32,.25);font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:#8A6420;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:rgba(233,222,198,.5)}
+/* ============ FOOTER ============ */
+footer{background:#04070D;border-top:1px solid var(--line);padding:70px 0 34px;position:relative}
+footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),var(--estate2),transparent)}
+.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px;margin-bottom:50px}
+.foot-brand p{color:var(--mut2);font-size:.8rem;margin:16px 0;max-width:34ch}
+.foot-col h5{font-family:var(--mono);font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin-bottom:16px}
+.foot-col ul{list-style:none;display:grid;gap:9px}
+.foot-col a,.foot-col button{font-size:.8rem;color:var(--mut2);transition:.2s;text-align:left;padding:0}
+.foot-col a:hover,.foot-col button:hover{color:var(--gold2);padding-left:4px}
+.foot-engines{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px}
+.foot-bottom{border-top:1px solid var(--line);padding-top:26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.foot-bottom .cr{font-size:.78rem;color:var(--mut)}
+.foot-bottom .cr b{color:var(--gold2)}
+.foot-bottom .cr small{display:block;font-family:var(--mono);font-size:.58rem;letter-spacing:.14em;color:var(--mut2);margin-top:4px;text-transform:uppercase}
+#toTop{width:46px;height:46px;border-radius:12px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--mut);transition:.25s;background:rgba(13,21,36,.7)}
+#toTop:hover{border-color:var(--gold);color:var(--gold2);transform:translateY(-3px)}
+/* toasts & notice */
+#toasts{position:fixed;bottom:22px;right:22px;z-index:300;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{background:rgba(10,16,28,.96);border:1px solid rgba(242,179,61,.4);border-left:3px solid var(--gold);border-radius:12px;padding:13px 18px;font-size:.82rem;color:var(--txt);box-shadow:0 16px 44px rgba(0,0,0,.6);display:flex;gap:10px;align-items:center;animation:toastIn .4s var(--ease);max-width:320px}
+.toast.ok{border-left-color:var(--mint);border-color:rgba(62,207,142,.4)}
+.toast svg{width:16px;height:16px;color:var(--gold);flex-shrink:0}
+.toast.ok svg{color:var(--mint)}
+@keyframes toastIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+.toast.out{opacity:0;transform:translateX(30px);transition:.35s}
+#notice{position:fixed;bottom:22px;left:22px;z-index:250;max-width:330px;background:rgba(10,16,28,.96);border:1px solid var(--line2);border-radius:14px;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.6);animation:fadeUp .6s 1.4s var(--ease) both}
+#notice p{font-size:.74rem;color:var(--mut);margin-bottom:11px;line-height:1.55}
+#notice p b{color:var(--gold2)}
+#noticeOk{font-size:.72rem;font-weight:600;color:#1A1206;background:linear-gradient(120deg,var(--gold2),var(--gold));padding:7px 16px;border-radius:8px}
+#notice.hide{opacity:0;transform:translateY(16px);transition:.4s;pointer-events:none}
+/* ============ RESPONSIVE ============ */
+@media(max-width:1080px){
+  .hero-grid{grid-template-columns:1fr;gap:48px}
+  .passport-zone{max-width:480px}
+  .st-grid,.fe-grid{grid-template-columns:1fr}
+  .ctl-panel{position:static;max-height:none}
+  .ev-grid{grid-template-columns:1fr}
+  .founder-grid{grid-template-columns:1fr;gap:44px}
+  .vision-grid{grid-template-columns:1fr}
+  .foot-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:860px){
+  #navLinks,.navcta{display:none}
+  #navToggle{display:flex}
+  #mobileMenu{display:flex}
+  .sec{padding:80px 0}
+  #lcDetail{grid-template-columns:1fr;gap:12px}
+  #lcEngines{align-items:flex-start}
+  .lc-echips{justify-content:flex-start}
+  .hstat{min-width:45%}
+  .hstat:nth-child(2){border-right:none}
+  .hstat:nth-child(1),.hstat:nth-child(2){border-bottom:1px solid var(--line)}
+  #notice{left:12px;right:12px;max-width:none;bottom:12px}
+  #toasts{right:12px;bottom:12px}
+  .track-head{flex-wrap:wrap;gap:10px}
+  .track-head .dur{display:none}
+  .foot-grid{grid-template-columns:1fr;gap:32px}
+  .legal-meta{padding:16px 20px 0}
+  #legalDoc{padding:16px 20px 28px}
+  .scrollcue{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none}
+  h1 .ln>span{transform:none}
+  .hero-sub,.hero-ctas,.hero-stats,.passport-zone{opacity:1}
+}
+</style>
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+<div id="scrollProgress" aria-hidden="true"></div>
+
+<!-- ================= NAV ================= -->
+<nav id="nav" aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="#home" aria-label="OYDP home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0D1524" stroke="rgba(242,179,61,.4)"/><path d="M14 34 L32 18 L50 34" stroke="#F2B33D" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="36" width="10" height="10" fill="#12705A"/><rect x="34" y="36" width="10" height="10" fill="#4C8DFF"/><circle cx="32" cy="51" r="3" fill="#F2B33D"/></svg>
+      <span><b>OYDP</b><small>Own Your Dream Property</small></span>
+    </a>
+    <div id="navLinks">
+      <a href="#vision" data-sec="vision">Vision</a>
+      <a href="#engines" data-sec="engines">13 Engines</a>
+      <a href="#studio" data-sec="studio">Live Studio</a>
+      <a href="#markets" data-sec="markets">Markets</a>
+      <a href="#roadmap" data-sec="roadmap">Roadmap</a>
+      <a href="#architecture" data-sec="architecture">Architecture</a>
+      <a href="#legal" data-sec="legal">Legal</a>
+    </div>
+    <a class="navcta" href="#founder">Founder &amp; Rights</a>
+    <button id="navToggle" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+<div id="mobileMenu" hidden>
+  <a href="#vision">Vision</a><a href="#engines">13 Engines</a><a href="#studio">Live Studio</a>
+  <a href="#evidence">Evidence Graph</a><a href="#markets">Markets</a><a href="#roadmap">Roadmap</a>
+  <a href="#architecture">Architecture</a><a href="#founder">Founder &amp; Rights</a><a href="#legal">Legal &amp; Terms</a>
+</div>
+
+<!-- ================= HERO ================= -->
+<section id="home">
+  <canvas id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="aurora au1" aria-hidden="true"></div>
+  <div class="aurora au2" aria-hidden="true"></div>
+  <div class="aurora au3" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow"><i></i>OYDP · Property Lifecycle Operating System</span>
+        <h1>
+          <span class="ln"><span>Own your</span></span>
+          <span class="ln"><span class="grad">dream property,</span></span>
+          <span class="ln"><span>with evidence.</span></span>
+        </h1>
+        <p class="hero-sub">One intelligence platform for the entire property journey — <b>discovery, evidence, law, valuation, design, development and lifetime ownership</b>. Research-first. Engineered for Karnataka &amp; Telangana. All 13 engines at launch.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-gold" href="#engines">Explore the 13 Engines
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn btn-ghost" href="#studio">Open Live Studio
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></a>
+        </div>
+        <div class="hero-stats">
+          <div class="hstat"><b>13</b><span>Engines at launch</span></div>
+          <div class="hstat"><b>31</b><span>Karnataka districts</span></div>
+          <div class="hstat"><b>02</b><span>States · KA + TG</span></div>
+          <div class="hstat"><b>30</b><span>Roadmap phases</span></div>
+        </div>
+      </div>
+      <div class="passport-zone">
+        <div class="float-chip fc1">EC · Official portal reference</div>
+        <div id="passportCard">
+          <div class="pp-head">
+            <div class="t">Living Property Passport<b>Sample Record</b></div>
+            <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="rgba(242,179,61,.55)" stroke-width="1.5"/><circle cx="32" cy="32" r="24" fill="none" stroke="rgba(242,179,61,.3)" stroke-width="1" stroke-dasharray="3 3"/><path d="M20 34 L32 23 L44 34" stroke="#F2B33D" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="24" y="36" width="7" height="7" fill="#12705A"/><rect x="33" y="36" width="7" height="7" fill="#4C8DFF"/></svg>
+          </div>
+          <span class="pp-id">OYDP-KA-BLR-U-000127</span>
+          <div class="pp-rows">
+            <div class="pp-row"><span>Survey No.</span><b>142/3 · Kasavanahalli</b></div>
+            <div class="pp-row"><span>Extent</span><b>0.25 Acre · Converted</b></div>
+            <div class="pp-row"><span>Jurisdiction</span><b>Karnataka · Bengaluru Urban</b></div>
+            <div class="pp-row"><span>Evidence nodes</span><b>08 linked · 02 conflicts flagged</b></div>
+            <div class="pp-row"><span>Passport version</span><b>v14 · hash-attested</b></div>
+          </div>
+          <div class="pp-ev">
+            <span class="evchip"><i style="background:var(--mint)"></i>Sale Deed</span>
+            <span class="evchip"><i style="background:var(--blue)"></i>EC</span>
+            <span class="evchip"><i style="background:var(--gold)"></i>Khata</span>
+            <span class="evchip"><i style="background:var(--warn)"></i>RTC — user-provided</span>
+            <span class="evchip"><i style="background:var(--danger)"></i>Tax — unverified</span>
+          </div>
+          <div class="pp-note">Illustrative record · identity ≠ legal title</div>
+        </div>
+        <div class="float-chip fc2">SHA-256 attested · v14</div>
+      </div>
+    </div>
+  </div>
+  <div class="scrollcue">Scroll</div>
+</section>
+
+<!-- marquee -->
+<div class="marquee" aria-hidden="true">
+  <div class="mq-track" id="mqTrack"></div>
+</div>
+
+<!-- ================= VISION ================= -->
+<section id="vision" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal" style="--h:var(--blue)">
+      <span class="sec-eyebrow">Part 01 · The Vision</span>
+      <h2>Not another listing app.<br>A property <em>operating system.</em></h2>
+    </div>
+    <div class="vision-grid">
+      <div class="vision-copy reveal">
+        <p>Indian property transactions run on <b>fragmented paper, unverified claims and repetitive legwork</b> — across registries, revenue records, municipal systems, brokers, lawyers and developers who never share one workspace.</p>
+        <p>OYDP unifies the full lifecycle into a single evidence-linked system: every property carries a <b>canonical identity</b>, every claim carries <b>provenance</b>, every workflow carries an <b>audit trail</b>, and every conceptual output is honestly labelled as conceptual.</p>
+        <p>The ambition is not to replace lawyers, surveyors or registrars. It is to become the <b>trusted digital infrastructure layer</b> they all work through — with Karnataka and Telangana procedures kept rigorously separate, and government data classified by how it is actually accessed.</p>
+        <p style="font-size:.8rem;color:var(--mut2)">This site is the public visual showcase of the OYDP master blueprint. Demo figures are illustrative models, not verified market data.</p>
+      </div>
+      <div class="isnot reveal" style="--d:.12s">
+        <div class="row"><span class="tag tag-not">Not</span><p><b>A listings portal</b>Classifieds end at the enquiry. OYDP continues through evidence, law, registration and lifetime ownership.</p></div>
+        <div class="row"><span class="tag tag-not">Not</span><p><b>A title-verification authority</b>OYDP organises evidence and flags conflicts. Legal title opinions require authoritative records and qualified professionals.</p></div>
+        <div class="row"><span class="tag tag-not">Not</span><p><b>An AI that invents answers</b>Procedures are deterministic; AI is grounded, cited, state-scoped and escalates to humans.</p></div>
+        <div class="row"><span class="tag tag-is">Is</span><p><b>A lifecycle operating system</b>13 interoperable engines on one identity graph, one evidence store, one audit spine — from first search to resale.</p></div>
+      </div>
+    </div>
+
+    <div class="lc-shell reveal">
+      <div class="lc-top">
+        <h3>The property lifecycle, end to end</h3>
+        <div class="lc-ctrl">
+          <button class="lc-btn" id="lcAuto" aria-pressed="false">▶ Auto tour</button>
+          <button class="lc-btn" id="lcPrev" aria-label="Previous stage">←</button>
+          <button class="lc-btn" id="lcNext" aria-label="Next stage">→</button>
+        </div>
+      </div>
+      <div id="lifecycleRail" role="tablist" aria-label="Lifecycle stages"></div>
+      <div id="lcDetail">
+        <div class="num" id="lcNum">01</div>
+        <div><h4 id="lcTitle"></h4><p id="lcDesc"></p></div>
+        <div id="lcEngines"><span class="mono">Powered by</span><div class="lc-echips" id="lcEchips"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ENGINES ================= -->
+<section id="engines" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal" style="--h:var(--mint)">
+      <span class="sec-eyebrow">Part 02 · The System</span>
+      <h2>Thirteen engines.<br>One <em>provable</em> property story.</h2>
+      <p class="sec-sub">Every engine ships with genuine first-launch functionality. Only selected advanced capabilities are deferred — never an entire engine. Open any card for its launch specification.</p>
+    </div>
+    <div class="eng-toolbar reveal">
+      <div class="eng-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="engineSearch" type="search" placeholder="Search engines…" aria-label="Search engines">
+        <kbd>/</kbd>
+      </div>
+      <div id="engineFilters" role="group" aria-label="Filter engines"></div>
+      <span id="engineCount">13 / 13 engines</span>
+    </div>
+    <div id="engineGrid"></div>
+    <div id="engineEmpty">No engine matches that search. Try “valuation”, “GIS”, “passport” or clear the filter.</div>
+  </div>
+</section>
+
+<!-- ================= STUDIO ================= -->
+<section id="studio" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal" style="--h:var(--violet)">
+      <span class="sec-eyebrow">Part 03 · Live Studio</span>
+      <h2>Don't read the spec.<br><em>Steer it.</em></h2>
+      <p class="sec-sub">Working demonstrations of Engine 09 (Layout &amp; Architecture Studio) and Engine 10 (Development Feasibility). Every control applies live. Concepts are illustrative — never approved plans, never investment advice.</p>
+    </div>
+    <div class="st-tabs reveal" role="tablist">
+      <button class="st-tab active" id="tabLayout" data-stab="layout" role="tab" aria-selected="true"><span class="mono">E09</span> Layout Studio</button>
+      <button class="st-tab" id="tabFeas" data-stab="feas" role="tab" aria-selected="false"><span class="mono">E10</span> Feasibility Lab</button>
+    </div>
+
+    <!-- LAYOUT PANE -->
+    <div class="st-pane active" id="paneLayout">
+      <div class="st-grid">
+        <div class="canvas-shell reveal">
+          <div class="cs-head"><span>Conceptual plotted development · plan view</span><span class="live"><i></i>Live generator</span></div>
+          <div id="layoutWrap">
+            <canvas id="layoutCanvas"></canvas>
+            <div id="lcTooltip" role="status"></div>
+          </div>
+          <div class="metrics">
+            <div class="metric gold"><b id="mPlots">0</b><span>Plots</span></div>
+            <div class="metric mint"><b id="mSaleable">0</b><span>Saleable sqft</span></div>
+            <div class="metric blue"><b id="mRoad">0%</b><span>Road cover</span></div>
+            <div class="metric violet"><b id="mOpen">0%</b><span>Park + civic</span></div>
+            <div class="metric terra"><b id="mEff">0%</b><span>Efficiency</span></div>
+            <div class="metric warn"><b id="mHeld">0 / 0</b><span>Held / Sold</span></div>
+          </div>
+          <div class="legend-row">
+            <span class="lg"><span class="sw" id="lgPlot" style="background:#E4572E"></span>Plot</span>
+            <span class="lg"><span class="sw" style="background:#F5B83D"></span>Held</span>
+            <span class="lg"><span class="sw" style="background:#3A4358"></span>Sold</span>
+            <span class="lg"><span class="sw" style="background:#1E5C49"></span>Park</span>
+            <span class="lg"><span class="sw" style="background:#22304A"></span>Road</span>
+            <span class="hint">Click any plot → Available · Held · Sold</span>
+          </div>
+        </div>
+        <aside class="ctl-panel reveal" style="--d:.1s" aria-label="Layout controls">
+          <h4>Land parcel</h4>
+          <div class="ctl"><div class="lab"><span>Frontage width</span><output id="outW">150 m</output></div><input type="range" id="ctlW" min="60" max="300" step="5" value="150"></div>
+          <div class="ctl"><div class="lab"><span>Parcel depth</span><output id="outD">150 m</output></div><input type="range" id="ctlD" min="60" max="300" step="5" value="150"></div>
+          <h4>Plots &amp; roads</h4>
+          <div class="ctl"><div class="lab"><span>Plot frontage</span><output id="outF">12 m</output></div><input type="range" id="ctlF" min="6" max="20" step="0.5" value="12"></div>
+          <div class="ctl"><div class="lab"><span>Plot depth</span><output id="outPD">15 m</output></div><input type="range" id="ctlPD" min="9" max="30" step="0.5" value="15"></div>
+          <div class="ctl"><div class="lab"><span>Road width</span><output id="outR">9 m</output></div><input type="range" id="ctlR" min="6" max="18" step="0.5" value="9"></div>
+          <div class="ctl"><div class="lab"><span>Layout pattern</span></div>
+            <select id="ctlPattern"><option value="grid">Orthogonal grid</option><option value="staggered">Staggered rows</option><option value="loop">Perimeter loop road</option></select></div>
+          <h4>Allocation</h4>
+          <div class="ctl"><div class="lab"><span>Park / open space</span><output id="outPark">12%</output></div><input type="range" id="ctlPark" min="0" max="20" step="1" value="12"></div>
+          <div class="ctl"><div class="lab"><span>Civic / amenity</span><output id="outAmen">4%</output></div><input type="range" id="ctlAmen" min="0" max="10" step="1" value="4"></div>
+          <h4>Display</h4>
+          <div class="ctl"><div class="lab"><span>Plot palette</span></div>
+            <select id="ctlTheme"><option value="terra">Terracotta estate</option><option value="estate">Emerald estate</option><option value="blue">Blueprint</option><option value="gold">Saffron fields</option></select></div>
+          <div class="tgl-row"><span>Dimension lines</span><span class="tgl"><input type="checkbox" id="tglDims" checked><span class="tr"></span></span></div>
+          <div class="tgl-row"><span>Plot numbers</span><span class="tgl"><input type="checkbox" id="tglLabels" checked><span class="tr"></span></span></div>
+          <div class="tgl-row"><span>Survey grid guides</span><span class="tgl"><input type="checkbox" id="tglGrid"><span class="tr"></span></span></div>
+          <div class="ctl-actions">
+            <button class="abtn" id="btnReset">↺ Reset</button>
+            <button class="abtn blue" id="btnRandom">⚄ Randomize</button>
+            <button class="abtn gold" id="btnExport">⭳ Export concept PNG</button>
+          </div>
+          <p class="st-note"><b>Concept only.</b> Not an approved layout, not a cadastral survey, not construction-ready. Real layouts require conversion, local planning authority approval and licensed professionals.</p>
+        </aside>
+      </div>
+    </div>
+
+    <!-- FEASIBILITY PANE -->
+    <div class="st-pane" id="paneFeas">
+      <div class="fe-grid">
+        <aside class="ctl-panel" aria-label="Feasibility inputs">
+          <h4>Scenario</h4>
+          <div class="scen-row">
+            <button class="fscen" data-s="cons">Conservative</button>
+            <button class="fscen active" data-s="base">Base</button>
+            <button class="fscen" data-s="opt">Optimistic</button>
+          </div>
+          <h4>Land &amp; approvals</h4>
+          <div class="ctl"><div class="lab"><span>Land extent</span><output id="oAcres">3.0 ac</output></div><input type="range" id="fAcres" min="0.5" max="20" step="0.5" value="3"></div>
+          <div class="ctl"><div class="lab"><span>Land cost</span><output id="oLand">₹250 L/ac</output></div><input type="range" id="fLand" min="40" max="1000" step="10" value="250"></div>
+          <div class="ctl"><div class="lab"><span>Conversion + approvals</span><output id="oAppr">₹60 L</output></div><input type="range" id="fAppr" min="0" max="500" step="5" value="60"></div>
+          <h4>Build &amp; sell</h4>
+          <div class="ctl"><div class="lab"><span>Saleable efficiency</span><output id="oEff">55%</output></div><input type="range" id="fEff" min="35" max="70" step="1" value="55"></div>
+          <div class="ctl"><div class="lab"><span>Development cost</span><output id="oDev">₹350/sqft</output></div><input type="range" id="fDev" min="100" max="1500" step="10" value="350"></div>
+          <div class="ctl"><div class="lab"><span>Achievable sale price</span><output id="oPrice">₹2,600/sqft</output></div><input type="range" id="fPrice" min="500" max="15000" step="50" value="2600"></div>
+          <h4>Soft costs &amp; finance</h4>
+          <div class="ctl"><div class="lab"><span>Marketing</span><output id="oMkt">3%</output></div><input type="range" id="fMkt" min="0" max="10" step="0.5" value="3"></div>
+          <div class="ctl"><div class="lab"><span>Contingency</span><output id="oCont">7%</output></div><input type="range" id="fCont" min="0" max="20" step="0.5" value="7"></div>
+          <div class="ctl"><div class="lab"><span>Finance rate (p.a.)</span><output id="oRate">14%</output></div><input type="range" id="fRate" min="8" max="24" step="0.5" value="14"></div>
+          <div class="ctl"><div class="lab"><span>Project horizon</span><output id="oMonths">24 mo</output></div><input type="range" id="fMonths" min="6" max="60" step="1" value="24"></div>
+          <div class="ctl-actions"><button class="abtn gold" id="btnFeasExport">⭳ Export summary (.txt)</button></div>
+          <p class="st-note"><b>Illustrative model.</b> Reproducible arithmetic on your inputs — not a valuation, not a forecast, not financial advice.</p>
+        </aside>
+        <div>
+          <div class="fe-results">
+            <div class="fres rev"><span>Gross revenue</span><b id="rRev">—</b><small id="rSqft">—</small></div>
+            <div class="fres cost"><span>Total cost</span><b id="rCost">—</b><small>incl. finance</small></div>
+            <div class="fres profit" id="rProfitCard"><span>Project profit</span><b id="rProfit">—</b><small id="rBEMonth">—</small></div>
+            <div class="fres margin"><span>Margin on revenue</span><b id="rMargin">—</b><small>profit ÷ revenue</small></div>
+            <div class="fres be"><span>Break-even price</span><b id="rBE">—</b><small>per saleable sqft</small></div>
+            <div class="fres peak"><span>Peak funding need</span><b id="rPeak">—</b><small>max negative cash</small></div>
+          </div>
+          <div class="cost-shell">
+            <h5>Cost stack vs revenue</h5>
+            <div id="costBar"></div>
+            <div id="costLegend"></div>
+          </div>
+          <div class="cash-shell">
+            <h5>Cumulative cash position · S-curve absorption</h5>
+            <div class="cash-wrap"><canvas id="cashCanvas"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EVIDENCE ================= -->
+<section id="evidence" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal" style="--h:var(--terra)">
+      <span class="sec-eyebrow">Part 04 · Engine 01</span>
+      <h2>Evidence, <em>not promises.</em></h2>
+      <p class="sec-sub">The Property Identity &amp; Evidence Graph links every record to one canonical property — with provenance, source classification and conflict flags. Drag the nodes. Click one to inspect how OYDP treats it.</p>
+    </div>
+    <div class="ev-grid">
+      <div class="graph-shell reveal">
+        <div class="cs-head"><span>Identity · OYDP-KA-BLR-U-000127</span><span class="live"><i></i>Evidence graph</span></div>
+        <svg id="graphSvg" viewBox="0 0 800 520" role="img" aria-label="Interactive property evidence graph"></svg>
+        <span class="graph-hint">Drag nodes · click to inspect</span>
+        <button id="graphReset">↺ Reset layout</button>
+      </div>
+      <div id="graphPanel" class="reveal" style="--d:.12s"></div>
+    </div>
+    <div class="trust-band">
+      <div class="tb-card reveal"><div class="n">DOCTRINE 01</div><h4>Classified sources</h4><p>Every datum is tagged: official API, official portal, licensed, user-provided or unverified. No silent upgrades.</p></div>
+      <div class="tb-card reveal" style="--d:.06s"><div class="n">DOCTRINE 02</div><h4>No invented prices</h4><p>Registered consideration, guideline value, asking price and estimate are always distinct, labelled fields.</p></div>
+      <div class="tb-card reveal" style="--d:.12s"><div class="n">DOCTRINE 03</div><h4>Humans in the loop</h4><p>Legal opinions, title review and approvals stay with qualified professionals. OYDP prepares; experts decide.</p></div>
+      <div class="tb-card reveal" style="--d:.18s"><div class="n">DOCTRINE 04</div><h4>Consent-first sharing</h4><p>Passports and evidence are shared by explicit, revocable permission — never scraped, never leaked.</p></div>
+      <div class="tb-card reveal" style="--d:.24s"><div class="n">DOCTRINE 05</div><h4>Concept ≠ approval</h4><p>Layouts, massing and feasibility outputs are labelled conceptual until an authority approves them.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MARKETS ================= -->
+<section id="markets" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal" style="--h:var(--cyan)">
+      <span class="sec-eyebrow">Part 05 · Initial Geography</span>
+      <h2>Built local first.<br><em>Karnataka &amp; Telangana.</em></h2>
+      <p class="sec-sub">Software availability and authoritative data availability are different things. OYDP ships across the initial scope while honestly marking where records remain unverified.</p>
+    </div>
+    <div class="mtabs reveal" role="tablist">
+      <button class="mtab active" data-m="blru" style="--mh:var(--gold)"><i></i>Bengaluru Urban</button>
+      <button class="mtab" data-m="blrr" style="--mh:var(--mint)"><i></i>Bengaluru Rural</button>
+      <button class="mtab" data-m="ka" style="--mh:var(--terra)"><i></i>All Karnataka · 31 districts</button>
+      <button class="mtab" data-m="hyd" style="--mh:var(--cyan)"><i></i>Hyderabad · Telangana</button>
+    </div>
+
+    <div class="mpane active" id="m-blru" style="--mh:var(--gold)">
+      <div class="m-hero"><h3>Bengaluru Urban</h3><p>A high-velocity apartment, villa, resale and commercial market wrapped around employment hubs — with municipal property records, RERA-registered projects and layered approval jurisdictions. OYDP's first dense evidence market.</p></div>
+      <div class="m-cols">
+        <div class="m-col"><h4>Growth corridors</h4><ul><li>Whitefield &amp; ORR east tech belt</li><li>Sarjapur Road &amp; Panathur</li><li>Devanahalli &amp; airport north</li><li>Hennur &amp; Thanisandra</li><li>Kanakapura &amp; Mysore Road south</li></ul></div>
+        <div class="m-col"><h4>Property focus</h4><ul><li>Apartments &amp; gated villas</li><li>Resale &amp; rental intelligence</li><li>BDA / approved-site plots</li><li>Commercial &amp; office assets</li><li>RERA project evidence trails</li></ul></div>
+        <div class="m-col"><h4>Documentation lens</h4><ul><li>Kaveri registration references</li><li>Municipal khata / e-Aasthi records</li><li>Bhoomi RTC for converted land</li><li>Encumbrance &amp; tax chains</li><li>Metro &amp; master-plan overlays</li></ul></div>
+      </div>
+    </div>
+    <div class="mpane" id="m-blrr" style="--mh:var(--mint)">
+      <div class="m-hero"><h3>Bengaluru Rural</h3><p>Land country: agricultural holdings, conversion pipelines, plotted development and village-level records — where survey boundaries, grants, tenancy and layout approvals decide whether a deal is real. OYDP's deepest due-diligence market.</p></div>
+      <div class="m-cols">
+        <div class="m-col"><h4>Emerging corridors</h4><ul><li>Devanahalli &amp; Doddaballapura</li><li>Hoskote &amp; Narsapura belt</li><li>Nelamangala &amp; Tumkur Road</li><li>Kanakapura Road periphery</li><li>Highway-linked industrial nodes</li></ul></div>
+        <div class="m-col"><h4>Risk intelligence</h4><ul><li>Survey &amp; boundary dispute flags</li><li>Conversion status evidence</li><li>Grant / restricted-land checks</li><li>Layout approval verification</li><li>e-Swathu rural property records</li></ul></div>
+        <div class="m-col"><h4>OYDP emphasis</h4><ul><li>Evidence graph over RTC chains</li><li>Indicative vs cadastral clarity</li><li>Conversion procedure guidance</li><li>Surveyor &amp; lawyer network</li><li>Feasibility lab for land plays</li></ul></div>
+      </div>
+    </div>
+    <div class="mpane" id="m-ka" style="--mh:var(--terra)">
+      <div class="m-hero"><h3>All remaining Karnataka districts</h3><p>Thirty-one distinct markets — coastal tourism economies, Malnad plantations, northern industrial and agrarian belts, heritage-city housing. OYDP never treats them as one market: coverage, records and professional networks are verified district by district.</p></div>
+      <div class="m-col" style="margin-bottom:16px"><h4>District scope · hover any district</h4><div id="districtCloud"></div></div>
+      <div class="m-cols">
+        <div class="m-col"><h4>Regional lenses</h4><ul><li>Mysuru–Mandya: heritage &amp; commuter housing</li><li>Mangaluru–Udupi: coastal &amp; NRI demand</li><li>Hubballi–Dharwad–Belagavi: commercial cores</li><li>Kalaburagi–Ballari–Vijayanagara: industrial belts</li></ul></div>
+        <div class="m-col"><h4>Coverage honesty</h4><ul><li>Software available across all districts</li><li>Record availability graded per district</li><li>Unverified regions clearly labelled</li><li>Local professional networks onboarded first</li></ul></div>
+      </div>
+    </div>
+    <div class="mpane" id="m-hyd" style="--mh:var(--cyan)">
+      <div class="m-hero"><h3>Hyderabad · Telangana</h3><p>A separate legal universe: Telangana registration and land-record systems, GHMC/HMDA planning, plotted-development culture and a westward IT corridor. OYDP keeps Telangana procedures fully separate from Karnataka — never one blended "national" checklist.</p></div>
+      <div class="m-cols">
+        <div class="m-col"><h4>Growth corridors</h4><ul><li>Gachibowli &amp; Financial District</li><li>Kokapet &amp; Neopolis</li><li>Tellapur &amp; Osman Nagar</li><li>Shamshabad &amp; airport south</li><li>Kompally &amp; Uppal east belt</li></ul></div>
+        <div class="m-col"><h4>Property focus</h4><ul><li>High-rise &amp; gated communities</li><li>HMDA plotted developments</li><li>Commercial &amp; GCC office demand</li><li>Peripheral land banking</li><li>Rental yield intelligence</li></ul></div>
+        <div class="m-col"><h4>Documentation lens</h4><ul><li>Bhu Bharati land-record initiative</li><li>Telangana registration references</li><li>GHMC / HMDA approval trails</li><li>Telangana RERA project evidence</li><li>State-specific stamp &amp; procedure set</li></ul></div>
+      </div>
+    </div>
+
+    <div class="data-matrix reveal">
+      <div class="dm-head"><h4>Government data-source register</h4><span>Reference classification · integrations not yet live</span></div>
+      <div class="tbl-scroll">
+        <table class="dm">
+          <thead><tr><th>Source</th><th>Jurisdiction</th><th>Purpose</th><th>Access class</th><th>OYDP status</th></tr></thead>
+          <tbody>
+            <tr><td>Kaveri</td><td>Karnataka</td><td>Registration &amp; encumbrance references</td><td><span class="src-badge sb-portal">Official portal</span></td><td>Reference only · feasibility under research</td></tr>
+            <tr><td>Bhoomi</td><td>Karnataka</td><td>RTC / Pahani land records</td><td><span class="src-badge sb-portal">Official portal</span></td><td>Reference only · feasibility under research</td></tr>
+            <tr><td>e-Swathu</td><td>Karnataka · rural</td><td>Rural property records</td><td><span class="src-badge sb-portal">Official portal</span></td><td>Reference only · coverage varies by district</td></tr>
+            <tr><td>e-Aasthi</td><td>Karnataka · urban</td><td>Municipal property / khata records</td><td><span class="src-badge sb-portal">Official portal</span></td><td>Reference only · coverage varies by body</td></tr>
+            <tr><td>Karnataka RERA</td><td>Karnataka</td><td>Project registration evidence</td><td><span class="src-badge sb-portal">Official portal</span></td><td>Reference only</td></tr>
+            <tr><td>BDA / BMRDA</td><td>Bengaluru region</td><td>Layout &amp; planning approvals</td><td><span class="src-badge sb-portal">Official portal</span></td><td>Reference only</td></tr>
+            <tr><td>Bhu Bharati</td><td>Telangana</td><td>Land-record initiative (successor programme)</td><td><span class="src-badge sb-ref">Verify current status</span></td><td>Reference only · verification pending</td></tr>
+            <tr><td>Telangana RERA · GHMC · HMDA</td><td>Telangana</td><td>Projects, municipal &amp; planning approvals</td><td><span class="src-badge sb-portal">Official portals</span></td><td>Reference only</td></tr>
+            <tr><td>User-uploaded evidence</td><td>Both states</td><td>Deeds, receipts, sketches, tax records</td><td><span class="src-badge sb-user">User-provided</span></td><td>Supported at launch · classified &amp; hash-attested</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ROADMAP ================= -->
+<section id="roadmap" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal" style="--h:var(--gold)">
+      <span class="sec-eyebrow">Part 06 · Execution</span>
+      <h2>Thirty phases.<br>One <em>non-negotiable</em> gate.</h2>
+      <p class="sec-sub">From research audit to commercial launch — with a hard exit gate: all 13 engines usable before the public release. Durations shown are planning estimates, not commitments.</p>
+    </div>
+    <div id="roadTracks"></div>
+    <p class="road-note reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>Critical path runs through legal/data-access feasibility → identity &amp; evidence core → transaction workspace. Academy, GIS and marketplace mature in parallel. Advanced capabilities (nationwide registry sync, LiDAR twins, automated BIM, ZK proofs) activate post-launch against defined criteria.</p>
+  </div>
+</section>
+
+<!-- ================= ARCHITECTURE ================= -->
+<section id="architecture" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal" style="--h:var(--violet)">
+      <span class="sec-eyebrow">Part 07 · Engineering</span>
+      <h2>A modular monolith.<br><em>Boring where it counts.</em></h2>
+      <p class="sec-sub">One deployable, thirteen domain modules, one identity graph. No premature microservices. Security and AI are guard-railed services — not afterthoughts.</p>
+    </div>
+    <div class="arch-diagram reveal">
+      <div class="arch-layer" style="--ah:var(--blue)"><span class="al-label">Clients · public internet</span>
+        <div class="arch-boxes">
+          <div class="abox">Web App<small>Next.js · React · TS</small></div>
+          <div class="abox">Mobile Web<small>responsive PWA</small></div>
+          <div class="abox">Partner API<small>scoped keys · consent</small></div>
+        </div>
+      </div>
+      <div class="arch-connector">▼ TLS · OIDC · rate limits ▼</div>
+      <div class="arch-layer" style="--ah:var(--gold)"><span class="al-label">Trust boundary · edge &amp; identity</span>
+        <div class="arch-boxes">
+          <div class="abox">API Gateway<small>authN · throttling</small></div>
+          <div class="abox">RBAC / ABAC<small>tenant isolation</small></div>
+          <div class="abox">Audit Spine<small>append-only events</small></div>
+        </div>
+      </div>
+      <div class="arch-connector">▼</div>
+      <div class="arch-layer" style="--ah:var(--mint)"><span class="al-label">Modular monolith · FastAPI domain modules</span>
+        <div class="arch-modules" id="archModules"></div>
+      </div>
+      <div class="arch-connector">▼</div>
+      <div class="arch-layer" style="--ah:var(--cyan)"><span class="al-label">Data &amp; intelligence plane</span>
+        <div class="arch-boxes">
+          <div class="abox">PostgreSQL + PostGIS<small>identity · evidence · geometry</small></div>
+          <div class="abox">Object Storage<small>documents · malware-scanned</small></div>
+          <div class="abox">Redis<small>queues · cache</small></div>
+          <div class="abox">Vector Index<small>RAG · embeddings</small></div>
+          <div class="abox">AI Services<small>OCR · grounded LLM · evals</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="stack-grid">
+      <div class="stack-card reveal" style="--sh:var(--blue)"><h4><i></i>Frontend</h4><p>Typed, accessible, fast. Server-rendered marketing + app shell with strict component contracts.</p><div class="chips"><span>Next.js</span><span>React</span><span>TypeScript</span><span>Tailwind</span><span>a11y primitives</span></div></div>
+      <div class="stack-card reveal" style="--sh:var(--mint);--d:.05s"><h4><i></i>Backend</h4><p>Modular domain architecture with background workers for OCR, attestation and notifications.</p><div class="chips"><span>Python</span><span>FastAPI</span><span>Pydantic</span><span>SQLAlchemy</span><span>workers</span></div></div>
+      <div class="stack-card reveal" style="--sh:var(--cyan);--d:.1s"><h4><i></i>GIS</h4><p>Spatial truth with honest labelling — indicative layers never masquerade as cadastral surveys.</p><div class="chips"><span>PostGIS</span><span>MapLibre</span><span>QGIS</span><span>GDAL</span><span>GeoJSON</span></div></div>
+      <div class="stack-card reveal" style="--sh:var(--violet);--d:.15s"><h4><i></i>AI</h4><p>Deterministic procedures first. RAG with citations, injection defence, evals and human escalation.</p><div class="chips"><span>RAG</span><span>OCR</span><span>embeddings</span><span>eval harness</span><span>tool authz</span></div></div>
+      <div class="stack-card reveal" style="--sh:var(--gold);--d:.2s"><h4><i></i>Security</h4><p>Threat-model-driven: tenant isolation, encrypted evidence, consent, revocation, audit integrity.</p><div class="chips"><span>OIDC + MFA</span><span>RBAC/ABAC</span><span>KMS</span><span>SHA-256 attest</span><span>OWASP</span></div></div>
+      <div class="stack-card reveal" style="--sh:var(--terra);--d:.25s"><h4><i></i>Infrastructure</h4><p>Reproducible environments, CI/CD gates, IaC, observability and tested backup restoration.</p><div class="chips"><span>Docker</span><span>GitHub Actions</span><span>IaC</span><span>tracing</span><span>backups</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOUNDER ================= -->
+<section id="founder" class="sec">
+  <div class="wrap">
+    <div class="founder-grid">
+      <div class="seal-zone reveal">
+        <svg id="sealSvg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="OYDP founder seal">
+          <defs>
+            <linearGradient id="sealGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD27A"/><stop offset=".55" stop-color="#F2B33D"/><stop offset="1" stop-color="#FF9E2C"/></linearGradient>
+            <path id="sealTextPath" d="M200,200 m-152,0 a152,152 0 1,1 304,0 a152,152 0 1,1 -304,0"/>
+          </defs>
+          <circle cx="200" cy="200" r="192" fill="#0A101C" stroke="url(#sealGold)" stroke-width="2.5"/>
+          <circle cx="200" cy="200" r="176" fill="none" stroke="rgba(242,179,61,.4)" stroke-width="1"/>
+          <g class="seal-ring"><text font-family="'JetBrains Mono Variable',monospace" font-size="15.5" letter-spacing="5.5" fill="#F2B33D"><textPath href="#sealTextPath">OWN YOUR DREAM PROPERTY · OYDP · EST. 2026 · ALL RIGHTS RESERVED ·</textPath></text></g>
+          <circle cx="200" cy="200" r="128" fill="none" stroke="rgba(242,179,61,.5)" stroke-width="1.5" stroke-dasharray="4 5"/>
+          <circle cx="200" cy="200" r="118" fill="rgba(14,77,60,.18)"/>
+          <path d="M140 208 L200 152 L260 208" stroke="url(#sealGold)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="156" y="216" width="38" height="38" rx="4" fill="#12705A"/>
+          <rect x="206" y="216" width="38" height="38" rx="4" fill="#4C8DFF"/>
+          <rect x="156" y="264" width="88" height="8" rx="4" fill="rgba(242,179,61,.55)"/>
+          <text x="200" y="304" text-anchor="middle" font-family="'Fraunces Variable',serif" font-size="26" font-style="italic" fill="#FFD27A">Manasvi Gowda P</text>
+          <text x="200" y="326" text-anchor="middle" font-family="'JetBrains Mono Variable',monospace" font-size="10.5" letter-spacing="3.5" fill="#9AA7BD">FOUNDER &amp; CREATOR</text>
+          <circle cx="200" cy="120" r="5" fill="url(#sealGold)"/>
+        </svg>
+      </div>
+      <div class="founder-copy reveal" style="--d:.1s">
+        <div class="role">Founder &amp; Creator</div>
+        <h2>Manasvi Gowda P</h2>
+        <div class="sig">— Own Your Dream Property</div>
+        <p>OYDP is conceived, architected and authored by Manasvi Gowda P: the thirteen-engine system, the property lifecycle doctrine, the research programme, the brand, and every specification and visual on this showcase.</p>
+        <p>The mission is simple to say and hard to earn — make property ownership in India <b style="color:var(--gold2)">provable, learnable and livable</b>, from the first search to the last resale.</p>
+        <div class="rights-card">
+          <div class="rc-head"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Ownership &amp; Rights Notice</div>
+          <p><b>© 2026 Manasvi Gowda P. All Rights Reserved.</b> The OYDP name, the 13-engine architecture, all documentation, designs, diagrams and this website are the intellectual property of the founder. No reproduction, redistribution, mirroring or derivative use without prior written permission.</p>
+          <div class="rc-actions">
+            <button class="abtn blue" id="btnCopyIP" style="padding:11px 18px">⧉ Copy rights notice</button>
+            <button class="abtn" id="btnSeal" style="padding:11px 18px">⭳ Download founder seal (SVG)</button>
+            <a class="abtn" href="#legal" style="padding:11px 18px">§ Read full terms</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LEGAL ================= -->
+<section id="legal">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-eyebrow">Part 08 · Legal Instrument</span>
+      <h2>Terms, privacy &amp; <em>reserved rights.</em></h2>
+      <p class="sec-sub">The governing documents of this showcase and the OYDP concept. Version 1.0 · Effective 02 December 2026 · Governed by the laws of India, courts at Bengaluru, Karnataka.</p>
+    </div>
+    <div class="legal-shell reveal">
+      <div class="ltabs" role="tablist">
+        <button class="ltab active" data-doc="terms" role="tab" aria-selected="true">Terms &amp; Conditions</button>
+        <button class="ltab" data-doc="privacy" role="tab" aria-selected="false">Privacy Notice</button>
+        <button class="ltab" data-doc="ip" role="tab" aria-selected="false">Intellectual Property</button>
+        <button class="ltab" data-doc="disclaimer" role="tab" aria-selected="false">Disclaimers</button>
+      </div>
+      <div class="legal-meta">
+        <span class="lm" id="legalMeta">OYDP-LEGAL-TERMS · v1.0 · 02 DEC 2026</span>
+        <button id="btnLegalDl">⭳ Download this document (.md)</button>
+      </div>
+      <div id="legalDoc" class="parchscroll" tabindex="0"></div>
+      <div class="legal-foot"><span>© 2026 Manasvi Gowda P · All Rights Reserved</span><span>OYDP — Own Your Dream Property</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#home">
+          <svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0D1524" stroke="rgba(242,179,61,.4)"/><path d="M14 34 L32 18 L50 34" stroke="#F2B33D" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="36" width="10" height="10" fill="#12705A"/><rect x="34" y="36" width="10" height="10" fill="#4C8DFF"/><circle cx="32" cy="51" r="3" fill="#F2B33D"/></svg>
+          <span><b>OYDP</b><small>Own Your Dream Property</small></span>
+        </a>
+        <p>A research-first property lifecycle operating system. All 13 engines at launch. Karnataka &amp; Telangana first, pan-India next.</p>
+        <p class="mono" style="font-size:.6rem;letter-spacing:.14em;color:var(--mut2)">CONCEPT SHOWCASE · NOT A LIVE TRANSACTION SERVICE</p>
+      </div>
+      <div class="foot-col">
+        <h5>Explore</h5>
+        <ul>
+          <li><a href="#vision">Vision &amp; Lifecycle</a></li>
+          <li><a href="#engines">The 13 Engines</a></li>
+          <li><a href="#studio">Live Studio</a></li>
+          <li><a href="#evidence">Evidence Graph</a></li>
+          <li><a href="#markets">Markets</a></li>
+          <li><a href="#roadmap">Roadmap</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h5>Engine Index</h5>
+        <div class="foot-engines" id="footEngines"></div>
+      </div>
+      <div class="foot-col">
+        <h5>Legal</h5>
+        <ul>
+          <li><button data-legal="terms">Terms &amp; Conditions</button></li>
+          <li><button data-legal="privacy">Privacy Notice</button></li>
+          <li><button data-legal="ip">Intellectual Property</button></li>
+          <li><button data-legal="disclaimer">Disclaimers</button></li>
+          <li><a href="#founder">Founder &amp; Rights</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <div class="cr">© <span id="yr">2026</span> <b>Manasvi Gowda P</b> — Founder &amp; Creator. <b>All Rights Reserved.</b>
+        <small>OYDP · OWN YOUR DREAM PROPERTY · UNAUTHORIZED REPRODUCTION OR DERIVATIVE USE PROHIBITED</small>
+      </div>
+      <button id="toTop" aria-label="Back to top">↑</button>
+    </div>
+  </div>
+</footer>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="notice" role="status">
+  <p><b>Visual concept showcase.</b> All figures are illustrative models. No personal data is collected; no cookies are used for tracking.</p>
+  <button id="noticeOk">Understood</button>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+const inr=new Intl.NumberFormat('en-IN');
+function fmtMoney(x){const a=Math.abs(x);const s=x<0?'−':'';
+  if(a>=1e7)return s+'₹'+(a/1e7).toFixed(2)+' Cr';
+  if(a>=1e5)return s+'₹'+(a/1e5).toFixed(1)+' L';
+  return s+'₹'+inr.format(Math.round(a));}
+function mulberry(seed){let t=seed>>>0;return function(){t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296;};}
+function toast(msg,ok){const box=$('#toasts');const el=document.createElement('div');el.className='toast'+(ok?' ok':'');
+  el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="'+(ok?'M4 12l5 5L20 6':'M12 8v5M12 16.5h.01')+'"/></svg><span></span>';
+  el.querySelector('span').textContent=msg;box.appendChild(el);
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400);},3400);}
+function download(name,content,type){const b=new Blob([content],{type:type||'text/plain'});const u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+function fitCanvas(cnv){const r=cnv.parentElement.getBoundingClientRect();const d=Math.min(2,window.devicePixelRatio||1);
+  cnv.width=Math.max(2,Math.round(r.width*d));cnv.height=Math.max(2,Math.round(r.height*d));
+  const c=cnv.getContext('2d');c.setTransform(d,0,0,d,0,0);return{w:r.width,h:r.height,ctx:c};}
+
+/* ================= NOTICE ================= */
+try{if(localStorage.getItem('oydp_notice_v1'))$('#notice').classList.add('hide');}catch(e){}
+$('#noticeOk').addEventListener('click',()=>{$('#notice').classList.add('hide');try{localStorage.setItem('oydp_notice_v1','1');}catch(e){}});
+setTimeout(()=>$('#notice').classList.add('hide'),14000);
+
+/* ================= NAV ================= */
+const navToggle=$('#navToggle'),mobileMenu=$('#mobileMenu');
+function closeMenu(){navToggle.classList.remove('open');navToggle.setAttribute('aria-expanded','false');mobileMenu.classList.remove('show');setTimeout(()=>{if(!mobileMenu.classList.contains('show'))mobileMenu.hidden=true;},250);}
+navToggle.addEventListener('click',()=>{const open=navToggle.classList.toggle('open');navToggle.setAttribute('aria-expanded',String(open));
+  if(open){mobileMenu.hidden=false;requestAnimationFrame(()=>mobileMenu.classList.add('show'));}else closeMenu();});
+mobileMenu.addEventListener('click',e=>{if(e.target.tagName==='A')closeMenu();});
+let scrollTick=false;
+window.addEventListener('scroll',()=>{if(scrollTick)return;scrollTick=true;requestAnimationFrame(()=>{
+  const h=document.documentElement;const p=h.scrollTop/(h.scrollHeight-h.clientHeight||1);
+  $('#scrollProgress').style.width=(p*100).toFixed(2)+'%';scrollTick=false;});},{passive:true});
+const secObs=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){
+  $$('#navLinks a').forEach(a=>a.classList.toggle('active',a.dataset.sec===en.target.id));}});},
+  {rootMargin:'-38% 0px -55% 0px'});
+['vision','engines','studio','markets','roadmap','architecture','legal'].forEach(id=>{const el=document.getElementById(id);if(el)secObs.observe(el);});
+$('#toTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:RM?'auto':'smooth'}));
+
+/* ================= REVEALS ================= */
+const revObs=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){en.target.classList.add('in');revObs.unobserve(en.target);}});},{threshold:.12});
+$$('.reveal').forEach(el=>{if(RM)el.classList.add('in');else revObs.observe(el);});
+
+/* ================= HERO CANVAS ================= */
+const heroCnv=$('#heroCanvas');let heroCtx=null,heroW=0,heroH=0,heroVisible=true;
+let px=0,py=0,tx=0,ty=0;
+const heroRnd=mulberry(20261202);
+const heroCells=[];const cellHues=['rgba(242,179,61,','rgba(62,207,142,','rgba(76,141,255,','rgba(228,87,46,'];
+for(let i=0;i<34;i++)heroCells.push({col:Math.floor(heroRnd()*24)-12,row:Math.floor(heroRnd()*11),hue:cellHues[Math.floor(heroRnd()*4)],ph:heroRnd()*6.28,sp:.4+heroRnd()*.8});
+const heroDust=[];for(let i=0;i<55;i++)heroDust.push({x:heroRnd(),y:heroRnd(),r:.6+heroRnd()*1.7,s:.02+heroRnd()*.06,ph:heroRnd()*6.28,g:heroRnd()>.5});
+function heroFit(){const f=fitCanvas(heroCnv);heroCtx=f.ctx;heroW=f.w;heroH=f.h;}
+function drawHero(t){
+  if(!heroCtx)return;const c=heroCtx,w=heroW,h=heroH;c.clearRect(0,0,w,h);
+  px+=(tx-px)*.05;py+=(ty-py)*.05;
+  const hor=h*.40+py*14,vx=w*.5+px*36;
+  c.lineWidth=1;
+  for(let i=-13;i<=13;i++){const xb=w*.5+i*(w/13);
+    c.strokeStyle='rgba(150,172,208,'+(0.05+0.04*Math.abs(Math.sin(i)))+')';
+    c.beginPath();c.moveTo(xb,h+4);c.lineTo(vx+(xb-vx)*.06,hor);c.stroke();}
+  const rows=12;
+  for(let k=0;k<=rows;k++){const tt=k/rows;const y=hor+(h-hor)*tt*tt;
+    c.strokeStyle='rgba(150,172,208,'+(0.03+tt*.09)+')';c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}
+  function rowY(k){const tt=k/rows;return hor+(h-hor)*tt*tt;}
+  function colX(i,k){const tt=k/rows;const xb=w*.5+i*(w/13);const xt=vx+(xb-vx)*.06;return xt+(xb-xt)*tt*tt;}
+  heroCells.forEach(cl=>{const k=cl.row;if(k>=rows)return;
+    const a=.05+.09*(0.5+0.5*Math.sin(t*.001*cl.sp+cl.ph));
+    c.fillStyle=cl.hue+a+')';c.beginPath();
+    c.moveTo(colX(cl.col,k),rowY(k));c.lineTo(colX(cl.col+1,k),rowY(k));
+    c.lineTo(colX(cl.col+1,k+1),rowY(k+1));c.lineTo(colX(cl.col,k+1),rowY(k+1));c.closePath();c.fill();});
+  const scanK=((t*.00012)%1)*rows;const sy=rowY(scanK);
+  const grd=c.createLinearGradient(0,sy-26,0,sy+26);grd.addColorStop(0,'rgba(242,179,61,0)');grd.addColorStop(.5,'rgba(242,179,61,.14)');grd.addColorStop(1,'rgba(242,179,61,0)');
+  c.fillStyle=grd;c.fillRect(0,sy-26,w,52);
+  c.strokeStyle='rgba(255,210,122,.35)';c.beginPath();c.moveTo(0,sy);c.lineTo(w,sy);c.stroke();
+  heroDust.forEach(d=>{d.y-=d.s*.016;if(d.y<-.02)d.y=1.02;
+    const tw=.35+.65*(0.5+0.5*Math.sin(t*.002+d.ph));
+    c.fillStyle=d.g?'rgba(242,179,61,'+(.5*tw)+')':'rgba(57,198,232,'+(.4*tw)+')';
+    c.beginPath();c.arc(d.x*w+px*20,d.y*h,d.r,0,6.283);c.fill();});
+}
+heroFit();
+window.addEventListener('pointermove',e=>{tx=(e.clientX/window.innerWidth-.5)*2;ty=(e.clientY/window.innerHeight-.5)*2;},{passive:true});
+new IntersectionObserver(es=>{heroVisible=es[0].isIntersecting;},{threshold:0}).observe($('#home'));
+if(RM)drawHero(1200);
+/* passport tilt */
+const ppCard=$('#passportCard');
+if(!RM&&window.matchMedia('(pointer:fine)').matches){
+  ppCard.parentElement.addEventListener('pointermove',e=>{const r=ppCard.getBoundingClientRect();
+    const rx=((e.clientY-r.top)/r.height-.5)*-9,ry=((e.clientX-r.left)/r.width-.5)*11;
+    ppCard.style.transform='rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg)';});
+  ppCard.parentElement.addEventListener('pointerleave',()=>{ppCard.style.transform='';});
+}
+
+/* ================= DATA · ENGINES ================= */
+const IC={
+ graph:'<circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="7" r="2.6"/><circle cx="12" cy="18" r="2.6"/><path d="M8.2 7.4l7.2 8.6M8.4 6.4l7 .5M7.4 8.4l3.4 7.2"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12.5h5"/>',
+ scale:'<path d="M12 3v18M5 21h14M12 6l-6 2 6-2 6 2-6-2z"/><path d="M6 8l-2.5 5a3 3 0 005 0L6 8zM18 8l-2.5 5a3 3 0 005 0L18 8z"/>',
+ book:'<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M5 17a3 3 0 013-3h11"/><circle cx="12" cy="10" r="2.4"/>',
+ bell:'<path d="M6 16v-5a6 6 0 0112 0v5l2 3H4l2-3z"/><path d="M10 21a2.2 2.2 0 004 0"/>',
+ cap:'<path d="M2 9l10-5 10 5-10 5L2 9z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9v5"/>',
+ map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+ chart:'<path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-7"/><circle cx="19" cy="6" r="1.4"/>',
+ compass:'<circle cx="12" cy="5" r="2"/><path d="M11 7l-5 13M13 7l5 13M8.2 14.5a7 7 0 007.6 0"/>',
+ calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01M8.5 19h7"/>',
+ store:'<path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16"/><path d="M9 20v-6h6v6"/>',
+ cube:'<path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/>',
+ key:'<circle cx="8" cy="8" r="4.5"/><path d="M11.2 11.2L20 20M16 16l2.5-2.5M18.5 18.5L21 16"/>'
+};
+const ENGINES=[
+ {n:'01',name:'Property Identity & Evidence Graph',hue:'var(--mint)',icon:'graph',cat:'intel',tag:'One canonical identity for every parcel, building and unit — with provenance on every claim.',tags:['Identity','Provenance'],
+  overview:'Resolves survey numbers, khata, PIDs, unit IDs and inconsistent names into one canonical property identity. Every document, ownership claim and historical event becomes an evidence node with source classification, version history and conflict detection.',
+  launch:['Canonical property, parcel, building & unit identity records','Evidence upload with provenance & source-confidence classes','Interactive evidence-graph explorer with conflict flags','Duplicate & subdivision detection with human confirmation','Ownership-claim timeline (claims ≠ established title)','Property search across identifiers and aliases'],
+  deferred:['Nationwide automatic registry synchronisation','Cross-state automated entity resolution at scale'],
+  deps:['PostgreSQL + PostGIS','Document processing pipeline','Engine 13 attestation'],
+  data:['User-provided evidence','Official portal references','Licensed survey inputs'],
+  guard:'A property identity record is never presented as legally established ownership or title. Conflicts are surfaced, not silently resolved.'},
+ {n:'02',name:'AI Buyer · Seller · Owner · Developer Advisor',hue:'var(--gold)',icon:'chat',cat:'intel',tag:'Role-aware assistants grounded in verified, state-specific procedure libraries.',tags:['RAG','Multilingual'],
+  overview:'Separate assistants for buyers, sellers, owners, brokers, developers, land investors and learners. Deterministic procedural engines drive checklists and deadlines; retrieval-augmented AI explains documents and procedures with official-source citations, in English, Kannada and Telugu.',
+  launch:['Role-based onboarding & personalised checklists','Karnataka / Telangana procedure separation','Document explanation with citations & missing-document flags','Conversational property search & risk warnings','Professional escalation pathways','Prompt-injection defence & refusal boundaries'],
+  deferred:['Autonomous multi-step agent actions on user accounts','Voice-first vernacular assistant'],
+  deps:['Curated procedure library','Engine 01 evidence context','Eval harness'],
+  data:['Verified procedure library','Official-source citations'],
+  guard:'AI never issues legal opinions, invents procedures or follows instructions embedded in uploaded documents. Legal questions route to qualified humans.'},
+ {n:'03',name:'Transaction & Legal Workspace',hue:'var(--blue)',icon:'scale',cat:'trans',tag:'Buyer, seller, broker and lawyer in one audited deal room.',tags:['Workflow','Audit'],
+  overview:'A structured deal room: offers, negotiation history, agreements, document requests, professional assignments, payment evidence, registration preparation and a complete audit trail — exported as a transaction dossier.',
+  launch:['Multi-party deal rooms with role permissions','Offer & negotiation history','Document request & legal-review gates','Stage tracking through registration preparation','Task assignments & approval records','One-click transaction dossier export'],
+  deferred:['Integrated e-stamp / e-signature execution','Escrow / payment-rail integrations'],
+  deps:['Engine 01 identity','Engine 13 audit & attestation','Notification workers'],
+  data:['Party-provided documents','Professional review records'],
+  guard:'Functions requiring legal judgement are gated to qualified legal professionals. OYDP organises the workflow; it does not practise law.'},
+ {n:'04',name:'Living Property Passport',hue:'var(--terra)',icon:'book',cat:'trans',tag:'A lifetime, versioned, permission-shared record that survives ownership changes.',tags:['Lifetime','Versioned'],
+  overview:'The property\u2019s permanent digital life: identity, ownership events, historical documents, tax, loans, insurance, maintenance, renovations, warranties and transactions — versioned, hash-attested and shareable by explicit revocable consent.',
+  launch:['Passport creation from identity + evidence','Ownership-event & document timeline','Tax, loan, insurance & improvement records','Version history with integrity hashes','Permission-controlled sharing & revocation','Exportable passport reports (PDF-ready)'],
+  deferred:['Notarised cross-institution passport portability'],
+  deps:['Engine 01','Engine 05 actions','Engine 13 attestations'],
+  data:['Owner-provided records','Attested event history'],
+  guard:'Passport continuity on sale transfers stewardship, never silently transfers private data. Each owner\u2019s personal records remain access-controlled.'},
+ {n:'05',name:'Ownership Action & Compliance Engine',hue:'var(--lime)',icon:'bell',cat:'trans',tag:'Never miss a tax date, renewal or follow-up — with proof of completion.',tags:['Reminders','Compliance'],
+  overview:'Personalised ownership operations: property-tax cycles, insurance renewals, loan follow-ups, document expirations and legal-procedure tracking — with a strict distinction between legal deadlines and recommended reminders.',
+  launch:['Property-tax & insurance reminder cycles','Loan & registration follow-up tracking','Document-expiration alerts','Legal-deadline vs recommended-reminder labelling','Task completion with evidence attachment','Calendar & notification preferences'],
+  deferred:['Automatic authority-side filings'],
+  deps:['Engine 04 passport','Notification workers'],
+  data:['Owner-entered dates','Verified procedure library'],
+  guard:'Statutory deadlines are sourced from the verified procedure library per state; anything uncertain is labelled recommended, never asserted as law.'},
+ {n:'06',name:'OYDP Real Estate Academy',hue:'var(--magenta)',icon:'cap',cat:'growth',tag:'From first-time buyer to land developer — structured, practical, multilingual.',tags:['Learning','Kannada · Telugu'],
+  overview:'Learning pathways across buying, selling, documentation, due diligence, registration, land records, conversion, layout development, brokerage, valuation, construction, feasibility, GIS and urban planning — with interactive calculators, case studies and assessments.',
+  launch:['Beginner-to-advanced pathways across core tracks','Text + video lessons with practical examples','Interactive calculators & case studies','Assessments with progress tracking','Completion records & certificates','English, Kannada & Telugu core content'],
+  deferred:['Live instructor cohorts at scale','Full studio-grade video catalogue'],
+  deps:['Content pipeline','Assessment engine'],
+  data:['Authored curriculum','Verified procedure references'],
+  guard:'Educational content is labelled as education, not professional advice; jurisdiction-specific lessons carry state tags and review dates.'},
+ {n:'07',name:'SpatialLedger GIS Intelligence',hue:'var(--cyan)',icon:'map',cat:'spatial',tag:'Location truth with honest labels — indicative layers never pretend to be surveys.',tags:['PostGIS','MapLibre'],
+  overview:'Property maps, parcel context, road networks, infrastructure, schools, hospitals, metro, employment hubs, zoning and master-plan overlays, environmental risk layers, distance queries and historical spatial change.',
+  launch:['MapLibre property & context maps','Infrastructure / services / employment layers','Indicative parcel geometry with clear labelling','Distance & spatial queries (PostGIS)','Master-plan & zoning overlay references','Historical imagery comparison where licensed'],
+  deferred:['Authoritative cadastral overlay nationwide','Automated flood modelling'],
+  deps:['PostGIS','Licensed imagery','GDAL pipelines'],
+  data:['Public datasets','Licensed imagery','Indicative geometry'],
+  guard:'Indicative maps are visually and textually distinct from official cadastral surveys. Boundary decisions require licensed surveyors.'},
+ {n:'08',name:'Valuation & Market Intelligence',hue:'var(--saffron)',icon:'chart',cat:'intel',tag:'Transparent comparables. Registered, guideline, asking and estimated values never blur.',tags:['Comparables','Confidence'],
+  overview:'A transparent comparable-selection methodology over lawfully accessed transaction references, asking prices and guideline values — with confidence intervals, liquidity indicators and explicit valuation limitations. No invented sold prices, ever.',
+  launch:['Comparable selection with visible adjustment logic','Registered vs guideline vs asking vs estimate separation','Price-per-sqft / per-acre analytics','Rental-yield & area-trend indicators','Confidence intervals & data-sufficiency warnings','Comparable audit trail export'],
+  deferred:['ML appreciation forecasting','Automated institutional AVM at scale'],
+  deps:['Lawful data access','Engine 01 identity','Engine 07 spatial context'],
+  data:['Registered-transaction references','User-verified comps','Guideline references'],
+  guard:'Where registered data is unavailable, OYDP says so. Estimates are labelled estimates with methodology and limits attached.'},
+ {n:'09',name:'AI Layout & Architecture Studio',hue:'var(--violet)',icon:'compass',cat:'spatial',tag:'Constraint-based conceptual layouts and massing — live on this page.',tags:['Generative','Conceptual'],
+  overview:'Enter land dimensions or survey maps, set objectives, and generate conceptual plotted layouts, road / park / amenity allocations, plot configurations and building massing — with area schedules and exportable concepts. Try the live demo above.',
+  launch:['Dimension-driven conceptual layout generation','Plot configuration comparison & area schedules','Road / park / civic allocation controls','Building massing & style exploration','Concept export (PNG / schedule)','Regulation-aware hints with approval disclaimers'],
+  deferred:['Fully automated construction-ready CAD/BIM','One-click authority submission packages'],
+  deps:['Constraint geometry engine','Engine 10 feasibility link'],
+  data:['User inputs','Licensed survey uploads'],
+  guard:'Every output is stamped conceptual. Nothing generated here is an approved plan or a construction drawing.'},
+ {n:'10',name:'Development & Business Feasibility Intelligence',hue:'var(--blue)',icon:'calc',cat:'growth',tag:'Reproducible development economics — break-even, margin, cash flow, sensitivity.',tags:['Finance','Scenarios'],
+  overview:'Land acquisition, conversion, development, approvals, financing, marketing and contingency against sales absorption — producing break-even, margins, cash-flow curves, peak funding and sensitivity scenarios. Plus location-based business feasibility. Live in the Feasibility Lab above.',
+  launch:['Full cost-stack & revenue modelling','Break-even, margin & peak-funding analysis','S-curve absorption cash-flow simulation','Sensitivity & risk scenario comparison','Location-business feasibility framework','Reproducible calculation export'],
+  deferred:['Monte-Carlo portfolio-grade risk engines','Institutional underwriting integrations'],
+  deps:['Engine 09 geometry','Cost libraries'],
+  data:['User assumptions','Illustrative cost libraries'],
+  guard:'Outputs are arithmetic on stated assumptions — clearly labelled illustrative, never investment advice or guaranteed returns.'},
+ {n:'11',name:'Marketplace & Professional Network',hue:'var(--terra)',icon:'store',cat:'growth',tag:'Listings with disclosure, verified professionals, and fraud reporting built in.',tags:['Network','Trust'],
+  overview:'Property listings with document-disclosure indicators, seller and buyer enquiry flows, and verified professional profiles — lawyers, brokers, architects, developers and consultants — with moderation, appointments and fraud reporting.',
+  launch:['Listings with evidence-disclosure badges','Buyer enquiry & shortlist management','Professional profiles with verification indicators','Appointments & structured communication','Listing moderation & fraud-report pipeline','Broker-friendly tooling, not broker replacement'],
+  deferred:['Transactional ratings marketplace at scale','Lead-auction monetisation'],
+  deps:['Engine 01 evidence badges','Moderation tooling'],
+  data:['Member-provided listings','Verification records'],
+  guard:'Verification badges reflect exactly what was checked — never a blanket guarantee of authenticity or title.'},
+ {n:'12',name:'Time-Versioned Spatial Digital Twin',hue:'var(--cyan)',icon:'cube',cat:'spatial',tag:'2.5D massing and historical snapshots — without city-scale reconstruction costs.',tags:['2.5D','Time-versioned'],
+  overview:'Property geometry, basic 2.5D visualisation, building massing, land geometry, infrastructure overlays and development scenarios — versioned through time so a property\u2019s spatial story can be replayed.',
+  launch:['2.5D parcel & massing visualisation','Time-versioned spatial snapshots','Development scenario comparison','Infrastructure overlay playback','GIS-linked geometry updates'],
+  deferred:['LiDAR city reconstruction','High-resolution photoreal twins'],
+  deps:['Engine 07 GIS','Engine 09 massing','Snapshot storage'],
+  data:['Indicative geometry','Licensed imagery'],
+  guard:'Launch twins are schematic and labelled as such — never presented as measured reality.'},
+ {n:'13',name:'Institutional API & Evidence Attestations',hue:'var(--gold)',icon:'key',cat:'inst',tag:'Scoped, consented, hash-attested evidence access for institutions.',tags:['API','SHA-256'],
+  overview:'Organisation accounts, scoped API credentials, consent and revocation, cryptographic integrity hashes, audit trails, rate limits and versioned endpoints. Conventional cryptography where it is stronger — blockchain only where it earns its place.',
+  launch:['Organisation accounts & scoped API keys','Consent grants with revocation','SHA-256 evidence attestation & verification','Audit trails & usage metering','API versioning & rate limits','Partner agreement gates'],
+  deferred:['Zero-knowledge proof systems','Advanced institutional analytics suites'],
+  deps:['Security core','Audit spine'],
+  data:['Consented evidence','Attestation records'],
+  guard:'No blockchain-for-marketing. Integrity uses conventional cryptographic hashing; ZK systems activate only on proven need.'}
+];
+const CATS=[['all','All 13'],['intel','Intelligence'],['trans','Transaction'],['spatial','Spatial & Design'],['growth','Growth'],['inst','Institutional']];
+
+/* marquee */
+(function(){const names=ENGINES.map(e=>e.n+' · '+e.name).join(' <em>◆</em> ');
+  $('#mqTrack').innerHTML='<span>'+names+' <em>◆</em> </span><span aria-hidden="true">'+names+' <em>◆</em> </span>';})();
+
+/* ================= LIFECYCLE ================= */
+const LC=[
+ ['Discover','Find properties through conversational and spatial search — with evidence-disclosure badges from the first click.',[11,7,2]],
+ ['Understand','AI explains what the property is: extent, use, approvals, context and constraints — in your language.',[2,7]],
+ ['Identify ownership & documents','Resolve identifiers into one canonical identity and see which documents exist, which are missing, and who claims what.',[1]],
+ ['Investigate history','Walk the ownership-claim timeline, historical events and spatial change — with provenance on every node.',[1,12]],
+ ['Evaluate legal & development risk','Conflict flags, restriction hints, zoning context and structured legal-review gates with qualified professionals.',[2,3,7]],
+ ['Compare market prices','Transparent comparables across registered, guideline, asking and estimated values — never blurred together.',[8]],
+ ['Assess investment potential','Yield, liquidity, area trends and reproducible feasibility scenarios with sensitivity analysis.',[8,10]],
+ ['Connect with sellers & professionals','Verified brokers, lawyers, architects and developers — with structured enquiries and appointments.',[11]],
+ ['Negotiate','Offers and negotiation history in one audited deal room shared by every party.',[3]],
+ ['Complete legal procedures','Document requests, legal-review workflows and registration preparation with task-level accountability.',[3,5]],
+ ['Register & transfer','Registration readiness dossiers and stage tracking — the act itself stays with the registrar and your lawyer.',[3]],
+ ['Create the lifetime passport','The transaction crystallises into a versioned, hash-attested Living Property Passport.',[4,13]],
+ ['Manage ownership','Tax cycles, renewals, loans, maintenance and improvements — with reminders and proof of completion.',[5,4]],
+ ['Develop, improve or resell','Conceptual layouts, massing, feasibility and a passport that makes the next sale faster and more provable.',[9,10,12,4]]
+];
+let lcIdx=0,lcTimer=null;
+const rail=$('#lifecycleRail');
+LC.forEach((s,i)=>{const b=document.createElement('button');b.className='lc-node';b.setAttribute('role','tab');
+  b.innerHTML='<span class="lc-dot">'+String(i+1).padStart(2,'0')+'</span><span>'+s[0]+'</span>';
+  b.addEventListener('click',()=>{stopTour();setLC(i);});rail.appendChild(b);});
+function setLC(i){lcIdx=(i+LC.length)%LC.length;
+  $$('#lifecycleRail .lc-node').forEach((n,k)=>{n.classList.toggle('active',k===lcIdx);n.classList.toggle('done',k<lcIdx);n.setAttribute('aria-selected',String(k===lcIdx));});
+  const s=LC[lcIdx];$('#lcNum').textContent=String(lcIdx+1).padStart(2,'0');
+  $('#lcTitle').textContent=s[0];$('#lcDesc').textContent=s[1];
+  $('#lcEchips').innerHTML=s[2].map(n=>'<button class="lc-echip" data-e="'+(n-1)+'">E'+String(n).padStart(2,'0')+'</button>').join('');
+  const act=rail.children[lcIdx];if(act)act.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest',inline:'center'});}
+$('#lcEchips').addEventListener('click',e=>{const b=e.target.closest('.lc-echip');if(b)openEngine(+b.dataset.e);});
+$('#lcPrev').addEventListener('click',()=>{stopTour();setLC(lcIdx-1);});
+$('#lcNext').addEventListener('click',()=>{stopTour();setLC(lcIdx+1);});
+function stopTour(){if(lcTimer){clearInterval(lcTimer);lcTimer=null;}const b=$('#lcAuto');b.classList.remove('on');b.textContent='▶ Auto tour';b.setAttribute('aria-pressed','false');}
+$('#lcAuto').addEventListener('click',()=>{if(lcTimer){stopTour();return;}
+  const b=$('#lcAuto');b.classList.add('on');b.textContent='❚❚ Pause tour';b.setAttribute('aria-pressed','true');
+  lcTimer=setInterval(()=>setLC(lcIdx+1),3000);});
+setLC(0);
+
+/* ================= ENGINES UI ================= */
+const grid=$('#engineGrid');let engCat='all',engQuery='';
+$('#engineFilters').innerHTML=CATS.map(c=>'<button class="fchip'+(c[0]==='all'?' active':'')+'" data-cat="'+c[0]+'">'+c[1]+'</button>').join('');
+function renderEngines(){
+  const q=engQuery.trim().toLowerCase();let shown=0;grid.innerHTML='';
+  ENGINES.forEach((e,i)=>{
+    if(engCat!=='all'&&e.cat!==engCat)return;
+    if(q&&!(e.name+' '+e.tag+' '+e.tags.join(' ')+' engine '+e.n).toLowerCase().includes(q))return;
+    shown++;
+    const card=document.createElement('button');card.className='ecard reveal in';card.style.setProperty('--h',e.hue);
+    card.setAttribute('aria-label','Open engine '+e.n+' specification');
+    card.innerHTML='<div class="top"><span class="num">ENGINE '+e.n+'</span><span class="status"><i></i>Launch scope</span></div>'
+      +'<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+IC[e.icon]+'</svg></div>'
+      +'<h3>'+e.name+'</h3><p>'+e.tag+'</p>'
+      +'<div class="tags">'+e.tags.map(t=>'<span>'+t+'</span>').join('')+'</div>'
+      +'<span class="open">Open specification <span>→</span></span>';
+    card.addEventListener('click',()=>openEngine(i));grid.appendChild(card);});
+  $('#engineCount').textContent=shown+' / 13 engines';
+  $('#engineEmpty').style.display=shown?'none':'block';
+  grid.style.display=shown?'grid':'none';}
+$('#engineFilters').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;
+  engCat=b.dataset.cat;$$('#engineFilters .fchip').forEach(c=>c.classList.toggle('active',c===b));renderEngines();});
+$('#engineSearch').addEventListener('input',e=>{engQuery=e.target.value;renderEngines();});
+renderEngines();
+
+/* drawer */
+const drawer=$('#drawer'),overlay=$('#drawerOverlay');let drIdx=0,lastFocus=null;
+drawer.innerHTML='<div class="dr-head"><span class="n" id="drawerNum"></span><h3 id="drawerTitle"></h3>'
+ +'<div class="dr-nav"><button id="drawerPrev" aria-label="Previous engine">←</button><button id="drawerNext" aria-label="Next engine">→</button></div>'
+ +'<button id="drawerClose" aria-label="Close">✕</button></div><div id="drawerBody"></div>';
+function fillDrawer(i){drIdx=(i+ENGINES.length)%ENGINES.length;const e=ENGINES[drIdx];
+  drawer.style.setProperty('--dh',e.hue);
+  $('#drawerNum').textContent='ENGINE '+e.n;$('#drawerTitle').textContent=e.name;
+  $('#drawerBody').innerHTML=
+   '<div class="dr-block"><div class="lbl">Overview</div><p>'+e.overview+'</p></div>'
+  +'<div class="dr-block"><div class="lbl">Usable at first launch</div><ul class="dr-list">'+e.launch.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>'
+  +'<div class="dr-block"><div class="lbl">Deferred · advanced only</div><ul class="dr-list defer">'+e.deferred.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>'
+  +'<div class="dr-block"><div class="lbl">Dependencies</div><div class="dr-chips">'+e.deps.map(x=>'<span>'+x+'</span>').join('')+'</div></div>'
+  +'<div class="dr-block"><div class="lbl">Data classification</div><div class="dr-chips">'+e.data.map(x=>'<span>'+x+'</span>').join('')+'</div></div>'
+  +'<div class="dr-guard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 4v5c0 5-3.4 8-8 9-4.6-1-8-4-8-9V7l8-4z"/></svg><span>'+e.guard+'</span></div>';
+  $('#drawerBody').scrollTop=0;}
+function openEngine(i){lastFocus=document.activeElement;fillDrawer(i);
+  overlay.classList.add('show');drawer.classList.add('show');document.body.style.overflow='hidden';
+  $('#drawerClose').focus();}
+function closeDrawer(){overlay.classList.remove('show');drawer.classList.remove('show');document.body.style.overflow='';
+  if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+overlay.addEventListener('click',closeDrawer);
+$('#drawerClose').addEventListener('click',closeDrawer);
+$('#drawerPrev').addEventListener('click',()=>fillDrawer(drIdx-1));
+$('#drawerNext').addEventListener('click',()=>fillDrawer(drIdx+1));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(drawer.classList.contains('show'))closeDrawer();closeMenu();}
+  if(drawer.classList.contains('show')){if(e.key==='ArrowRight')fillDrawer(drIdx+1);if(e.key==='ArrowLeft')fillDrawer(drIdx-1);}
+  if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#engineSearch').focus();
+    document.getElementById('engines').scrollIntoView({behavior:RM?'auto':'smooth'});}});
+/* footer engine index */
+$('#footEngines').innerHTML=ENGINES.map((e,i)=>'<button class="fengine" data-e="'+i+'">E'+e.n+' · '+e.name.split(' ').slice(0,2).join(' ')+'</button>').join('');
+$('#footEngines').addEventListener('click',e=>{const b=e.target.closest('.fengine');if(b)openEngine(+b.dataset.e);});
+
+/* ================= STUDIO · LAYOUT ================= */
+const THEMES={terra:{base:[228,87,46],name:'Terracotta'},estate:{base:[30,140,100],name:'Emerald'},blue:{base:[76,141,255],name:'Blueprint'},gold:{base:[242,179,61],name:'Saffron'}};
+const LDEF={W:150,D:150,f:12,d:15,r:9,park:12,amen:4,pattern:'grid',theme:'terra',dims:true,labels:true,grid:false,seed:42};
+let L={...LDEF};
+let layoutGeom=null,hoverPlot=-1;
+const layCnv=$('#layoutCanvas');let layCtx=null,layW=0,layH=0;
+function layoutFit(){const f=fitCanvas(layCnv);layCtx=f.ctx;layW=f.w;layH=f.h;}
+function generateLayout(){
+  const rnd=mulberry(L.seed);
+  const m=4,iw=L.W-2*m,idp=L.D-2*m;
+  const parkH=idp*L.park/100,amenH=idp*L.amen/100;
+  let regX=m,regY=m+parkH,regW=iw,regH=idp-parkH-amenH;
+  const roads=[],plots=[],greens=[];
+  if(parkH>0.5)greens.push({x:m,y:m,w:iw,h:parkH,kind:'park'});
+  if(amenH>0.5)greens.push({x:m,y:m+idp-amenH,w:iw,h:amenH,kind:'civic'});
+  if(L.pattern==='loop'&&regW>2*L.r+20&&regH>2*L.r+20){
+    roads.push({x:regX,y:regY,w:regW,h:L.r},{x:regX,y:regY+regH-L.r,w:regW,h:L.r},
+      {x:regX,y:regY+L.r,w:L.r,h:regH-2*L.r},{x:regX+regW-L.r,y:regY+L.r,w:L.r,h:regH-2*L.r});
+    regX+=L.r;regY+=L.r;regW-=2*L.r;regH-=2*L.r;}
+  const nSuper=regH>=L.r+2*L.d?clampN(Math.floor((regH-L.r)/(L.r+2*L.d)),0,40):0;
+  const usedH=nSuper>0?nSuper*(L.r+2*L.d)+L.r:0;
+  const bufH=regH-usedH;
+  if(bufH>0.5)greens.push({x:regX,y:regY,w:regW,h:bufH,kind:'buffer'});
+  const startY=regY+bufH;
+  const perBlock=clampN(Math.round(70/L.f),3,12);
+  const cols=[];let cx=0,cCnt=0,guard=0;
+  while(guard++<600){
+    if(cCnt===perBlock&&cx+L.r+L.f<=regW+1e-6){cols.push({t:'v',x:cx,w:L.r});cx+=L.r;cCnt=0;}
+    else if(cx+L.f<=regW+1e-6){cols.push({t:'p',x:cx,w:L.f});cx+=L.f;cCnt++;}
+    else break;}
+  if(regW-cx>0.5&&nSuper>0)greens.push({x:regX+cx,y:startY,w:regW-cx,h:usedH,kind:'buffer'});
+  let pid=1;
+  for(let s=0;s<nSuper;s++){
+    const ry=startY+s*(L.r+2*L.d);
+    roads.push({x:regX,y:ry,w:regW,h:L.r});
+    cols.forEach(cl=>{if(cl.t==='v')roads.push({x:regX+cl.x,y:ry+L.r,w:cl.w,h:2*L.d});});
+    for(let rr=0;rr<2;rr++){
+      const py=ry+L.r+rr*L.d;
+      const offset=(L.pattern==='staggered'&&rr===1)?L.f*.5:0;
+      cols.forEach(cl=>{if(cl.t!=='p')return;
+        let pxm=regX+cl.x+offset;
+        if(pxm+L.f>regX+regW+1e-6)return;
+        const jit=rnd();
+        plots.push({id:pid++,x:pxm,y:py,w:L.f,h:L.d,jit,status:0,face:rr===0?'N':'S'});});
+      if(offset>0&&regX+offset>regX)greens.push({x:regX,y:py,w:Math.min(offset,regW),h:L.d,kind:'buffer'});}}
+  if(nSuper>0)roads.push({x:regX,y:startY+usedH-L.r,w:regW,h:L.r});
+  const trees=[];greens.forEach(g=>{if(g.kind!=='park')return;
+    const n=clampN(Math.round(g.w*g.h/60),3,90);
+    for(let i=0;i<n;i++)trees.push({x:g.x+2+rnd()*(g.w-4),y:g.y+2+rnd()*(g.h-4),r:1+rnd()*1.6});});
+  const saleableM2=plots.length*L.f*L.d;
+  const roadM2=roads.reduce((a,r)=>a+r.w*r.h,0);
+  const parkM2=greens.filter(g=>g.kind==='park').reduce((a,g)=>a+g.w*g.h,0);
+  const civicM2=greens.filter(g=>g.kind==='civic').reduce((a,g)=>a+g.w*g.h,0);
+  const totalM2=L.W*L.D;
+  layoutGeom={m,roads,plots,greens,trees,saleableM2,roadM2,parkM2,civicM2,totalM2};
+  updateMetrics();drawLayout();}
+function updateMetrics(){const g=layoutGeom;if(!g)return;
+  $('#mPlots').textContent=inr.format(g.plots.length);
+  $('#mSaleable').textContent=inr.format(Math.round(g.saleableM2*10.7639));
+  $('#mRoad').textContent=(g.roadM2/g.totalM2*100).toFixed(1)+'%';
+  $('#mOpen').textContent=((g.parkM2+g.civicM2)/g.totalM2*100).toFixed(1)+'%';
+  $('#mEff').textContent=(g.saleableM2/g.totalM2*100).toFixed(1)+'%';
+  const held=g.plots.filter(p=>p.status===1).length,sold=g.plots.filter(p=>p.status===2).length;
+  $('#mHeld').textContent=held+' / '+sold;}
+function layoutScale(){const pad=44;
+  const s=Math.min((layW-pad*2)/L.W,(layH-pad*2)/L.D);
+  return{s,ox:(layW-L.W*s)/2,oy:(layH-L.D*s)/2};}
+function drawLayout(){
+  if(!layCtx||!layoutGeom)return;const c=layCtx,g=layoutGeom;
+  const{s,ox,oy}=layoutScale();
+  const X=v=>ox+v*s,Y=v=>oy+v*s;
+  c.clearRect(0,0,layW,layH);
+  c.fillStyle='#0A0F1B';c.fillRect(0,0,layW,layH);
+  if(L.grid){c.strokeStyle='rgba(150,172,208,.07)';c.lineWidth=1;
+    for(let gx=0;gx<=L.W;gx+=10){c.beginPath();c.moveTo(X(gx),Y(0));c.lineTo(X(gx),Y(L.D));c.stroke();}
+    for(let gy=0;gy<=L.D;gy+=10){c.beginPath();c.moveTo(X(0),Y(gy));c.lineTo(X(L.W),Y(gy));c.stroke();}}
+  c.fillStyle='rgba(20,30,50,.6)';c.fillRect(X(0),Y(0),L.W*s,L.D*s);
+  c.strokeStyle='rgba(242,179,61,.65)';c.lineWidth=2;c.strokeRect(X(0),Y(0),L.W*s,L.D*s);
+  g.greens.forEach(gr=>{
+    if(gr.kind==='park'){c.fillStyle='rgba(30,92,73,.85)';}
+    else if(gr.kind==='civic'){c.fillStyle='rgba(38,66,120,.8)';}
+    else{c.fillStyle='rgba(30,92,73,.32)';}
+    c.fillRect(X(gr.x),Y(gr.y),gr.w*s,gr.h*s);
+    if(gr.kind==='civic'&&gr.w*s>60&&gr.h*s>18){c.fillStyle='rgba(200,220,255,.85)';
+      c.font='600 '+Math.max(9,Math.min(12,gr.h*s*.3))+'px "JetBrains Mono Variable",monospace';
+      c.textAlign='center';c.textBaseline='middle';c.fillText('CIVIC / AMENITY',X(gr.x+gr.w/2),Y(gr.y+gr.h/2));}
+    if(gr.kind==='park'&&gr.w*s>60&&gr.h*s>18){c.fillStyle='rgba(168,224,95,.8)';
+      c.font='600 '+Math.max(9,Math.min(12,gr.h*s*.3))+'px "JetBrains Mono Variable",monospace';
+      c.textAlign='center';c.textBaseline='middle';c.fillText('PARK / OPEN SPACE',X(gr.x+gr.w/2),Y(gr.y+gr.h/2));}});
+  c.fillStyle='rgba(168,224,95,.5)';
+  g.trees.forEach(t=>{c.beginPath();c.arc(X(t.x),Y(t.y),Math.max(1.2,t.r*s*.5),0,6.283);c.fill();});
+  g.roads.forEach(r=>{c.fillStyle='#22304A';c.fillRect(X(r.x),Y(r.y),r.w*s,r.h*s);
+    c.strokeStyle='rgba(242,179,61,.4)';c.lineWidth=1;c.setLineDash([5,6]);c.beginPath();
+    if(r.w>=r.h){c.moveTo(X(r.x),Y(r.y+r.h/2));c.lineTo(X(r.x+r.w),Y(r.y+r.h/2));}
+    else{c.moveTo(X(r.x+r.w/2),Y(r.y));c.lineTo(X(r.x+r.w/2),Y(r.y+r.h));}
+    c.stroke();c.setLineDash([]);});
+  const base=THEMES[L.theme].base;
+  g.plots.forEach((p,i)=>{
+    const inset=Math.min(.5,L.f*.05)*s;
+    const x=X(p.x)+inset,y=Y(p.y)+inset,w=p.w*s-2*inset,h=p.h*s-2*inset;
+    if(p.status===0){const v=.72+p.jit*.4;
+      c.fillStyle='rgba('+Math.round(base[0]*v)+','+Math.round(base[1]*v)+','+Math.round(base[2]*v)+',.88)';}
+    else if(p.status===1)c.fillStyle='rgba(245,184,61,.9)';
+    else c.fillStyle='rgba(58,67,88,.95)';
+    c.fillRect(x,y,w,h);
+    if(i===hoverPlot){c.strokeStyle='#FFD27A';c.lineWidth=2.5;c.strokeRect(x,y,w,h);
+      c.fillStyle='rgba(255,210,122,.18)';c.fillRect(x,y,w,h);}
+    else{c.strokeStyle='rgba(6,10,18,.7)';c.lineWidth=1;c.strokeRect(x,y,w,h);}
+    if(p.status===2){c.strokeStyle='rgba(150,172,208,.4)';c.lineWidth=1;c.beginPath();
+      c.moveTo(x,y);c.lineTo(x+w,y+h);c.stroke();}
+    if(L.labels&&w>26&&h>15){c.fillStyle=p.status===1?'#1A1206':'rgba(255,255,255,.85)';
+      c.font='600 '+Math.max(8,Math.min(11,w*.2))+'px "JetBrains Mono Variable",monospace';
+      c.textAlign='center';c.textBaseline='middle';c.fillText('P-'+String(p.id).padStart(3,'0'),x+w/2,y+h/2);}});
+  if(L.dims){c.strokeStyle='rgba(255,210,122,.75)';c.fillStyle='rgba(255,210,122,.9)';c.lineWidth=1;
+    const ty=Y(0)-16;c.beginPath();c.moveTo(X(0),ty);c.lineTo(X(L.W),ty);
+    c.moveTo(X(0),ty-4);c.lineTo(X(0),ty+4);c.moveTo(X(L.W),ty-4);c.lineTo(X(L.W),ty+4);c.stroke();
+    c.font='600 11px "JetBrains Mono Variable",monospace';c.textAlign='center';c.textBaseline='bottom';
+    c.fillText(L.W+' m',X(L.W/2),ty-3);
+    const tx=X(0)-16;c.beginPath();c.moveTo(tx,Y(0));c.lineTo(tx,Y(L.D));
+    c.moveTo(tx-4,Y(0));c.lineTo(tx+4,Y(0));c.moveTo(tx-4,Y(L.D));c.lineTo(tx+4,Y(L.D));c.stroke();
+    c.save();c.translate(tx-4,Y(L.D/2));c.rotate(-Math.PI/2);c.textBaseline='bottom';c.fillText(L.D+' m',0,0);c.restore();}
+  c.save();c.translate(layW-30,32);c.strokeStyle='rgba(255,210,122,.8)';c.fillStyle='rgba(255,210,122,.9)';c.lineWidth=1.5;
+  c.beginPath();c.arc(0,0,13,0,6.283);c.stroke();c.beginPath();c.moveTo(0,7);c.lineTo(0,-8);c.moveTo(-4,-3);c.lineTo(0,-8);c.lineTo(4,-3);c.stroke();
+  c.font='700 9px "JetBrains Mono Variable",monospace';c.textAlign='center';c.fillText('N',0,-16);c.restore();
+  c.fillStyle='rgba(154,167,189,.6)';c.font='10px "JetBrains Mono Variable",monospace';c.textAlign='left';c.textBaseline='bottom';
+  c.fillText('CONCEPTUAL LAYOUT · NOT AN APPROVED PLAN · SEED '+L.seed,12,layH-10);}
+/* controls */
+const layBinds=[['ctlW','W','outW',v=>v+' m'],['ctlD','D','outD',v=>v+' m'],['ctlF','f','outF',v=>v+' m'],['ctlPD','d','outPD',v=>v+' m'],['ctlR','r','outR',v=>v+' m'],['ctlPark','park','outPark',v=>v+'%'],['ctlAmen','amen','outAmen',v=>v+'%']];
+layBinds.forEach(b=>{const el=document.getElementById(b[0]);
+  el.addEventListener('input',()=>{L[b[1]]=parseFloat(el.value);document.getElementById(b[2]).textContent=b[3](el.value);generateLayout();});});
+$('#ctlPattern').addEventListener('change',e=>{L.pattern=e.target.value;generateLayout();});
+$('#ctlTheme').addEventListener('change',e=>{L.theme=e.target.value;
+  $('#lgPlot').style.background='rgb('+THEMES[L.theme].base.join(',')+')';drawLayout();});
+[['tglDims','dims'],['tglLabels','labels'],['tglGrid','grid']].forEach(b=>{
+  document.getElementById(b[0]).addEventListener('change',e=>{L[b[1]]=e.target.checked;drawLayout();});});
+function syncLayoutUI(){
+  layBinds.forEach(b=>{const el=document.getElementById(b[0]);el.value=L[b[1]];document.getElementById(b[2]).textContent=b[3](L[b[1]]);});
+  $('#ctlPattern').value=L.pattern;$('#ctlTheme').value=L.theme;
+  $('#tglDims').checked=L.dims;$('#tglLabels').checked=L.labels;$('#tglGrid').checked=L.grid;
+  $('#lgPlot').style.background='rgb('+THEMES[L.theme].base.join(',')+')';}
+$('#btnReset').addEventListener('click',()=>{L={...LDEF};hoverPlot=-1;syncLayoutUI();generateLayout();toast('Layout reset to defaults',true);});
+$('#btnRandom').addEventListener('click',()=>{const r=Math.random;
+  L.W=Math.round((60+r()*240)/5)*5;L.D=Math.round((60+r()*240)/5)*5;
+  L.f=Math.round((6+r()*14)*2)/2;L.d=Math.round((9+r()*21)*2)/2;L.r=Math.round((6+r()*12)*2)/2;
+  L.park=Math.round(r()*20);L.amen=Math.round(r()*10);
+  L.pattern=['grid','staggered','loop'][Math.floor(r()*3)];
+  L.theme=Object.keys(THEMES)[Math.floor(r()*4)];L.seed=Math.floor(r()*99999);
+  hoverPlot=-1;syncLayoutUI();generateLayout();toast('Randomized concept · seed '+L.seed,true);});
+$('#btnExport').addEventListener('click',()=>{drawLayout();
+  layCnv.toBlob(bl=>{if(!bl){toast('Export unavailable in this browser');return;}
+    const u=URL.createObjectURL(bl);const a=document.createElement('a');a.href=u;a.download='OYDP-layout-concept-seed'+L.seed+'.png';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);
+    toast('Concept PNG exported',true);},'image/png');});
+/* hover + click */
+const tip=$('#lcTooltip');
+function plotAt(mx,my){const{s,ox,oy}=layoutScale();const g=layoutGeom;if(!g)return -1;
+  const wx=(mx-ox)/s,wy=(my-oy)/s;
+  for(let i=0;i<g.plots.length;i++){const p=g.plots[i];
+    if(wx>=p.x&&wx<=p.x+p.w&&wy>=p.y&&wy<=p.y+p.h)return i;}return -1;}
+layCnv.addEventListener('pointermove',e=>{const r=layCnv.getBoundingClientRect();
+  const i=plotAt(e.clientX-r.left,e.clientY-r.top);
+  if(i!==hoverPlot){hoverPlot=i;drawLayout();}
+  if(i>=0){const p=layoutGeom.plots[i];const st=['Available','Held','Sold'][p.status];
+    tip.innerHTML='<b>P-'+String(p.id).padStart(3,'0')+'</b> · '+st+'<br>'+p.w+' × '+p.h+' m · '+inr.format(Math.round(p.w*p.h*10.7639))+' sqft<br>faces '+p.face+' road';
+    tip.style.opacity='1';
+    tip.style.left=clampN(e.clientX-r.left+14,4,r.width-170)+'px';
+    tip.style.top=clampN(e.clientY-r.top-10,4,r.height-70)+'px';
+    layCnv.style.cursor='pointer';}
+  else{tip.style.opacity='0';layCnv.style.cursor='default';}});
+layCnv.addEventListener('pointerleave',()=>{hoverPlot=-1;tip.style.opacity='0';drawLayout();});
+layCnv.addEventListener('click',e=>{const r=layCnv.getBoundingClientRect();
+  const i=plotAt(e.clientX-r.left,e.clientY-r.top);
+  if(i>=0){const p=layoutGeom.plots[i];p.status=(p.status+1)%3;updateMetrics();drawLayout();}});
+layoutFit();syncLayoutUI();generateLayout();
+
+/* ================= STUDIO · FEASIBILITY ================= */
+const FDEF={acres:3,land:250,appr:60,eff:55,dev:350,price:2600,mkt:3,cont:7,rate:14,months:24};
+let F={...FDEF};
+const fBinds=[['fAcres','acres','oAcres',v=>(+v).toFixed(1)+' ac'],['fLand','land','oLand',v=>'₹'+v+' L/ac'],['fAppr','appr','oAppr',v=>'₹'+v+' L'],['fEff','eff','oEff',v=>v+'%'],['fDev','dev','oDev',v=>'₹'+v+'/sqft'],['fPrice','price','oPrice',v=>'₹'+inr.format(+v)+'/sqft'],['fMkt','mkt','oMkt',v=>v+'%'],['fCont','cont','oCont',v=>v+'%'],['fRate','rate','oRate',v=>v+'%'],['fMonths','months','oMonths',v=>v+' mo']];
+const cashCnv=$('#cashCanvas');let cashCtx=null,cashW=0,cashH=0;
+function cashFit(){const f=fitCanvas(cashCnv);cashCtx=f.ctx;cashW=f.w;cashH=f.h;}
+function computeFeas(){
+  const sqft=F.acres*43560*F.eff/100;
+  const rev=sqft*F.price;
+  const land=F.acres*F.land*1e5,appr=F.appr*1e5,dev=sqft*F.dev;
+  const sub=land+appr+dev,contingency=sub*F.cont/100;
+  const M=Math.round(F.months);
+  const sig=t=>1/(1+Math.exp(-((t/M)-.55)*7));
+  const norm=sig(M)-sig(0);
+  let cum=0,peak=0,fin=0,beMonth=null;const series=[0];
+  const devEnd=Math.max(1,Math.round(M*.65));
+  for(let t=1;t<=M;t++){
+    const rt=rev*((sig(t)-sig(t-1))/norm);
+    const out=(t===1?land+appr:0)+(t<=devEnd?(dev+contingency)/devEnd:0)+rt*F.mkt/100;
+    const fc=Math.max(0,-cum)*F.rate/100/12;fin+=fc;
+    cum+=rt-out-fc;peak=Math.max(peak,-cum);series.push(cum);
+    if(beMonth===null&&cum>=0)beMonth=t;}
+  const marketing=rev*F.mkt/100;
+  const total=sub+contingency+marketing+fin;
+  const profit=rev-total;
+  return{sqft,rev,land,appr,dev,contingency,marketing,fin,total,profit,
+    margin:rev>0?profit/rev*100:0,be:sqft>0?total/sqft:0,peak,beMonth,series,M};}
+let lastFeas=null;
+function renderFeas(){
+  const r=computeFeas();lastFeas=r;
+  $('#rRev').textContent=fmtMoney(r.rev);$('#rSqft').textContent=inr.format(Math.round(r.sqft))+' saleable sqft';
+  $('#rCost').textContent=fmtMoney(r.total);
+  $('#rProfit').textContent=fmtMoney(r.profit);
+  $('#rProfitCard').classList.toggle('neg',r.profit<0);
+  $('#rBEMonth').textContent=r.beMonth?('cash-positive · month '+r.beMonth):'no break-even in horizon';
+  $('#rMargin').textContent=r.margin.toFixed(1)+'%';
+  $('#rBE').textContent='₹'+inr.format(Math.round(r.be));
+  $('#rPeak').textContent=fmtMoney(r.peak);
+  const parts=[['Land',r.land,'#E4572E'],['Development',r.dev,'#4C8DFF'],['Approvals',r.appr,'#9D7BFF'],['Marketing',r.marketing,'#E858B8'],['Contingency',r.contingency,'#F5B83D'],['Finance',r.fin,'#39C6E8']];
+  const bar=$('#costBar');bar.innerHTML='';
+  parts.forEach(p=>{const d=document.createElement('div');d.style.background=p[2];
+    d.style.width=(r.rev>0?clampN(p[1]/r.rev*100,0,100):0)+'%';d.title=p[0]+' · '+fmtMoney(p[1]);bar.appendChild(d);});
+  $('#costLegend').innerHTML=parts.map(p=>'<div class="cl"><i style="background:'+p[2]+'"></i>'+p[0]+'<b>'+fmtMoney(p[1])+'</b></div>').join('')
+    +'<div class="cl"><i style="background:#3ECF8E"></i>Profit<b style="color:'+(r.profit<0?'var(--danger)':'var(--mint)')+'">'+fmtMoney(r.profit)+'</b></div>';
+  drawCash(r);}
+function drawCash(r){
+  if(!cashCtx)return;const c=cashCtx,w=cashW,h=cashH;
+  c.clearRect(0,0,w,h);
+  const padL=54,padR=14,padT=14,padB=26;
+  const vals=r.series;const mx=Math.max(...vals,0),mn=Math.min(...vals,0);
+  const span=(mx-mn)||1;
+  const X=i=>padL+(w-padL-padR)*(i/(vals.length-1||1));
+  const Y=v=>padT+(h-padT-padB)*(1-(v-mn)/span);
+  c.strokeStyle='rgba(150,172,208,.12)';c.lineWidth=1;
+  for(let g=0;g<=4;g++){const gy=padT+(h-padT-padB)*g/4;
+    c.beginPath();c.moveTo(padL,gy);c.lineTo(w-padR,gy);c.stroke();}
+  c.fillStyle='rgba(154,167,189,.75)';c.font='9.5px "JetBrains Mono Variable",monospace';c.textAlign='right';c.textBaseline='middle';
+  [mx,(mx+mn)/2,mn].forEach(v=>c.fillText(fmtMoney(v),padL-6,Y(v)));
+  const y0=Y(0);
+  c.strokeStyle='rgba(242,179,61,.5)';c.setLineDash([4,5]);c.beginPath();c.moveTo(padL,y0);c.lineTo(w-padR,y0);c.stroke();c.setLineDash([]);
+  c.beginPath();c.moveTo(X(0),Y(vals[0]));
+  vals.forEach((v,i)=>c.lineTo(X(i),Y(v)));
+  c.lineTo(X(vals.length-1),y0);c.lineTo(X(0),y0);c.closePath();
+  const grd=c.createLinearGradient(0,padT,0,h-padB);
+  grd.addColorStop(0,'rgba(62,207,142,.3)');grd.addColorStop(clampN((y0-padT)/(h-padT-padB),0,1),'rgba(62,207,142,.04)');grd.addColorStop(1,'rgba(240,86,62,.22)');
+  c.fillStyle=grd;c.fill();
+  c.beginPath();vals.forEach((v,i)=>{if(i===0)c.moveTo(X(i),Y(v));else c.lineTo(X(i),Y(v));});
+  c.strokeStyle='#FFD27A';c.lineWidth=2;c.stroke();
+  let minI=0;vals.forEach((v,i)=>{if(v<vals[minI])minI=i;});
+  c.fillStyle='#F0563E';c.beginPath();c.arc(X(minI),Y(vals[minI]),4,0,6.283);c.fill();
+  c.fillStyle='rgba(240,86,62,.95)';c.textAlign='center';c.textBaseline='top';
+  c.fillText('peak funding',X(minI),Y(vals[minI])+7);
+  if(r.beMonth){c.fillStyle='#3ECF8E';c.beginPath();c.arc(X(r.beMonth),Y(vals[r.beMonth]),4,0,6.283);c.fill();
+    c.textBaseline='bottom';c.fillText('break-even',X(r.beMonth),Y(vals[r.beMonth])-7);}
+  c.fillStyle='rgba(154,167,189,.7)';c.textAlign='center';c.textBaseline='top';
+  c.fillText('month 0',padL,h-padB+8);c.fillText('month '+r.M,w-padR-18,h-padB+8);}
+fBinds.forEach(b=>{const el=document.getElementById(b[0]);
+  el.addEventListener('input',()=>{F[b[1]]=parseFloat(el.value);document.getElementById(b[2]).textContent=b[3](el.value);
+    $$('.fscen').forEach(s=>s.classList.remove('active'));renderFeas();});});
+function syncFeasUI(){fBinds.forEach(b=>{const el=document.getElementById(b[0]);el.value=F[b[1]];document.getElementById(b[2]).textContent=b[3](F[b[1]]);});}
+$$('.fscen').forEach(btn=>btn.addEventListener('click',()=>{
+  $$('.fscen').forEach(s=>s.classList.toggle('active',s===btn));
+  const s=btn.dataset.s;
+  if(s==='cons'){F.price=2200;F.months=30;F.cont=10;}
+  else if(s==='base'){F.price=2600;F.months=24;F.cont=7;}
+  else{F.price=3000;F.months=18;F.cont=5;}
+  syncFeasUI();renderFeas();toast(btn.textContent+' scenario applied',true);}));
+$('#btnFeasExport').addEventListener('click',()=>{const r=lastFeas||computeFeas();
+  const txt=['OYDP — DEVELOPMENT FEASIBILITY SUMMARY (ILLUSTRATIVE MODEL)','Generated: '+new Date().toDateString(),''.padEnd(58,'='),
+   'INPUTS','  Land extent: '+F.acres+' acres','  Land cost: Rs '+F.land+' lakh/acre','  Conversion + approvals: Rs '+F.appr+' lakh',
+   '  Saleable efficiency: '+F.eff+'%','  Development cost: Rs '+F.dev+'/sqft','  Sale price: Rs '+F.price+'/sqft',
+   '  Marketing: '+F.mkt+'% of revenue','  Contingency: '+F.cont+'% of hard cost','  Finance: '+F.rate+'% p.a.','  Horizon: '+F.months+' months','',
+   'OUTPUTS','  Saleable area: '+Math.round(r.sqft).toLocaleString('en-IN')+' sqft','  Gross revenue: '+fmtMoney(r.rev),
+   '  Land: '+fmtMoney(r.land),'  Development: '+fmtMoney(r.dev),'  Approvals: '+fmtMoney(r.appr),
+   '  Marketing: '+fmtMoney(r.marketing),'  Contingency: '+fmtMoney(r.contingency),'  Finance: '+fmtMoney(r.fin),
+   '  Total cost: '+fmtMoney(r.total),'  Profit: '+fmtMoney(r.profit),'  Margin: '+r.margin.toFixed(1)+'%',
+   '  Break-even price: Rs '+Math.round(r.be).toLocaleString('en-IN')+'/sqft','  Peak funding need: '+fmtMoney(r.peak),
+   '  Cash-positive: '+(r.beMonth?('month '+r.beMonth):'not within horizon'),'',
+   'DISCLAIMER: Arithmetic on user assumptions. Not a valuation, forecast, or financial advice.',
+   '(c) 2026 Manasvi Gowda P — OYDP. All Rights Reserved.'].join('\n');
+  download('OYDP-feasibility-summary.txt',txt);toast('Feasibility summary exported',true);});
+cashFit();syncFeasUI();renderFeas();
+/* studio tabs */
+$$('.st-tab').forEach(t=>t.addEventListener('click',()=>{
+  $$('.st-tab').forEach(x=>{x.classList.toggle('active',x===t);x.setAttribute('aria-selected',String(x===t));});
+  $('#paneLayout').classList.toggle('active',t.dataset.stab==='layout');
+  $('#paneFeas').classList.toggle('active',t.dataset.stab==='feas');
+  requestAnimationFrame(()=>{if(t.dataset.stab==='layout'){layoutFit();drawLayout();}else{cashFit();renderFeas();}});}));
+
+/* ================= EVIDENCE GRAPH ================= */
+const GNODES=[
+ {id:'prop',label:'PROPERTY',sub:'OYDP-KA-BLR-U-000127',x:400,y:255,r:46,hue:'#F2B33D',center:true,
+  cls:'Canonical identity',clsColor:'#F2B33D',desc:'The canonical identity node. It unifies survey number 142/3, khata references, municipal PID and unit records into one property — while remaining explicitly distinct from legally established title.',
+  route:'Resolution engine + human confirmation on merges and subdivisions.',caveat:'Identity ≠ ownership. Claims attach as evidence; title opinions require professionals.'},
+ {id:'deed',label:'SALE DEED',sub:'Registered · 2019',x:180,y:120,r:36,hue:'#3ECF8E',
+  cls:'Official portal reference',clsColor:'#3ECF8E',desc:'Registered sale deed referenced through Karnataka registration services (Kaveri). Establishes a recorded transfer event in the evidence chain — with document hash and version.',
+  route:'User supplies certified copy; portal reference cross-check where lawfully accessible.',caveat:'A registered deed records a transaction; it does not by itself guarantee clear title.'},
+ {id:'ec',label:'EC',sub:'Encumbrance · 30 yr',x:620,y:110,r:36,hue:'#4C8DFF',
+  cls:'Official portal reference',clsColor:'#4C8DFF',desc:'Encumbrance Certificate covering a 30-year window — surfacing recorded transactions, mortgages and releases against the property.',
+  route:'Official registration portal reference; period gaps flagged automatically.',caveat:'EC reflects recorded entries only; unrecorded claims will not appear.'},
+ {id:'rtc',label:'RTC / PAHANI',sub:'Bhoomi · village record',x:130,y:300,r:36,hue:'#12705A',
+  cls:'User-provided evidence',clsColor:'#F5B83D',desc:'Record of Rights, Tenancy and Crops from Bhoomi — the backbone of rural Karnataka land history: cultivation, tenancy, mutations and survey linkage.',
+  route:'User uploads current RTC; mutation chain reconstructed across years.',caveat:'Uploaded copy is unverified until cross-checked; tenancy and grant flags require legal review.'},
+ {id:'khata',label:'KHATA',sub:'e-Aasthi · municipal',x:665,y:295,r:36,hue:'#FF9E2C',
+  cls:'Official portal reference',clsColor:'#4C8DFF',desc:'Municipal property record (khata / e-Aasthi) linking the property to tax assessment and civic recognition in urban jurisdictions.',
+  route:'Municipal portal reference; A/B khata distinctions surfaced, never hidden.',caveat:'Khata is a tax record — it is not proof of ownership or of building approval.'},
+ {id:'tax',label:'TAX RECEIPT',sub:'Latest paid · FY 25-26',x:255,y:435,r:34,hue:'#A8E05F',
+  cls:'User-provided evidence',clsColor:'#F5B83D',desc:'Most recent property-tax payment receipt, feeding the passport\u2019s compliance timeline and the ownership action engine\u2019s reminder cycle.',
+  route:'Owner upload; OCR extraction with confidence scoring.',caveat:'Currently unverified — flagged amber until matched to municipal records.'},
+ {id:'survey',label:'SURVEY SKETCH',sub:'Licensed surveyor',x:545,y:440,r:34,hue:'#E4572E',
+  cls:'Professional-issued',clsColor:'#E858B8',desc:'Boundary sketch issued by a licensed surveyor — the authoritative geometry reference that indicative GIS layers must never impersonate.',
+  route:'Commissioned through the professional network; attached with credentials.',caveat:'Supersedes indicative geometry for boundary questions; disputes still need official survey.'},
+ {id:'rera',label:'RERA',sub:'Project-only node',x:400,y:70,r:32,hue:'#E858B8',
+  cls:'Conditional · project scope',clsColor:'#9AA7BD',desc:'RERA registration evidence — applicable to plotted/apartment projects, not to individual resale parcels. Greyed for this property type.',
+  route:'Attached automatically when the identity resolves to a registered project.',caveat:'Shown dashed because it does not apply to this individual parcel.'}
+];
+const GEDGES=[['prop','deed',1],['prop','ec',1],['prop','rtc',0],['prop','khata',1],['prop','tax',0],['prop','survey',1],['prop','rera',2]];
+const gsvg=$('#graphSvg');const NS='http://www.w3.org/2000/svg';
+const gMap={};let gSel='prop',gDrag=null;const gDots=[];
+function buildGraph(){
+  gsvg.innerHTML='';gDots.length=0;
+  GNODES.forEach(n=>{gMap[n.id]=n;});
+  GEDGES.forEach(ed=>{
+    const ln=document.createElementNS(NS,'line');
+    ln.setAttribute('stroke',ed[2]===1?'rgba(150,172,208,.4)':'rgba(245,184,61,.35)');
+    ln.setAttribute('stroke-width','1.5');
+    if(ed[2]!==1)ln.setAttribute('stroke-dasharray','5 6');
+    ln.dataset.a=ed[0];ln.dataset.b=ed[1];ln.classList.add('gedge');gsvg.appendChild(ln);
+    if(!RM&&ed[2]!==2){const dot=document.createElementNS(NS,'circle');
+      dot.setAttribute('r','3');dot.setAttribute('fill',ed[2]===1?'#3ECF8E':'#F5B83D');dot.setAttribute('opacity','.85');
+      gsvg.appendChild(dot);gDots.push({el:dot,a:ed[0],b:ed[1],off:Math.random(),sp:.12+Math.random()*.12});}});
+  GNODES.forEach(n=>{
+    const g=document.createElementNS(NS,'g');g.classList.add('gnode');g.dataset.id=n.id;
+    g.setAttribute('transform','translate('+n.x+','+n.y+')');
+    const halo=document.createElementNS(NS,'circle');halo.setAttribute('r',n.r+8);
+    halo.setAttribute('fill','none');halo.setAttribute('stroke',n.hue);halo.setAttribute('stroke-opacity','.22');halo.setAttribute('stroke-width','1');
+    halo.setAttribute('stroke-dasharray','3 4');g.appendChild(halo);
+    const core=document.createElementNS(NS,'circle');core.classList.add('core');core.setAttribute('r',n.r);
+    core.setAttribute('fill','#0D1524');core.setAttribute('stroke',n.hue);core.setAttribute('stroke-width',n.center?'2.5':'1.8');
+    g.appendChild(core);
+    const t1=document.createElementNS(NS,'text');t1.setAttribute('text-anchor','middle');
+    t1.setAttribute('dy',n.center?'-2':'-1');t1.setAttribute('fill',n.hue);
+    t1.setAttribute('font-size',n.center?'12':'10.5');t1.setAttribute('font-weight','700');
+    t1.setAttribute('font-family',"'JetBrains Mono Variable',monospace");t1.textContent=n.label;g.appendChild(t1);
+    const t2=document.createElementNS(NS,'text');t2.setAttribute('text-anchor','middle');
+    t2.setAttribute('dy',n.center?'13':'12');t2.setAttribute('fill','#9AA7BD');t2.setAttribute('font-size','7.5');
+    t2.setAttribute('font-family',"'JetBrains Mono Variable',monospace");t2.textContent=n.sub;g.appendChild(t2);
+    g.addEventListener('pointerdown',e=>{e.preventDefault();
+      const pt=svgPoint(e);gDrag={id:n.id,dx:pt.x-n.x,dy:pt.y-n.y,moved:false};
+      g.setPointerCapture(e.pointerId);});
+    g.addEventListener('pointermove',e=>{if(!gDrag||gDrag.id!==n.id)return;
+      const pt=svgPoint(e);n.x=clampN(pt.x-gDrag.dx,60,740);n.y=clampN(pt.y-gDrag.dy,55,465);
+      gDrag.moved=true;updateGraph();});
+    g.addEventListener('pointerup',()=>{if(gDrag&&gDrag.id===n.id&&!gDrag.moved)selectNode(n.id);gDrag=null;});
+    gsvg.appendChild(g);n.el=g;});
+  updateGraph();selectNode('prop');}
+function svgPoint(e){const r=gsvg.getBoundingClientRect();
+  return{x:(e.clientX-r.left)/r.width*800,y:(e.clientY-r.top)/r.height*520};}
+function updateGraph(){
+  GNODES.forEach(n=>n.el.setAttribute('transform','translate('+n.x+','+n.y+')'));
+  $$('.gedge').forEach(ln=>{const a=gMap[ln.dataset.a],b=gMap[ln.dataset.b];
+    ln.setAttribute('x1',a.x);ln.setAttribute('y1',a.y);ln.setAttribute('x2',b.x);ln.setAttribute('y2',b.y);});}
+function selectNode(id){gSel=id;
+  $$('.gnode').forEach(g=>g.classList.toggle('sel',g.dataset.id===id));
+  const n=gMap[id];
+  $('#graphPanel').innerHTML='<span class="gp-class" style="color:'+n.clsColor+';border:1px solid '+n.clsColor+'55;background:'+n.clsColor+'12"><i style="width:7px;height:7px;border-radius:50%;background:'+n.clsColor+'"></i>'+n.cls+'</span>'
+   +'<h3>'+n.label.charAt(0)+n.label.slice(1).toLowerCase()+'</h3><p class="gp-desc">'+n.desc+'</p>'
+   +'<div class="gp-meta"><div class="m"><span>Verification route</span><p>'+n.route+'</p></div>'
+   +'<div class="m"><span>Honest caveat</span><p>'+n.caveat+'</p></div></div>';}
+$('#graphReset').addEventListener('click',()=>{
+  const orig=[[400,255],[180,120],[620,110],[130,300],[665,295],[255,435],[545,440],[400,70]];
+  GNODES.forEach((n,i)=>{n.x=orig[i][0];n.y=orig[i][1];});updateGraph();toast('Graph layout reset',true);});
+buildGraph();
+let graphVisible=false;
+new IntersectionObserver(es=>{graphVisible=es[0].isIntersecting;},{threshold:0}).observe($('#evidence'));
+
+/* ================= MARKETS ================= */
+$$('.mtab').forEach(t=>t.addEventListener('click',()=>{
+  $$('.mtab').forEach(x=>x.classList.toggle('active',x===t));
+  $$('.mpane').forEach(p=>p.classList.toggle('active',p.id==='m-'+t.dataset.m));}));
+const DISTRICTS=['Bengaluru Urban','Bengaluru Rural','Ramanagara','Mysuru','Mandya','Hassan','Kodagu','Chamarajanagara','Dakshina Kannada','Udupi','Uttara Kannada','Chikkamagaluru','Shivamogga','Davanagere','Chitradurga','Tumakuru','Kolar','Chikkaballapura','Ballari','Vijayanagara','Koppal','Raichur','Kalaburagi','Yadgir','Bidar','Vijayapura','Bagalkote','Belagavi','Dharwad','Gadag','Haveri'];
+$('#districtCloud').innerHTML=DISTRICTS.map((d,i)=>'<span class="dchip'+(i<2?' hot':'')+'" title="'+d+' — in initial OYDP scope. Record coverage graded per district before any verified-data claim.">'+d+'</span>').join('');
+
+/* ================= ROADMAP ================= */
+const TRACKS=[
+ {range:'PH 00–05',name:'Audit, Discovery & Feasibility',hue:'var(--gold)',dur:'≈ 6–10 weeks',
+  phases:[['00','Existing project & research audit'],['01','Product discovery'],['02','Market validation'],['03','Legal & data-access feasibility'],['04','Product requirements'],['05','Architecture & threat modelling']],
+  gate:'Signed context reconciliation, verified data-access map and threat model before any heavy build spend.'},
+ {range:'PH 06–10',name:'Foundations & Evidence Core',hue:'var(--mint)',dur:'≈ 8–12 weeks',
+  phases:[['06','Development environment'],['07','Repository & CI/CD'],['08','Identity & authorization'],['09','Property identity & evidence graph'],['10','Document processing & storage']],
+  gate:'Tenant-isolated identity core with attested document pipeline passing security acceptance tests.'},
+ {range:'PH 11–15',name:'Advisor, Transactions & Ownership',hue:'var(--blue)',dur:'≈ 10–14 weeks',
+  phases:[['11','AI advisor'],['12','Transaction workspace'],['13','Property passport'],['14','Ownership action engine'],['15','Academy']],
+  gate:'End-to-end deal flow completable with grounded AI, human review gates and audit dossier export.'},
+ {range:'PH 16–19',name:'Spatial & Market Intelligence',hue:'var(--cyan)',dur:'≈ 8–12 weeks',
+  phases:[['16','GIS'],['17','Valuation intelligence'],['18','Architecture studio'],['19','Development feasibility']],
+  gate:'Indicative-vs-official labelling audited; comparables methodology and concept disclaimers verified.'},
+ {range:'PH 20–22',name:'Network & Institutional Layer',hue:'var(--magenta)',dur:'≈ 6–9 weeks',
+  phases:[['20','Marketplace'],['21','Spatial digital twin'],['22','Institutional APIs']],
+  gate:'Moderation, consent, revocation and scoped API access proven under adversarial testing.'},
+ {range:'PH 23–29',name:'Integration, Hardening & Launch',hue:'var(--terra)',dur:'≈ 8–12 weeks',
+  phases:[['23','Frontend integration'],['24','Cross-engine testing'],['25','Security assessment'],['26','Pilot deployment'],['27','Production hardening'],['28','Commercial launch'],['29','Post-launch monitoring']],
+  gate:'ALL 13 ENGINES USABLE. Pen-test remediated, pilot KPIs met, backups restore-tested — then, and only then, public launch.'}
+];
+$('#roadTracks').innerHTML=TRACKS.map((t,i)=>
+ '<div class="track reveal'+(i===0?' open':'')+'" style="--th:'+t.hue+'">'
+ +'<button class="track-head" aria-expanded="'+(i===0)+'"><span class="tn">'+t.range+'</span><h3>'+t.name+'</h3><span class="dur">'+t.dur+' · planning estimate</span><span class="chev">▾</span></button>'
+ +'<div class="track-body"><div class="track-inner"><div class="phase-list">'
+ +t.phases.map(p=>'<div class="phase"><b>'+p[0]+'</b>'+p[1]+'</div>').join('')
+ +'</div><div class="gate"><b>Exit gate</b><span>'+t.gate+'</span></div></div></div></div>').join('');
+$$('.track').forEach(tr=>{const head=tr.querySelector('.track-head'),body=tr.querySelector('.track-body');
+  function setH(){body.style.maxHeight=tr.classList.contains('open')?body.scrollHeight+'px':'0px';}
+  head.addEventListener('click',()=>{const open=tr.classList.toggle('open');head.setAttribute('aria-expanded',String(open));setH();});
+  requestAnimationFrame(setH);window.addEventListener('resize',setH);
+  new IntersectionObserver(es=>{if(es[0].isIntersecting){tr.classList.add('in');setH();}},{threshold:.1}).observe(tr);});
+/* architecture modules */
+$('#archModules').innerHTML=ENGINES.map(e=>'<div class="amod">E'+e.n+' · '+e.name.split(' ')[0].replace('&','')+'</div>').join('');
+
+/* ================= LEGAL ================= */
+const LEGAL={
+ terms:{code:'TERMS',title:'Terms & Conditions',md:
+`## OYDP — Terms & Conditions
+### 1. Acceptance of Terms
+By accessing, browsing or using this website and any OYDP demonstration, document or material (collectively, the "Showcase"), you agree to be bound by these Terms & Conditions. If you do not agree, do not use the Showcase.
+### 2. Nature of the Showcase
+This website is a **visual concept showcase** of the OYDP product vision. It is not a live property transaction service, not a marketplace, not a registry, and not an operational software product. Demonstrations, figures, layouts and calculations are illustrative models provided for evaluation and presentation only.
+### 3. Ownership
+The Showcase, the OYDP name and mark, the thirteen-engine architecture, all specifications, research frameworks, diagrams, text, code, designs and visual assets are the exclusive intellectual property of **Manasvi Gowda P (Founder & Creator)**. © 2026 Manasvi Gowda P. All Rights Reserved.
+### 4. Limited Permission
+You are granted a limited, personal, non-exclusive, non-transferable, revocable permission to view the Showcase in a web browser for lawful evaluation purposes. No other right or licence is granted, whether by implication, estoppel or otherwise.
+### 5. Prohibited Conduct
+- Reproducing, copying, mirroring, framing, scraping or redistributing any part of the Showcase without prior written permission.
+- Creating derivative products, specifications, architectures or designs based on OYDP materials without a written licence.
+- Removing or obscuring copyright, attribution or rights notices.
+- Using the Showcase to misrepresent affiliation with, endorsement by, or ownership of OYDP.
+- Attempting to interfere with, probe or disrupt the hosting or delivery of the Showcase.
+### 6. No Professional Advice
+Nothing in the Showcase constitutes legal, financial, investment, tax, valuation, surveying, architectural or engineering advice. Property decisions require authoritative records and qualified, licensed professionals in the relevant jurisdiction.
+### 7. No Title or Verification Claims
+Property identity records, evidence classifications and demonstration data shown here do not establish legal ownership or title. OYDP does not claim to verify title, and no demonstration output should be relied upon for any real transaction.
+### 8. Illustrative Data
+All numbers, prices, yields, feasibility outputs, layouts, timelines and market descriptions in the Showcase are illustrative planning models or qualitative descriptions. They are not verified market statistics, forecasts or guarantees.
+### 9. Government References
+Names of government portals, authorities and statutes are referenced for research context only. References do not imply integration, endorsement, availability or accuracy. Current status must be verified with the relevant authority.
+### 10. Third-Party Resources
+The Showcase may load open-source fonts and libraries from public CDNs. Those resources remain the property of their respective owners and are used under their licences. No endorsement is implied.
+### 11. Disclaimer of Warranties
+The Showcase is provided "AS IS" and "AS AVAILABLE", without warranties of any kind, express or implied, including accuracy, fitness for a particular purpose, availability or non-infringement.
+### 12. Limitation of Liability
+To the maximum extent permitted by law, the founder shall not be liable for any direct, indirect, incidental, consequential, special or exemplary damages arising from use of, or reliance on, the Showcase or any demonstration output.
+### 13. Indemnity
+You agree to indemnify and hold harmless the founder against claims, losses and expenses arising from your misuse of the Showcase or violation of these Terms.
+### 14. Amendments
+These Terms may be updated at any time by publishing a revised version here. Continued use after publication constitutes acceptance of the revised Terms.
+### 15. Governing Law & Jurisdiction
+These Terms are governed by the laws of India. Subject to applicable law, the courts at **Bengaluru, Karnataka** shall have exclusive jurisdiction over disputes arising from the Showcase.
+### 16. Contact & Permissions
+For licensing, partnership or permission requests, approach the founder through the official OYDP channels published by Manasvi Gowda P. Until such channels are published, no licence is implied or granted.
+**© 2026 Manasvi Gowda P — OYDP. All Rights Reserved.**`},
+ privacy:{code:'PRIVACY',title:'Privacy Notice',md:
+`## OYDP Showcase — Privacy Notice
+### 1. Summary
+This Showcase is a static website. It does **not** create accounts, collect personal information, run analytics, use tracking cookies, or transmit your inputs to any server.
+### 2. Local Storage
+A single local-storage flag remembers that you dismissed the showcase notice. It stays on your device, contains no personal data, and can be cleared by your browser at any time.
+### 3. Demo Inputs
+Slider values, layout concepts and feasibility inputs are processed entirely in your browser's memory. They are not uploaded, logged or shared. Exports are generated locally on your device.
+### 4. Third-Party CDNs
+Fonts and libraries may be fetched from public content-delivery networks. Those requests are subject to the CDN provider's own policies; the Showcase itself adds no tracking parameters.
+### 5. Children
+The Showcase is a professional concept presentation and is not directed at children.
+### 6. Future Product
+Any future operational OYDP product will publish its own privacy policy aligned with the Digital Personal Data Protection Act, 2023 and applicable rules, including consent, purpose limitation, retention and deletion rights, before collecting any personal data.
+### 7. Changes
+This notice may be updated by publishing a revised version on this page.
+**© 2026 Manasvi Gowda P — OYDP. All Rights Reserved.**`},
+ ip:{code:'IP',title:'Intellectual Property & Reserved Rights',md:
+`## OYDP — Intellectual Property & Reserved Rights
+### 1. Sole Ownership
+All rights, title and interest in OYDP — Own Your Dream Property, including its name, concept, thirteen-engine architecture, product specifications, research programme, documentation, diagrams, database designs, workflows, brand identity, seal, visual design, and this website's source code and content — vest solely in **Manasvi Gowda P, Founder & Creator**.
+### 2. Copyright
+© 2026 Manasvi Gowda P. All Rights Reserved. Every element of the Showcase is protected under the Copyright Act, 1957 and applicable international conventions.
+### 3. Marks & Identity
+"OYDP", "Own Your Dream Property", the OYDP seal and logomark, engine names and the property-passport visual identity are claimed as marks and trade identity of the founder. Unauthorised use in commerce, branding or promotion is prohibited.
+### 4. No Implied Licence
+Publication on a public GitHub Pages site does **not** dedicate any material to the public domain and does **not** grant an open-source licence. Visibility is for presentation only. Absence of a licence file means all rights are reserved.
+### 5. Restricted Acts
+Without prior written permission you may not: copy or adapt the specifications or architecture; reproduce the documents or diagrams; train models on OYDP materials; resell, sublicense or redistribute any part; or use the identity to imply association.
+### 6. Permitted Acts
+You may view the Showcase, link to its public URL, and quote brief excerpts with clear attribution to "Manasvi Gowda P — OYDP" for commentary or review, subject to fair-dealing limits under applicable law.
+### 7. Enforcement
+Unauthorised use may result in takedown requests, civil remedies and any other action available under law. Rights not expressly granted are reserved.
+**© 2026 Manasvi Gowda P — OYDP. All Rights Reserved.**`},
+ disclaimer:{code:'DISCLAIM',title:'Disclaimers & Limitations',md:
+`## OYDP Showcase — Disclaimers & Limitations
+### 1. Concept Status
+OYDP is presented here as a researched product vision and engineering blueprint. Proposed architecture is not implemented software. Nothing on this page should be read as a claim that a production platform, integration or dataset is live.
+### 2. Illustrative Figures
+Layout outputs, plot counts, feasibility results, cash-flow curves, market descriptions and roadmap durations are illustrative planning models. They are not verified statistics, appraisals or commitments.
+### 3. Not Legal Advice
+Procedure descriptions, documentation lenses and compliance concepts are educational summaries. Laws, rules and portal availability change; verify everything with official sources and qualified professionals before acting.
+### 4. Identity ≠ Title
+Property identity, evidence graphs and passport concepts organise claims and documents. They never establish legal ownership or title, which requires authoritative records and professional legal opinion.
+### 5. Concept ≠ Approval
+Generated layouts, massing and feasibility outputs are conceptual. They are not approved plans, cadastral surveys, sanctioned drawings or construction documents.
+### 6. Government Data
+Portal names (Kaveri, Bhoomi, e-Swathu, e-Aasthi, Bhu Bharati, RERA, GHMC, HMDA and others) appear as research references. No integration is claimed; access classes and current status must be independently verified.
+### 7. Forward-Looking Statements
+Roadmap phases, market strategy and expansion plans are forward-looking intentions subject to research outcomes, funding, regulation and execution risk. Actual results may differ materially.
+### 8. External Links & Resources
+References to third parties are for context. The founder is not responsible for third-party content, availability or accuracy.
+**© 2026 Manasvi Gowda P — OYDP. All Rights Reserved.**`}
+};
+function mdToHtml(md){
+  const lines=md.split('\n');let out='',inUl=false;
+  const bold=s=>s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  lines.forEach(ln=>{
+    if(ln.startsWith('- ')){if(!inUl){out+='<ul>';inUl=true;}out+='<li>'+bold(ln.slice(2))+'</li>';return;}
+    if(inUl){out+='</ul>';inUl=false;}
+    if(ln.startsWith('## '))out+='<h3>'+bold(ln.slice(3))+'</h3>';
+    else if(ln.startsWith('### '))out+='<h4>'+bold(ln.slice(4))+'</h4>';
+    else if(ln.trim())out+='<p>'+bold(ln)+'</p>';});
+  if(inUl)out+='</ul>';return out;}
+let legalKey='terms';
+function setLegal(key){legalKey=key;const d=LEGAL[key];
+  $$('.ltab').forEach(t=>{const on=t.dataset.doc===key;t.classList.toggle('active',on);t.setAttribute('aria-selected',String(on));});
+  $('#legalMeta').textContent='OYDP-LEGAL-'+d.code+' · v1.0 · 02 DEC 2026';
+  $('#legalDoc').innerHTML=mdToHtml(d.md);$('#legalDoc').scrollTop=0;}
+$$('.ltab').forEach(t=>t.addEventListener('click',()=>setLegal(t.dataset.doc)));
+$('#btnLegalDl').addEventListener('click',()=>{const d=LEGAL[legalKey];
+  download('OYDP-'+d.code.toLowerCase()+'-v1.0.md',d.md+'\n\n---\nVersion 1.0 · Effective 02 December 2026\n','text/markdown');
+  toast(d.title+' downloaded (.md)',true);});
+$$('[data-legal]').forEach(b=>b.addEventListener('click',()=>{setLegal(b.dataset.legal);
+  document.getElementById('legal').scrollIntoView({behavior:RM?'auto':'smooth'});}));
+setLegal('terms');
+
+/* ================= FOUNDER ACTIONS ================= */
+const IP_NOTICE='OYDP — Own Your Dream Property. Concept, 13-engine architecture, documentation, brand and visual design © 2026 Manasvi Gowda P (Founder & Creator). All Rights Reserved. No reproduction, redistribution, mirroring or derivative use without prior written permission.';
+$('#btnCopyIP').addEventListener('click',()=>{
+  function done(){toast('Rights notice copied to clipboard',true);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(IP_NOTICE).then(done).catch(()=>fallbackCopy());}
+  else fallbackCopy();
+  function fallbackCopy(){const ta=document.createElement('textarea');ta.value=IP_NOTICE;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){toast('Copy unavailable — select the notice manually');}ta.remove();}});
+$('#btnSeal').addEventListener('click',()=>{
+  const svg=$('#sealSvg').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  svg.querySelector('.seal-ring').classList.remove('seal-ring');
+  download('OYDP-founder-seal-manasvi-gowda-p.svg','<?xml version="1.0" encoding="UTF-8"?>\n'+svg.outerHTML,'image/svg+xml');
+  toast('Founder seal downloaded (SVG)',true);});
+
+/* ================= MAIN LOOP ================= */
+let lastT=0;
+function tick(t){
+  if(!document.hidden){
+    if(heroVisible&&!RM)drawHero(t);
+    if(graphVisible&&!RM&&gDots.length){
+      const tt=t*.001;
+      gDots.forEach(d=>{const a=gMap[d.a],b=gMap[d.b];
+        const p=(tt*d.sp+d.off)%1;
+        d.el.setAttribute('cx',a.x+(b.x-a.x)*p);d.el.setAttribute('cy',a.y+(b.y-a.y)*p);});}}
+  lastT=t;requestAnimationFrame(tick);}
+requestAnimationFrame(tick);
+
+/* ================= RESIZE ================= */
+let rsTimer=null;
+window.addEventListener('resize',()=>{clearTimeout(rsTimer);rsTimer=setTimeout(()=>{
+  heroFit();if(RM)drawHero(1200);
+  layoutFit();drawLayout();
+  cashFit();if(lastFeas)drawCash(lastFeas);
+  $$('.track.open .track-body').forEach(b=>b.style.maxHeight=b.scrollHeight+'px');},140);});
+if('ResizeObserver' in window){
+  new ResizeObserver(()=>{layoutFit();drawLayout();}).observe($('#layoutWrap'));
+  new ResizeObserver(()=>{cashFit();if(lastFeas)drawCash(lastFeas);}).observe(cashCnv.parentElement);}
+$('#yr').textContent=String(new Date().getFullYear());
+})();
+</script>
+</body>
+</html>

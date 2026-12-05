@@ -271,6 +271,123 @@ def test_grants_reviews_consent_export_cross_tenant(api, tenants):
         secret,
     )
     _assert_hidden(api.post(f'/v1/properties/{pid}/exports', headers=hb), secret)
+    _assert_hidden(api.post(f'/v1/properties/{pid}/passport-versions', headers=hb), secret)
+    _assert_hidden(api.get(f'/v1/properties/{pid}/passport-versions', headers=hb), secret)
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/ownership-actions',
+            headers=hb,
+            json={'title': 'Cross-tenant task', 'body': 'Must not leak ownership actions'},
+        ),
+        secret,
+    )
+    _assert_hidden(api.get(f'/v1/properties/{pid}/ownership-actions', headers=hb), secret)
+
+
+def test_invitations_and_evidence_requests_cross_tenant(api, tenants):
+    """Invitation and evidence-request IDOR with valid foreign membership."""
+    from datetime import datetime, timedelta, timezone
+
+    t = tenants
+    pid = t['property_a']
+    secret = t['secret_claim']
+    t['as_subject'](t['subjects']['a_owner'])
+    ha = t['headers_a']
+    peer = t['subjects']['a_reader']
+    expiry = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+
+    invited = api.post(
+        f'/v1/properties/{pid}/invitations',
+        headers=ha,
+        json={
+            'invitee_subject': peer,
+            'expires_at': expiry,
+            'permission_scope': 'read',
+            'participant_role': 'viewer',
+        },
+    )
+    assert invited.status_code == 201, invited.text
+    invitation_id = invited.json()['id']
+    token = invited.json()['invitation_token']
+
+    diligence = api.post(
+        f'/v1/properties/{pid}/requests',
+        headers=ha,
+        json={'title': 'Private collab diligence', 'body': 'Cross-tenant must not leak'},
+    )
+    assert diligence.status_code == 201, diligence.text
+    # Grant peer temporary read so evidence request can assign responsibility.
+    assert api.put(
+        f'/v1/properties/{pid}/access',
+        headers=ha,
+        json={'recipient_subject': peer, 'expires_at': expiry},
+    ).status_code == 200
+    evidence = api.post(
+        f'/v1/properties/{pid}/evidence-requests',
+        headers=ha,
+        json={
+            'diligence_request_id': diligence.json()['id'],
+            'category': 'other',
+            'description': 'Private evidence request',
+            'responsible_subject': peer,
+        },
+    )
+    assert evidence.status_code == 201, evidence.text
+    request_id = evidence.json()['id']
+
+    t['as_subject'](t['subjects']['b_owner'])
+    hb = t['headers_b']
+    _assert_hidden(api.get(f'/v1/properties/{pid}/invitations', headers=hb), secret)
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/invitations',
+            headers=hb,
+            json={'invitee_subject': t['subjects']['b_reader'], 'expires_at': expiry},
+        ),
+        secret,
+    )
+    _assert_hidden(
+        api.post(f'/v1/properties/{pid}/invitations/{invitation_id}/revoke', headers=hb),
+        secret,
+    )
+    # Wrong-tenant acceptance must not grant tenant A property access.
+    _assert_hidden(
+        api.post(
+            f'/v1/participant-invitations/{invitation_id}/accept',
+            headers=hb,
+            json={'invitation_token': token},
+        ),
+        secret,
+    )
+    _assert_hidden(api.get(f'/v1/properties/{pid}/evidence-requests', headers=hb), 'Private evidence request')
+    _assert_hidden(
+        api.get(f'/v1/properties/{pid}/evidence-requests/{request_id}', headers=hb),
+        'Private evidence request',
+    )
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/evidence-requests/{request_id}/submit',
+            headers=hb,
+            json={'claim_id': str(uuid4()), 'note': 'intrusion'},
+        ),
+        secret,
+    )
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/evidence-requests/{request_id}/reviews',
+            headers=hb,
+            json={'findings': 'intrusion', 'review_status': 'noted'},
+        ),
+        secret,
+    )
+    _assert_hidden(
+        api.post(f'/v1/properties/{pid}/evidence-requests/{request_id}/close', headers=hb),
+        secret,
+    )
+    _assert_hidden(
+        api.post(f'/v1/properties/{pid}/evidence-requests/{request_id}/cancel', headers=hb),
+        secret,
+    )
 
 
 def test_documents_scan_identifiers_audit_diligence_cross_tenant(api, tenants, monkeypatch):

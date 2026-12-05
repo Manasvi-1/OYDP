@@ -497,3 +497,240 @@ export async function closeDiligenceRequest(propertyId: string, requestId: strin
   }
   redirect(`/properties/${propertyId}?tab=diligence&notice=diligence-closed`)
 }
+
+export async function createPassportVersion(propertyId: string) {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/passport-versions`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=passport`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=passport&notice=passport-version-recorded`)
+}
+
+export async function openOwnershipAction(propertyId: string, formData: FormData) {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const assignee = String(formData.get('assignee_subject') ?? '').trim()
+  const dueRaw = String(formData.get('due_at') ?? '').trim()
+  const body: Record<string, string> = {
+    title: String(formData.get('title') ?? ''),
+    body: String(formData.get('body') ?? ''),
+  }
+  if (assignee) body.assignee_subject = assignee
+  if (dueRaw) body.due_at = dueRaw
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/ownership-actions`, {
+      method: 'POST',
+      body,
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=tasks`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=tasks&notice=ownership-action-opened`)
+}
+
+export async function completeOwnershipAction(propertyId: string, actionId: string, formData: FormData) {
+  if (!UUID.test(propertyId) || !UUID.test(actionId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const documentId = String(formData.get('completion_document_id') ?? '').trim()
+  const body: Record<string, string> = {
+    completion_note: String(formData.get('completion_note') ?? ''),
+  }
+  if (documentId) body.completion_document_id = documentId
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/ownership-actions/${actionId}/complete`, {
+      method: 'POST',
+      body,
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=tasks`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=tasks&notice=ownership-action-completed`)
+}
+
+export async function cancelOwnershipAction(propertyId: string, actionId: string) {
+  if (!UUID.test(propertyId) || !UUID.test(actionId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/ownership-actions/${actionId}/cancel`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=tasks`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=tasks&notice=ownership-action-cancelled`)
+}
+
+export async function createParticipantInvitation(propertyId: string, formData: FormData) {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  let expiresAt = String(formData.get('expires_at') ?? '').trim()
+  if (expiresAt && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(expiresAt)) {
+    expiresAt = `${expiresAt.length === 16 ? `${expiresAt}:00` : expiresAt}Z`
+  }
+  let created: { invitation_token?: string }
+  try {
+    created = await callPropertyApi(session, `/v1/properties/${propertyId}/invitations`, {
+      method: 'POST',
+      body: {
+        invitee_subject: String(formData.get('invitee_subject') ?? ''),
+        expires_at: expiresAt,
+        permission_scope: String(formData.get('permission_scope') ?? 'read'),
+        participant_role: String(formData.get('participant_role') ?? 'viewer'),
+      },
+    }) as { invitation_token?: string }
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=collaboration`, error)
+  }
+  const token = typeof created.invitation_token === 'string' ? created.invitation_token : ''
+  const tokenQuery = token ? `&invite_token=${encodeURIComponent(token)}` : ''
+  redirect(`/properties/${propertyId}?tab=collaboration&notice=invitation-created${tokenQuery}`)
+}
+
+export async function revokeParticipantInvitation(propertyId: string, invitationId: string) {
+  if (!UUID.test(propertyId) || !UUID.test(invitationId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/invitations/${invitationId}/revoke`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=collaboration`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=collaboration&notice=invitation-revoked`)
+}
+
+export async function acceptParticipantInvitation(formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  const invitationId = String(formData.get('invitation_id') ?? '')
+  const propertyId = String(formData.get('property_id') ?? '')
+  if (!UUID.test(invitationId)) redirect('/properties')
+  try {
+    await callPropertyApi(session, `/v1/participant-invitations/${invitationId}/accept`, {
+      method: 'POST',
+      body: { invitation_token: String(formData.get('invitation_token') ?? '') },
+    })
+  } catch (error) {
+    bounce(UUID.test(propertyId) ? `/properties/${propertyId}?tab=collaboration` : '/properties', error)
+  }
+  redirect(UUID.test(propertyId) ? `/properties/${propertyId}?tab=collaboration&notice=invitation-accepted` : '/properties')
+}
+
+export async function rejectParticipantInvitation(formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  const invitationId = String(formData.get('invitation_id') ?? '')
+  const propertyId = String(formData.get('property_id') ?? '')
+  if (!UUID.test(invitationId)) redirect('/properties')
+  try {
+    await callPropertyApi(session, `/v1/participant-invitations/${invitationId}/reject`, {
+      method: 'POST',
+      body: { invitation_token: String(formData.get('invitation_token') ?? '') },
+    })
+  } catch (error) {
+    bounce(UUID.test(propertyId) ? `/properties/${propertyId}?tab=collaboration` : '/properties', error)
+  }
+  redirect(UUID.test(propertyId) ? `/properties/${propertyId}?tab=collaboration&notice=invitation-rejected` : '/properties')
+}
+
+export async function openEvidenceRequest(propertyId: string, formData: FormData) {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const dueRaw = String(formData.get('due_at') ?? '').trim()
+  const body: Record<string, string> = {
+    diligence_request_id: String(formData.get('diligence_request_id') ?? ''),
+    category: String(formData.get('category') ?? 'other'),
+    description: String(formData.get('description') ?? ''),
+    responsible_subject: String(formData.get('responsible_subject') ?? ''),
+  }
+  if (dueRaw) body.due_at = dueRaw
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/evidence-requests`, {
+      method: 'POST',
+      body,
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=collaboration`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=collaboration&notice=evidence-request-opened`)
+}
+
+export async function submitEvidenceRequest(propertyId: string, requestId: string, formData: FormData) {
+  if (!UUID.test(propertyId) || !UUID.test(requestId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const documentId = String(formData.get('document_id') ?? '').trim()
+  const claimId = String(formData.get('claim_id') ?? '').trim()
+  const note = String(formData.get('note') ?? '').trim()
+  const body: Record<string, string> = {}
+  if (documentId) body.document_id = documentId
+  if (claimId) body.claim_id = claimId
+  if (note) body.note = note
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/evidence-requests/${requestId}/submit`, {
+      method: 'POST',
+      body,
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=collaboration`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=collaboration&notice=evidence-request-submitted`)
+}
+
+export async function reviewEvidenceRequest(propertyId: string, requestId: string, formData: FormData) {
+  if (!UUID.test(propertyId) || !UUID.test(requestId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/evidence-requests/${requestId}/reviews`, {
+      method: 'POST',
+      body: {
+        findings: String(formData.get('findings') ?? ''),
+        review_status: String(formData.get('review_status') ?? 'noted'),
+      },
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=collaboration`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=collaboration&notice=evidence-request-reviewed`)
+}
+
+export async function closeEvidenceRequest(propertyId: string, requestId: string) {
+  if (!UUID.test(propertyId) || !UUID.test(requestId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/evidence-requests/${requestId}/close`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=collaboration`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=collaboration&notice=evidence-request-closed`)
+}
+
+export async function cancelEvidenceRequest(propertyId: string, requestId: string) {
+  if (!UUID.test(propertyId) || !UUID.test(requestId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/evidence-requests/${requestId}/cancel`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=collaboration`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=collaboration&notice=evidence-request-cancelled`)
+}

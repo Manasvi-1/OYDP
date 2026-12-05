@@ -26,11 +26,25 @@ const ENGINES = [
     name: 'Transaction & Legal Workspace',
     status: 'Partially implemented',
     tone: 'info',
-    summary: 'Bounded diligence requests and notes only. Offers, payments, and legal conclusions remain planned.',
+    summary: 'Bounded diligence plus participant invitations and evidence requests with workspace reviews. Offers, payments, and legal conclusions remain planned.',
     href: '/diligence',
   },
-  { id: 'E04', name: 'Living Property Passport', status: 'Planned', tone: 'planned', summary: 'No passport product workflow is implemented.' },
-  { id: 'E05', name: 'Ownership Action Engine', status: 'Planned', tone: 'planned', summary: 'No ownership-action workflow is implemented.' },
+  {
+    id: 'E04',
+    name: 'Living Property Passport',
+    status: 'Partially implemented',
+    tone: 'info',
+    summary: 'Consent-gated versioned evidence snapshots on a property. Not a title certificate or legal ownership assertion.',
+    href: '/properties',
+  },
+  {
+    id: 'E05',
+    name: 'Ownership Action Engine',
+    status: 'Partially implemented',
+    tone: 'info',
+    summary: 'Workspace ownership-action tasks with assignees and completion notes. Tasks never change legal ownership.',
+    href: '/properties',
+  },
   { id: 'E06', name: 'Real Estate Academy', status: 'Planned', tone: 'planned', summary: 'No academy content or enrollment workflow is implemented.' },
   { id: 'E07', name: 'SpatialLedger GIS Intelligence', status: 'Planned', tone: 'planned', summary: 'No GIS intelligence workflow is implemented.' },
   { id: 'E08', name: 'Property Valuation & Market Intelligence', status: 'Planned', tone: 'planned', summary: 'No valuation or market intelligence workflow is implemented.' },
@@ -50,7 +64,7 @@ export default async function EnginesPage() {
           <h1>Engine directory</h1>
           <p className="lede">
             All 13 engines remain launch commitments. Interactive routes exist only where the active API and workspace already support them.
-            Connected lifecycle today: identity → claims/documents → diligence notes → delivered audit.
+            Connected lifecycle today: identity → evidence/reviews → diligence → invitations/evidence requests → passport versions → ownership tasks → audit/export.
           </p>
         </div>
       </div>

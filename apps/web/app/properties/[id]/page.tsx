@@ -1,28 +1,43 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import {
+  acceptParticipantInvitation,
   addDiligenceNote,
   attributeDocument,
+  cancelEvidenceRequest,
+  cancelOwnershipAction,
   closeDiligenceRequest,
+  closeEvidenceRequest,
+  completeOwnershipAction,
   correctProperty,
+  createParticipantInvitation,
+  createPassportVersion,
   grantExportConsent,
   openDiligenceRequest,
+  openEvidenceRequest,
+  openOwnershipAction,
   recordClaim,
-  recordEvidenceConflictDisposition,
   recordIdentifier,
   recordReview,
   registerSource,
+  rejectParticipantInvitation,
+  reviewEvidenceRequest,
   revokeExportConsent,
+  revokeParticipantInvitation,
   revokeReadAccess,
   revokeWriteAccess,
+  submitEvidenceRequest,
   uploadDocument,
   withdrawSource,
 } from '../../actions'
 import {
   DISPOSITION_SUCCESS_NOTICE,
-  dispositionActionLabels,
+  dispositionOutcomeTone,
   dispositionsForSignal,
-  visibleDispositionOutcomes,
+  signalHasRecordedDisposition,
+  signalKindLabel,
+  sortDispositionHistory,
+  withdrawnCitationEdges,
 } from '../../../lib/disposition.mjs'
 import { ApiError, callPropertyApi } from '../../../lib/api'
 import {
@@ -30,10 +45,16 @@ import {
   claimsQuery,
   correctionsQuery,
   documentsQuery,
+  evidenceConflictDispositionsQuery,
   evidenceConflictsQuery,
   evidenceGraphQuery,
+  evidenceRequestsQuery,
   identifiersQuery,
+  invitationsQuery,
+  myInvitationsQuery,
   notesQuery,
+  ownershipActionsQuery,
+  passportVersionsQuery,
   requestsQuery,
   reviewsQuery,
   sourcesQuery,
@@ -43,6 +64,7 @@ import { readSession } from '../../../lib/session'
 import { bounded, formatWhen } from '../../components/format'
 import { documentStatusLabel, StatusPill } from '../../components/status-pill'
 import { AccessForm } from './access-form'
+import { DispositionForm } from './disposition-form'
 import { normalizeTab, PropertyTabs } from './tabs'
 import { WriterForm } from './writer-form'
 
@@ -142,6 +164,75 @@ interface RequestItem {
   closed_at: string | null
 }
 
+interface PassportVersionItem {
+  id: string
+  version_number: number
+  created_by: string
+  created_at: string
+  property_label: string
+  property_jurisdiction: string
+  claim_ids: string[]
+  identifier_ids: string[]
+  review_ids: string[]
+  document_ids: string[]
+  source_ids: string[]
+  legal_ownership_asserted: boolean
+  title_verified: boolean
+  notice: string
+}
+
+interface OwnershipActionItem {
+  id: string
+  title: string
+  body: string
+  status: string
+  assignee_subject: string | null
+  due_at: string | null
+  source_kind: string
+  created_by: string
+  created_at: string
+  completed_at: string | null
+  cancelled_at: string | null
+  completion_note: string | null
+  ownership_changed: boolean
+  legal_effect: string
+  notice: string
+}
+
+interface InvitationItem {
+  id: string
+  property_id: string
+  invitee_subject: string
+  invited_by: string
+  permission_scope: string
+  participant_role: string
+  status: string
+  expires_at: string
+  created_at: string
+  responded_at: string | null
+  revoked_at: string | null
+  invitation_token?: string | null
+  notice?: string
+}
+
+interface EvidenceRequestItem {
+  id: string
+  diligence_request_id: string
+  category: string
+  description: string
+  responsible_subject: string
+  due_at: string | null
+  status: string
+  created_by: string
+  created_at: string
+  submitted_at: string | null
+  reviewed_at: string | null
+  closed_at: string | null
+  cancelled_at: string | null
+  legal_verification_claimed: boolean
+  notice: string
+}
+
 interface EvidenceGraphEdge {
   from_kind: string
   from_id: string
@@ -174,6 +265,14 @@ interface DispositionAnnotation {
   recorded_at: string
 }
 
+interface DispositionRecord extends DispositionAnnotation {
+  reason: string
+  recorded_by: string
+  title_effect?: string
+  verification_unchanged?: boolean
+  notice?: string
+}
+
 interface EvidenceConflictsPayload {
   property_id: string
   title_verified: boolean
@@ -191,7 +290,7 @@ interface EvidenceConflictsPayload {
 
 export default async function PropertyPage({ params, searchParams }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ error?: string; notice?: string; cursor?: string; tab?: string }>
+  searchParams: Promise<{ error?: string; notice?: string; cursor?: string; tab?: string; invite_token?: string }>
 }) {
   const session = await readSession()
   if (!session) redirect('/')
@@ -216,11 +315,29 @@ export default async function PropertyPage({ params, searchParams }: {
   const documents = await loadPage<PageResult<DocumentItem>>(session, documentsQuery(id, undefined))
   const audit = await loadPage<PageResult<AuditItem>>(session, auditQuery(id, undefined))
   const requests = await loadPage<PageResult<RequestItem>>(session, requestsQuery(id, undefined))
+  const passportVersions = tab === 'passport' || tab === 'overview'
+    ? await loadPage<PageResult<PassportVersionItem>>(session, passportVersionsQuery(id, undefined))
+    : { value: null, error: '' }
+  const ownershipActions = tab === 'tasks' || tab === 'overview'
+    ? await loadPage<PageResult<OwnershipActionItem>>(session, ownershipActionsQuery(id, undefined))
+    : { value: null, error: '' }
+  const invitations = tab === 'collaboration'
+    ? await loadPage<PageResult<InvitationItem>>(session, invitationsQuery(id, undefined))
+    : { value: null, error: '' }
+  const myInvitations = tab === 'collaboration'
+    ? await loadPage<PageResult<InvitationItem>>(session, myInvitationsQuery(undefined))
+    : { value: null, error: '' }
+  const evidenceRequests = tab === 'collaboration'
+    ? await loadPage<PageResult<EvidenceRequestItem>>(session, evidenceRequestsQuery(id, undefined))
+    : { value: null, error: '' }
   const evidenceGraph = tab === 'graph'
     ? await loadPage<EvidenceGraphPayload>(session, evidenceGraphQuery(id))
     : { value: null, error: '' }
   const evidenceConflicts = tab === 'graph'
     ? await loadPage<EvidenceConflictsPayload>(session, evidenceConflictsQuery(id))
+    : { value: null, error: '' }
+  const dispositionHistory = tab === 'graph'
+    ? await loadPage<PageResult<DispositionRecord>>(session, evidenceConflictDispositionsQuery(id, undefined))
     : { value: null, error: '' }
 
   const notice = {
@@ -242,6 +359,21 @@ export default async function PropertyPage({ params, searchParams }: {
     'diligence-noted': 'Diligence note recorded for authorized readers.',
     'diligence-closed': 'Diligence request closed. Closed means workspace status only.',
     'conflict-disposition-recorded': DISPOSITION_SUCCESS_NOTICE,
+    'passport-version-recorded': 'Passport version recorded. This is an OYDP-held evidence snapshot, not a title certificate or legal ownership assertion.',
+    'ownership-action-opened': 'Ownership action task opened. Workspace tracking only; ownership is unchanged.',
+    'ownership-action-completed': 'Ownership action task completed. Completion does not change legal ownership.',
+    'ownership-action-cancelled': 'Ownership action task cancelled. Cancellation does not change legal ownership.',
+    'invitation-created': query.invite_token
+      ? `Participant invitation created. One-time token (copy now; not stored in plaintext): ${bounded(query.invite_token)}`
+      : 'Participant invitation created. Copy the one-time token from the API response; it is not stored in plaintext.',
+    'invitation-revoked': 'Participant invitation revoked. Revoked tokens cannot be accepted.',
+    'invitation-accepted': 'Invitation accepted. Scoped workspace access was granted via existing grant tables.',
+    'invitation-rejected': 'Invitation rejected. No property access was granted.',
+    'evidence-request-opened': 'Evidence request opened. Submission or review is not legal verification.',
+    'evidence-request-submitted': 'Evidence submitted against the request. Not legally verified.',
+    'evidence-request-reviewed': 'Workspace evidence-request review recorded. Not legal certification.',
+    'evidence-request-closed': 'Evidence request closed. Closed means workspace status only.',
+    'evidence-request-cancelled': 'Evidence request cancelled. Cancellation is not a legal conclusion.',
   }[query.notice ?? ''] ?? ''
 
   return (
@@ -270,6 +402,8 @@ export default async function PropertyPage({ params, searchParams }: {
           claimsCount={claims.value?.items.length ?? 0}
           documentsCount={documents.value?.items.length ?? 0}
           openRequests={(requests.value?.items ?? []).filter((item) => item.status === 'open').length}
+          passportCount={passportVersions.value?.items.length ?? 0}
+          openTasks={(ownershipActions.value?.items ?? []).filter((item) => item.status === 'open').length}
         />
       ) : null}
       {tab === 'identity' ? <IdentityTab propertyId={id} property={property} corrections={corrections} /> : null}
@@ -284,7 +418,14 @@ export default async function PropertyPage({ params, searchParams }: {
           identifiers={identifiers}
         />
       ) : null}
-      {tab === 'graph' ? <GraphTab propertyId={id} graph={evidenceGraph} conflicts={evidenceConflicts} /> : null}
+      {tab === 'graph' ? (
+        <GraphTab
+          propertyId={id}
+          graph={evidenceGraph}
+          conflicts={evidenceConflicts}
+          dispositionHistory={dispositionHistory}
+        />
+      ) : null}
       {tab === 'documents' ? (
         <DocumentsTab
           propertyId={id}
@@ -296,16 +437,30 @@ export default async function PropertyPage({ params, searchParams }: {
       ) : null}
       {tab === 'access' ? <AccessTab propertyId={id} /> : null}
       {tab === 'diligence' ? <DiligenceTab propertyId={id} session={session} requests={requests} /> : null}
+      {tab === 'collaboration' ? (
+        <CollaborationTab
+          propertyId={id}
+          invitations={invitations}
+          myInvitations={myInvitations}
+          evidenceRequests={evidenceRequests}
+          diligenceRequests={requests}
+          claims={claims}
+        />
+      ) : null}
+      {tab === 'passport' ? <PassportTab propertyId={id} versions={passportVersions} /> : null}
+      {tab === 'tasks' ? <OwnershipTasksTab propertyId={id} actions={ownershipActions} /> : null}
       {tab === 'audit' ? <AuditTab audit={audit} /> : null}
     </section>
   )
 }
 
-function OverviewTab({ property, claimsCount, documentsCount, openRequests }: {
+function OverviewTab({ property, claimsCount, documentsCount, openRequests, passportCount, openTasks }: {
   property: PropertyRecord
   claimsCount: number
   documentsCount: number
   openRequests: number
+  passportCount: number
+  openTasks: number
 }) {
   return (
     <div className="metric-grid">
@@ -328,6 +483,16 @@ function OverviewTab({ property, claimsCount, documentsCount, openRequests }: {
         <div className="metric-label">Open diligence</div>
         <div className="metric-value">{openRequests}</div>
         <div className="metric-note">Workspace requests, not legal transactions.</div>
+      </article>
+      <article className="metric-card">
+        <div className="metric-label">Passport versions</div>
+        <div className="metric-value">{passportCount}</div>
+        <div className="metric-note">OYDP-held snapshots. Not a title certificate.</div>
+      </article>
+      <article className="metric-card">
+        <div className="metric-label">Open ownership tasks</div>
+        <div className="metric-value">{openTasks}</div>
+        <div className="metric-note">Workspace follow-ups. Ownership unchanged.</div>
       </article>
     </div>
   )
@@ -751,6 +916,214 @@ function AccessTab({ propertyId }: { propertyId: string }) {
   )
 }
 
+function CollaborationTab({ propertyId, invitations, myInvitations, evidenceRequests, diligenceRequests, claims }: {
+  propertyId: string
+  invitations: LoadedPage<PageResult<InvitationItem>>
+  myInvitations: LoadedPage<PageResult<InvitationItem>>
+  evidenceRequests: LoadedPage<PageResult<EvidenceRequestItem>>
+  diligenceRequests: LoadedPage<PageResult<RequestItem>>
+  claims: LoadedPage<PageResult<ClaimItem>>
+}) {
+  const openDiligence = (diligenceRequests.value?.items ?? []).filter((item) => item.status === 'open')
+  const pendingMine = (myInvitations.value?.items ?? []).filter(
+    (item) => item.property_id === propertyId && item.status === 'pending',
+  )
+  const defaultExpiry = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16)
+  return (
+    <div className="workspace">
+      <section className="panel stack" aria-label="Participant invitations">
+        <h2>Participant invitations</h2>
+        <p className="muted">
+          Invitations grant scoped property access via existing read/write grants after acceptance.
+          They are not membership discovery, legal authority, or title verification.
+        </p>
+        {invitations.error ? <p className="banner">{invitations.error}</p> : null}
+        <div className="stack">
+          {invitations.value?.items?.length ? invitations.value.items.map((item) => (
+            <article key={item.id} className="card stack">
+              <div className="meta">
+                <StatusPill label={item.status} />
+                <span className="mono">{item.invitee_subject}</span>
+                <span>{item.permission_scope} / {item.participant_role}</span>
+                <span>Expires {formatWhen(item.expires_at)}</span>
+              </div>
+              {item.status === 'pending' ? (
+                <form action={revokeParticipantInvitation.bind(null, propertyId, item.id)}>
+                  <button className="secondary" type="submit">Revoke invitation</button>
+                </form>
+              ) : null}
+            </article>
+          )) : <p className="muted">No invitations on this property yet.</p>}
+        </div>
+      </section>
+
+      <form className="panel stack" action={createParticipantInvitation.bind(null, propertyId)}>
+        <h2>Invite participant</h2>
+        <p className="muted">Invitee must already be a tenant member. MFA required. Token is hashed at rest.</p>
+        <label>
+          Invitee subject
+          <input name="invitee_subject" required maxLength={255} autoComplete="off" aria-label="Invitee subject" />
+        </label>
+        <label>
+          Expires at
+          <input name="expires_at" type="datetime-local" required defaultValue={defaultExpiry} aria-label="Invitation expiry" />
+        </label>
+        <label>
+          Permission scope
+          <select name="permission_scope" defaultValue="read" aria-label="Permission scope">
+            <option value="read">read</option>
+            <option value="write">write</option>
+          </select>
+        </label>
+        <label>
+          Participant role
+          <select name="participant_role" defaultValue="viewer" aria-label="Participant role">
+            <option value="viewer">viewer</option>
+            <option value="diligence_collaborator">diligence_collaborator</option>
+            <option value="professional_reviewer">professional_reviewer</option>
+          </select>
+        </label>
+        <button type="submit">Create invitation</button>
+      </form>
+
+      <section className="panel stack" aria-label="Invitations addressed to you">
+        <h2>Accept or reject (your invitations)</h2>
+        <p className="muted">Paste the one-time invitation token you received. Wrong-tenant or expired tokens fail closed.</p>
+        {myInvitations.error ? <p className="banner">{myInvitations.error}</p> : null}
+        {pendingMine.length ? pendingMine.map((item) => (
+          <article key={item.id} className="card stack">
+            <div className="meta">
+              <StatusPill label={item.status} />
+              <span>From {item.invited_by}</span>
+              <span>{item.permission_scope} / {item.participant_role}</span>
+            </div>
+            <form className="stack" action={acceptParticipantInvitation}>
+              <input type="hidden" name="invitation_id" value={item.id} />
+              <input type="hidden" name="property_id" value={propertyId} />
+              <label>
+                Invitation token
+                <input name="invitation_token" required minLength={16} maxLength={128} autoComplete="off" aria-label="Invitation token" />
+              </label>
+              <button type="submit">Accept invitation</button>
+            </form>
+            <form className="stack" action={rejectParticipantInvitation}>
+              <input type="hidden" name="invitation_id" value={item.id} />
+              <input type="hidden" name="property_id" value={propertyId} />
+              <label>
+                Invitation token
+                <input name="invitation_token" required minLength={16} maxLength={128} autoComplete="off" aria-label="Reject invitation token" />
+              </label>
+              <button className="secondary" type="submit">Reject invitation</button>
+            </form>
+          </article>
+        )) : <p className="muted">No pending invitations for you on this property.</p>}
+      </section>
+
+      <section className="panel stack" aria-label="Diligence evidence requests">
+        <h2>Diligence evidence requests</h2>
+        <p className="muted">
+          Evidence requests track workspace submissions and professional reviews.
+          Submission or review is not legal verification or title certification.
+        </p>
+        {evidenceRequests.error ? <p className="banner">{evidenceRequests.error}</p> : null}
+        <div className="stack">
+          {evidenceRequests.value?.items?.length ? evidenceRequests.value.items.map((item) => (
+            <article key={item.id} className="card stack">
+              <h2>{item.category}</h2>
+              <p className="claim">{item.description}</p>
+              <div className="meta">
+                <StatusPill label={item.status} />
+                <span>Responsible {item.responsible_subject}</span>
+                <span>{item.created_by}</span>
+                <span>{formatWhen(item.created_at)}</span>
+                {item.legal_verification_claimed ? null : <span>Not legally verified</span>}
+              </div>
+              {item.status === 'open' ? (
+                <>
+                  <form className="stack" action={submitEvidenceRequest.bind(null, propertyId, item.id)}>
+                    <label>
+                      Claim id
+                      <select name="claim_id" aria-label="Claim for evidence submission">
+                        <option value="">Select claim</option>
+                        {(claims.value?.items ?? []).map((claim) => (
+                          <option key={claim.id} value={claim.id}>{claim.statement.slice(0, 80)}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Note
+                      <textarea name="note" maxLength={5000} aria-label="Evidence submission note" />
+                    </label>
+                    <button type="submit">Submit evidence</button>
+                  </form>
+                  <form action={cancelEvidenceRequest.bind(null, propertyId, item.id)}>
+                    <button className="secondary" type="submit">Cancel request</button>
+                  </form>
+                </>
+              ) : null}
+              {item.status === 'submitted' ? (
+                <form className="stack" action={reviewEvidenceRequest.bind(null, propertyId, item.id)}>
+                  <label>
+                    Findings
+                    <textarea name="findings" required maxLength={5000} aria-label="Evidence review findings" />
+                  </label>
+                  <label>
+                    Review status
+                    <select name="review_status" defaultValue="noted" aria-label="Evidence review status">
+                      <option value="noted">noted</option>
+                      <option value="needs_more">needs_more</option>
+                      <option value="accepted_workspace">accepted_workspace</option>
+                    </select>
+                  </label>
+                  <button type="submit">Record workspace review</button>
+                </form>
+              ) : null}
+              {item.status === 'reviewed' || item.status === 'submitted' || item.status === 'open' ? (
+                <form action={closeEvidenceRequest.bind(null, propertyId, item.id)}>
+                  <button className="secondary" type="submit">Close request</button>
+                </form>
+              ) : null}
+            </article>
+          )) : <p className="muted">No evidence requests yet.</p>}
+        </div>
+      </section>
+
+      <form className="panel stack" action={openEvidenceRequest.bind(null, propertyId)}>
+        <h2>Open evidence request</h2>
+        <p className="muted">Requires an open diligence request and a responsible participant who can already read the property.</p>
+        <label>
+          Diligence request
+          <select name="diligence_request_id" required aria-label="Diligence request">
+            <option value="">Select open diligence request</option>
+            {openDiligence.map((item) => (
+              <option key={item.id} value={item.id}>{item.title}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Category
+          <select name="category" defaultValue="other" aria-label="Evidence category">
+            <option value="title_document">title_document</option>
+            <option value="survey">survey</option>
+            <option value="tax">tax</option>
+            <option value="identity">identity</option>
+            <option value="other">other</option>
+          </select>
+        </label>
+        <label>
+          Description
+          <textarea name="description" required maxLength={10000} aria-label="Evidence request description" />
+        </label>
+        <label>
+          Responsible subject
+          <input name="responsible_subject" required maxLength={255} autoComplete="off" aria-label="Responsible subject" />
+        </label>
+        <button type="submit">Open evidence request</button>
+      </form>
+    </div>
+  )
+}
+
 async function DiligenceTab({ propertyId, session, requests }: {
   propertyId: string
   session: NonNullable<Awaited<ReturnType<typeof readSession>>>
@@ -846,71 +1219,91 @@ function SignalDispositions({
   signalKind,
   signalId,
   dispositions,
+  history,
+  edges,
 }: {
   propertyId: string
   signalKind: string
   signalId: string
   dispositions: DispositionAnnotation[]
+  history: DispositionRecord[]
+  edges: EvidenceGraphEdge[]
 }) {
-  const matched = dispositionsForSignal(dispositions, signalKind, signalId) as DispositionAnnotation[]
-  const labels = dispositionActionLabels()
-  const outcomes = visibleDispositionOutcomes()
+  const annotationMatched = dispositionsForSignal(dispositions, signalKind, signalId) as DispositionAnnotation[]
+  const historyMatched = dispositionsForSignal(history, signalKind, signalId) as DispositionRecord[]
+  const matched: Array<{
+    id: string
+    outcome: string
+    recorded_at: string
+    reason?: string
+    recorded_by?: string
+  }> = historyMatched.length
+    ? historyMatched
+    : annotationMatched.map((row) => ({
+      id: row.id,
+      outcome: row.outcome,
+      recorded_at: row.recorded_at,
+    }))
+  const recorded = signalHasRecordedDisposition(matched)
+  const citedSources = withdrawnCitationEdges(edges, signalKind, signalId) as EvidenceGraphEdge[]
   return (
     <div className="stack">
+      <div className="meta">
+        <StatusPill label="Signal unresolved" tone="warn" />
+        <StatusPill
+          label={recorded ? 'Disposition recorded' : 'No disposition yet'}
+          tone={recorded ? 'info' : 'planned'}
+        />
+      </div>
+      {citedSources.length ? (
+        <div className="stack">
+          <h4 className="section-title">Cited source edges</h4>
+          <p className="muted">
+            Read-only graph edges for this signal. Withdrawn status comes from the conflict feed, not from this list inventing evidence.
+          </p>
+          {citedSources.map((edge) => (
+            <div key={`${edge.from_id}-${edge.to_id}-${edge.relation}`} className="meta">
+              <span>{edge.relation}</span>
+              <span className="mono">{shortId(edge.to_id)}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {matched.length ? (
         <div className="stack">
           <h4 className="section-title">Recorded dispositions</h4>
           {matched.map((row) => (
-            <div key={row.id} className="meta">
-              <StatusPill label={row.outcome} tone="info" />
-              <span>{formatWhen(row.recorded_at)}</span>
-              <span className="mono">{shortId(row.id)}</span>
-            </div>
+            <article key={row.id} className="stack">
+              <div className="meta">
+                <StatusPill label={row.outcome} tone={dispositionOutcomeTone(row.outcome)} />
+                <span>{formatWhen(row.recorded_at)}</span>
+                {row.recorded_by ? <span className="mono">{row.recorded_by}</span> : null}
+                <span className="mono">{shortId(row.id)}</span>
+              </div>
+              {row.reason ? <p>{row.reason}</p> : null}
+              <p className="muted">A disposition does not clear this signal or verify title.</p>
+            </article>
           ))}
-          <p className="muted">A disposition does not clear this signal or verify title.</p>
         </div>
       ) : (
-        <p className="muted">No disposition recorded for this signal yet.</p>
+        <p className="muted">No disposition recorded for this signal yet. The conflict remains unresolved.</p>
       )}
-      <form className="stack" action={recordEvidenceConflictDisposition.bind(null, propertyId)}>
-        <input type="hidden" name="signalKind" value={signalKind} />
-        <input type="hidden" name="signalId" value={signalId} />
-        <h4 className="section-title">Record disposition</h4>
-        <p className="muted">
-          Writer role with fresh MFA is required by the API. Only note or keep-unresolved is allowed.
-          The conflict stays unresolved.
-        </p>
-        <label>
-          Outcome
-          <select name="outcome" required defaultValue="noted" aria-label={`Disposition outcome for ${signalKind}`}>
-            {outcomes.map((outcome) => (
-              <option key={outcome} value={outcome}>{labels[outcome as keyof typeof labels] ?? outcome}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Reason
-          <textarea
-            name="reason"
-            required
-            maxLength={500}
-            aria-label={`Disposition reason for ${signalKind}`}
-          />
-        </label>
-        <button className="secondary" type="submit">Submit disposition</button>
-      </form>
+      <DispositionForm propertyId={propertyId} signalKind={signalKind} signalId={signalId} />
     </div>
   )
 }
 
-function GraphTab({ propertyId, graph, conflicts }: {
+function GraphTab({ propertyId, graph, conflicts, dispositionHistory }: {
   propertyId: string
   graph: LoadedPage<EvidenceGraphPayload>
   conflicts: LoadedPage<EvidenceConflictsPayload>
+  dispositionHistory: LoadedPage<PageResult<DispositionRecord>>
 }) {
   const conflictBody = conflicts.value
   const graphBody = graph.value
   const dispositions = conflictBody?.dispositions ?? []
+  const history = sortDispositionHistory(dispositionHistory.value?.items ?? []) as DispositionRecord[]
+  const edges = graphBody?.edges ?? []
   return (
     <div className="workspace">
       <div className="stack">
@@ -935,6 +1328,7 @@ function GraphTab({ propertyId, graph, conflicts }: {
                 />
                 <span>{conflictBody.open_unverified_claim_count} open unverified claim(s)</span>
                 <span>{dispositions.length} disposition annotation(s)</span>
+                <span>{history.length} disposition history row(s)</span>
               </div>
               <p className="muted">{conflictBody.notice}</p>
               {conflictBody.multiple_open_unverified_claims ? (
@@ -960,6 +1354,7 @@ function GraphTab({ propertyId, graph, conflicts }: {
                       <article key={item.id} className="card stack">
                         <div className="meta">
                           <StatusPill label={item.status} tone="warn" />
+                          <StatusPill label="Signal unresolved" tone="warn" />
                           <span>{item.scheme}</span>
                           <span className="mono">{item.identifier_value}</span>
                           <span>v{item.version}</span>
@@ -970,6 +1365,8 @@ function GraphTab({ propertyId, graph, conflicts }: {
                           signalKind="identifier_conflict"
                           signalId={item.id}
                           dispositions={dispositions}
+                          history={history}
+                          edges={edges}
                         />
                       </article>
                     ))}
@@ -982,12 +1379,17 @@ function GraphTab({ propertyId, graph, conflicts }: {
                   <div className="grid">
                     {conflictBody.claims_citing_withdrawn_sources.map((claimId) => (
                       <article key={claimId} className="card stack">
-                        <span className="mono">{shortId(claimId)}</span>
+                        <div className="meta">
+                          <StatusPill label="Signal unresolved" tone="warn" />
+                          <span className="mono">{shortId(claimId)}</span>
+                        </div>
                         <SignalDispositions
                           propertyId={propertyId}
                           signalKind="withdrawn_claim_citation"
                           signalId={claimId}
                           dispositions={dispositions}
+                          history={history}
+                          edges={edges}
                         />
                       </article>
                     ))}
@@ -1000,12 +1402,17 @@ function GraphTab({ propertyId, graph, conflicts }: {
                   <div className="grid">
                     {conflictBody.documents_citing_withdrawn_sources.map((documentId) => (
                       <article key={documentId} className="card stack">
-                        <span className="mono">{shortId(documentId)}</span>
+                        <div className="meta">
+                          <StatusPill label="Signal unresolved" tone="warn" />
+                          <span className="mono">{shortId(documentId)}</span>
+                        </div>
                         <SignalDispositions
                           propertyId={propertyId}
                           signalKind="withdrawn_document_citation"
                           signalId={documentId}
                           dispositions={dispositions}
+                          history={history}
+                          edges={edges}
                         />
                       </article>
                     ))}
@@ -1018,12 +1425,17 @@ function GraphTab({ propertyId, graph, conflicts }: {
                   <div className="grid">
                     {conflictBody.reviews_citing_withdrawn_sources.map((reviewId) => (
                       <article key={reviewId} className="card stack">
-                        <span className="mono">{shortId(reviewId)}</span>
+                        <div className="meta">
+                          <StatusPill label="Signal unresolved" tone="warn" />
+                          <span className="mono">{shortId(reviewId)}</span>
+                        </div>
                         <SignalDispositions
                           propertyId={propertyId}
                           signalKind="withdrawn_review_citation"
                           signalId={reviewId}
                           dispositions={dispositions}
+                          history={history}
+                          edges={edges}
                         />
                       </article>
                     ))}
@@ -1032,6 +1444,38 @@ function GraphTab({ propertyId, graph, conflicts }: {
               ) : <p className="muted">No reviews currently cite a withdrawn source.</p>}
             </>
           ) : null}
+        </article>
+
+        <article className="panel stack" aria-labelledby="disposition-history-heading">
+          <h2 id="disposition-history-heading">Disposition history</h2>
+          <p className="muted">
+            Append-only human notes from the disposition API. Recording a disposition never clears the conflict,
+            merges properties, or verifies title.
+          </p>
+          {dispositionHistory.error ? <p className="banner" role="alert">{dispositionHistory.error}</p> : null}
+          {!dispositionHistory.error && !dispositionHistory.value ? (
+            <p className="muted">Disposition history is still loading.</p>
+          ) : null}
+          {history.length ? (
+            <div className="stack">
+              {history.map((row) => (
+                <article key={row.id} className="card stack">
+                  <div className="meta">
+                    <StatusPill label={row.outcome} tone={dispositionOutcomeTone(row.outcome)} />
+                    <StatusPill label="Signal stays unresolved" tone="warn" />
+                    <span>{signalKindLabel(row.signal_kind)}</span>
+                    <span className="mono">{shortId(row.signal_id)}</span>
+                    <span className="mono">{row.recorded_by}</span>
+                    <span>{formatWhen(row.recorded_at)}</span>
+                  </div>
+                  <p>{row.reason}</p>
+                  <p className="muted">{row.notice ?? 'Disposition does not clear conflicts or assert title.'}</p>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">No dispositions recorded for this property yet.</p>
+          )}
         </article>
 
         <article className="panel stack" aria-labelledby="graph-heading">
@@ -1070,6 +1514,136 @@ function GraphTab({ propertyId, graph, conflicts }: {
           ) : null}
         </article>
       </div>
+    </div>
+  )
+}
+
+function PassportTab({ propertyId, versions }: {
+  propertyId: string
+  versions: LoadedPage<PageResult<PassportVersionItem>>
+}) {
+  return (
+    <div className="workspace">
+      <section className="panel stack" aria-label="Living property passport">
+        <h2>Living property passport</h2>
+        <p className="muted">
+          Versioned snapshots of OYDP-held evidence references after export consent.
+          This is not a title certificate and does not assert independent legal ownership.
+        </p>
+        <form action={createPassportVersion.bind(null, propertyId)}>
+          <button className="primary" type="submit">Record passport version</button>
+        </form>
+        {versions.error ? <p className="banner" role="alert">{versions.error}</p> : null}
+        <div className="stack">
+          {versions.value?.items?.length ? versions.value.items.map((version) => (
+            <article key={version.id} className="card stack">
+              <div className="meta">
+                <StatusPill label={`Version ${version.version_number}`} tone="info" />
+                <StatusPill
+                  label={version.title_verified ? 'Title claim present' : 'Not a title certificate'}
+                  tone={version.title_verified ? 'danger' : 'warn'}
+                />
+                <StatusPill
+                  label={version.legal_ownership_asserted ? 'Ownership asserted' : 'No ownership assertion'}
+                  tone={version.legal_ownership_asserted ? 'danger' : 'ok'}
+                />
+              </div>
+              <p className="muted">{version.notice}</p>
+              <div className="meta">
+                <span>{version.property_label}</span>
+                <span>{version.property_jurisdiction}</span>
+                <span>{version.created_by}</span>
+                <span>{formatWhen(version.created_at)}</span>
+              </div>
+              <div className="meta">
+                <span>{version.claim_ids.length} claim ref(s)</span>
+                <span>{version.identifier_ids.length} identifier ref(s)</span>
+                <span>{version.review_ids.length} review ref(s)</span>
+                <span>{version.document_ids.length} document ref(s)</span>
+                <span>{version.source_ids.length} source ref(s)</span>
+              </div>
+            </article>
+          )) : <p className="muted">No passport versions yet. Grant export consent first, then record a version.</p>}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function OwnershipTasksTab({ propertyId, actions }: {
+  propertyId: string
+  actions: LoadedPage<PageResult<OwnershipActionItem>>
+}) {
+  return (
+    <div className="workspace">
+      <section className="panel stack" aria-label="Ownership action tasks">
+        <h2>Ownership action tasks</h2>
+        <p className="muted">
+          Workspace follow-ups only. Completing or cancelling a task never changes legal ownership or title.
+          Jurisdiction guidance stays user-defined unless a verified source path is added later.
+        </p>
+        <form className="stack" action={openOwnershipAction.bind(null, propertyId)}>
+          <label>
+            Task title
+            <input name="title" required maxLength={200} />
+          </label>
+          <label>
+            Task body
+            <textarea name="body" required maxLength={10000} />
+          </label>
+          <label>
+            Assignee subject (optional tenant member)
+            <input name="assignee_subject" maxLength={255} autoComplete="off" spellCheck={false} />
+          </label>
+          <label>
+            Due at (optional ISO timestamp)
+            <input name="due_at" maxLength={40} autoComplete="off" spellCheck={false} placeholder="2099-01-01T00:00:00+00:00" />
+          </label>
+          <button className="primary" type="submit">Open ownership task</button>
+        </form>
+        {actions.error ? <p className="banner" role="alert">{actions.error}</p> : null}
+        <div className="stack">
+          {actions.value?.items?.length ? actions.value.items.map((action) => (
+            <article key={action.id} className="card stack">
+              <h3>{action.title}</h3>
+              <p className="claim">{action.body}</p>
+              <div className="meta">
+                <StatusPill label={action.status} />
+                <StatusPill label={`Legal effect: ${action.legal_effect}`} tone="warn" />
+                <StatusPill
+                  label={action.ownership_changed ? 'Ownership changed' : 'Ownership unchanged'}
+                  tone={action.ownership_changed ? 'danger' : 'ok'}
+                />
+                <span>{action.source_kind}</span>
+                <span>{action.created_by}</span>
+                <span>{formatWhen(action.created_at)}</span>
+                {action.assignee_subject ? <span>Assignee {action.assignee_subject}</span> : null}
+                {action.due_at ? <span>Due {formatWhen(action.due_at)}</span> : null}
+              </div>
+              <p className="muted">{action.notice}</p>
+              {action.completion_note ? <p className="claim">{action.completion_note}</p> : null}
+              {action.status === 'open' ? (
+                <>
+                  <form className="stack" action={completeOwnershipAction.bind(null, propertyId, action.id)}>
+                    <label>
+                      Completion note
+                      <textarea name="completion_note" required maxLength={2000} />
+                    </label>
+                    <label>
+                      Completion document id (optional)
+                      <input name="completion_document_id" maxLength={36} autoComplete="off" spellCheck={false} />
+                    </label>
+                    <button className="secondary" type="submit">Complete task</button>
+                  </form>
+                  <form action={cancelOwnershipAction.bind(null, propertyId, action.id)}>
+                    <button className="secondary" type="submit">Cancel task</button>
+                  </form>
+                </>
+              ) : null}
+            </article>
+          )) : <p className="muted">No ownership action tasks yet.</p>}
+        </div>
+      </section>
     </div>
   )
 }

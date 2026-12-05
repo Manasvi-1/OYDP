@@ -5,13 +5,21 @@ import {
   DISPOSITION_OUTCOMES,
   DISPOSITION_SIGNAL_KINDS,
   DISPOSITION_SUCCESS_NOTICE,
+  DISPOSITION_UI_STATES,
   FORBIDDEN_DISPOSITION_OUTCOMES,
+  classifyDispositionUiError,
   dispositionActionLabels,
   dispositionActionsVisible,
+  dispositionOutcomeTone,
+  dispositionUiCopy,
   dispositionsForSignal,
   parseDispositionInput,
+  signalHasRecordedDisposition,
+  signalKindLabel,
   signalRemainsUnresolvedAfterDisposition,
+  sortDispositionHistory,
   visibleDispositionOutcomes,
+  withdrawnCitationEdges,
 } from './disposition.mjs'
 
 const signalId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
@@ -126,4 +134,64 @@ test('dispositions attach beside matching conflict signals only', () => {
   assert.equal(dispositionsForSignal(rows, 'withdrawn_review_citation', signalId).length, 0)
   assert.equal(dispositionsForSignal(null, 'identifier_conflict', signalId).length, 0)
   assert.equal(dispositionsForSignal(rows, 'title_verification', signalId).length, 0)
+})
+
+test('recorded disposition is distinct from unresolved signal state', () => {
+  assert.equal(signalHasRecordedDisposition([]), false)
+  assert.equal(signalHasRecordedDisposition(null), false)
+  assert.equal(signalHasRecordedDisposition([
+    { id: '1', outcome: 'noted' },
+  ]), true)
+  assert.equal(signalRemainsUnresolvedAfterDisposition(), true)
+  assert.equal(dispositionOutcomeTone('noted'), 'info')
+  assert.equal(dispositionOutcomeTone('kept_unresolved'), 'warn')
+  assert.equal(dispositionOutcomeTone('resolved'), 'planned')
+})
+
+test('UI success and failure states stay non-title and map API errors', () => {
+  assert.match(dispositionUiCopy('success'), /stays unresolved/)
+  assert.match(dispositionUiCopy('idle'), /kept unresolved/)
+  assert.match(dispositionUiCopy('loading'), /Recording/)
+  assert.match(dispositionUiCopy('validation'), /outcome and reason/)
+  assert.match(dispositionUiCopy('permission'), /Writer access/)
+  assert.match(dispositionUiCopy('server'), /could not record/)
+  assert.equal(Object.keys(DISPOSITION_UI_STATES).sort().join(','), 'idle,loading,permission,server,success,validation')
+
+  assert.equal(classifyDispositionUiError(403, 'This session cannot perform that action'), 'permission')
+  assert.equal(classifyDispositionUiError(401, 'Bearer access token required'), 'permission')
+  assert.equal(classifyDispositionUiError(403, 'MFA access token required'), 'permission')
+  assert.equal(classifyDispositionUiError(422, 'Disposition outcome must be noted or kept_unresolved'), 'validation')
+  assert.equal(classifyDispositionUiError(422, 'Invalid conflict disposition'), 'validation')
+  assert.equal(classifyDispositionUiError(503, 'Property service unavailable'), 'server')
+  assert.equal(classifyDispositionUiError(500, 'boom'), 'server')
+  assert.match(DISPOSITION_SUCCESS_NOTICE, /not title verification/)
+})
+
+test('disposition history sorts newest first without mutating input', () => {
+  const rows = [
+    { id: 'a', recorded_at: '2026-11-26T10:00:00Z' },
+    { id: 'c', recorded_at: '2026-11-26T12:00:00Z' },
+    { id: 'b', recorded_at: '2026-11-26T12:00:00Z' },
+  ]
+  const sorted = sortDispositionHistory(rows)
+  assert.deepEqual(sorted.map((row) => row.id), ['c', 'b', 'a'])
+  assert.equal(rows[0].id, 'a')
+  assert.deepEqual(sortDispositionHistory(null), [])
+})
+
+test('withdrawn citation context uses graph edges only', () => {
+  const sourceId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+  const edges = [
+    { from_kind: 'claim', from_id: signalId, to_kind: 'source', to_id: sourceId, relation: 'cites_source' },
+    { from_kind: 'document', from_id: signalId, to_kind: 'source', to_id: sourceId, relation: 'attributed_to_source' },
+    { from_kind: 'claim', from_id: otherId, to_kind: 'source', to_id: sourceId, relation: 'cites_source' },
+    { from_kind: 'claim', from_id: signalId, to_kind: 'identifier', to_id: otherId, relation: 'attributed_to_identifier' },
+  ]
+  assert.equal(withdrawnCitationEdges(edges, 'withdrawn_claim_citation', signalId).length, 1)
+  assert.equal(withdrawnCitationEdges(edges, 'withdrawn_document_citation', signalId).length, 1)
+  assert.equal(withdrawnCitationEdges(edges, 'withdrawn_review_citation', signalId).length, 0)
+  assert.equal(withdrawnCitationEdges(edges, 'identifier_conflict', signalId).length, 0)
+  assert.equal(withdrawnCitationEdges(null, 'withdrawn_claim_citation', signalId).length, 0)
+  assert.equal(signalKindLabel('identifier_conflict'), 'Identifier conflict')
+  assert.equal(signalKindLabel('withdrawn_claim_citation'), 'Claim citing withdrawn source')
 })

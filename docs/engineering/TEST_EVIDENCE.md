@@ -2,6 +2,23 @@
 
 Only executed results are recorded. Skipped suites are named. Passing tests are not production approval.
 
+## 2026-11-27 — Conflict disposition UX depth (P1-2)
+
+Branch: `feat/passport-and-ownership-actions` (dirty; disposition API already on main via PR #43). Portable PostgreSQL 16 @ `127.0.0.1:55432`. Fresh database `oydp_disposition_ux_test`. System Python 3.11 with `sys.path` insert for `apps/api` (`python311._pth` ignores `PYTHONPATH`).
+
+```text
+npm test
+npm run typecheck
+npm run build
+# API units:
+python -c "...pytest.main(['-q','apps/api/tests'])"  # with TEST_DATABASE_URL set
+# Integration:
+python tmp_start_pg_and_test.py --db oydp_disposition_ux_test --reset-db -- -q tests/integration
+python scripts/secret_scan_light.py
+```
+
+**Result:** `npm test` → **58 passed**, 0 failed, 0 skipped. `npm run typecheck` → exit 0. `npm run build` → exit 0 (Next.js 15.5.28). API units → **185 passed**, 0 failed, 0 skipped, 1 warning. Integration → **124 passed**, 0 failed, 0 skipped, 1 warning (~46s). `SECRET_SCAN_HITS 0`. OpenAPI `--check` stale vs pre-existing dirty API 0.22.0 tree (not caused by this web-only UX slice). PostGIS / live IdP not run.
+
 ## 2026-11-26 — Disposition web UI
 
 Branch: `feat/evidence-conflict-disposition` (PR #43) continuing from API tip `c8690df`. Working directory `apps/web` after `npm ci`.

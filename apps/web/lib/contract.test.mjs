@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { auditQuery, claimsQuery, correctionsQuery, dedupCandidateQuery, dedupCandidatesQuery, dedupReviewsQuery, documentsQuery, evidenceConflictDispositionsQuery, evidenceConflictsQuery, evidenceGraphQuery, identifiersQuery, messageFromApi, parseSessionInput, propertiesQuery, reviewsQuery, sourcesQuery } from './contract.mjs'
+import { auditQuery, claimsQuery, correctionsQuery, dedupCandidateQuery, dedupCandidatesQuery, dedupReviewsQuery, documentsQuery, evidenceConflictDispositionsQuery, evidenceConflictsQuery, evidenceGraphQuery, evidenceRequestHistoryQuery, evidenceRequestsQuery, identifiersQuery, invitationsQuery, messageFromApi, myInvitationsQuery, ownershipActionsQuery, parseSessionInput, passportVersionQuery, passportVersionsQuery, propertiesQuery, reviewsQuery, sourcesQuery } from './contract.mjs'
 
 const tenant = '11111111-1111-4111-8111-111111111111'
 
@@ -49,6 +49,13 @@ test('builds bounded property and claim queries', () => {
   assert.equal(dedupCandidatesQuery('next+1'), '/v1/dedup-candidates?limit=25&cursor=next%2B1')
   assert.equal(dedupCandidateQuery(tenant), `/v1/dedup-candidates/${tenant}`)
   assert.equal(dedupReviewsQuery(tenant, undefined), `/v1/dedup-candidates/${tenant}/reviews?limit=25`)
+  assert.equal(passportVersionsQuery(tenant, undefined), `/v1/properties/${tenant}/passport-versions?limit=25`)
+  assert.equal(passportVersionQuery(tenant, tenant), `/v1/properties/${tenant}/passport-versions/${tenant}`)
+  assert.equal(ownershipActionsQuery(tenant, 'next'), `/v1/properties/${tenant}/ownership-actions?limit=25&cursor=next`)
+  assert.equal(invitationsQuery(tenant, undefined), `/v1/properties/${tenant}/invitations?limit=25`)
+  assert.equal(myInvitationsQuery(undefined), '/v1/participant-invitations?limit=25')
+  assert.equal(evidenceRequestsQuery(tenant, undefined), `/v1/properties/${tenant}/evidence-requests?limit=25`)
+  assert.equal(evidenceRequestHistoryQuery(tenant, tenant), `/v1/properties/${tenant}/evidence-requests/${tenant}`)
   assert.equal(messageFromApi(403, { detail: 'Export consent required' }), 'Export consent required')
   assert.equal(messageFromApi(422, { detail: 'Source is withdrawn' }), 'Source is withdrawn')
   assert.equal(messageFromApi(422, { detail: 'Identifier resolution required' }), 'Identifier resolution required')
