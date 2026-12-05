@@ -2,6 +2,91 @@
 
 Append-only style session ledger for autonomous execution. Newest entry first.
 
+## 2026-12-04 — Phase 1 PR3 Playwright CI
+
+### Completed
+
+1. Branched `feat/phase1-pr3-playwright-ci` from `origin/main` @ `078e5a6`. Did not touch `feat/passport-and-ownership-actions`. Later merged onto main after PR #47/#48.
+2. Web workflow job `playwright` runs `scripts/run_web_e2e.py` against its own Postgres 16 database `oydp_web_e2e` and loopback DevOidc. It does not use `oydp_security_test`. Job pinned to `ubuntu-24.04` (Playwright 1.56.1 rejects ubuntu-26.04).
+3. The harness truncates public tables and refuses database names that do not contain `e2e`. It runs `e2e/security.spec.mjs` and `e2e/journey.spec.mjs`.
+4. Loopback sign-in accepts the browser Host when Next reports `request.url` as localhost. Claim/document/diligence forms use a client `RefreshForm` that `router.replace`s after the server action so the tab updates under `next start` (server `redirect()` onto the same page can hang).
+5. Local verification earlier: guard 8 passed; web `npm test` 56 passed; typecheck exit 0; Playwright 5 passed on `oydp_pr3_web_e2e`; secret scan 0 hits. Re-prove on GitHub before merge.
+
+### Next task (resume here)
+
+Merge only when disposable Playwright is green on both push and pull_request events. `e2e/workspace.spec.mjs` remains outside this DevOidc harness.
+
+---
+
+## 2026-12-04 — Active PostGIS 16 CI lane (T-NEXT-009)
+
+### Completed
+
+1. Branched `feat/phase1-pr2-active-postgis-ci` from `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. Did not touch `feat/passport-and-ownership-actions` or its dirty worktree. Rebased onto merged PR #47 (`9271107`) before merge.
+2. Active acceptance job `.github/workflows/database-security.yml` now uses `postgis/postgis:16-3.4` (same major image as `compose.yaml`). It creates disposable `oydp_postgis_proof`, applies `infra/db` through `scripts/migrate.py`, replays with an empty apply, checks `schema_migrations` checksums, provisions `oydp_app`, and proves cross-tenant read/update/delete/insert denial. `oydp_security_test` gets PostGIS only; pytest still applies migrations itself.
+3. The same job runs `apps/api/tests` and `tests/integration` with `TEST_DATABASE_URL` set, then `scripts/check_test_report.py`. Any skipped, failed, or empty JUnit report fails the job. Reference tests stay on `.github/workflows/checks.yml` (`postgis/postgis:17-3.5`, schema `oydp`, role `oydp_runtime`).
+4. **T-NEXT-009** is **CI-proving** on `3c6ec76` via run 47291868961 (294 cases, 0 skipped, 0 failed). A green run is not production acceptance, independent review, title verification, or E07 SpatialLedger. Evidence entry follows.
+
+### Local commands (disposable database names only)
+
+Do not point these URLs at the Compose database `oydp`. The lane script refuses `oydp`, `postgres`, and any name without `test`, `proof`, `ci`, or `disposable`.
+
+```text
+POSTGRES_ADMIN_URL=postgresql://postgres:PASSWORD@127.0.0.1:5432/postgres
+PROOF_DATABASE_URL=postgresql://postgres:PASSWORD@127.0.0.1:5432/oydp_postgis_proof
+TEST_DATABASE_URL=postgresql://postgres:PASSWORD@127.0.0.1:5432/oydp_security_test
+RUNTIME_DATABASE_PASSWORD=<24+ random characters>
+PYTHONPATH=apps/api:.
+python scripts/active_postgis_ci.py
+python -m pytest -q apps/api/tests tests/integration --junitxml=test-results/database.xml
+python scripts/check_test_report.py test-results/database.xml
+```
+
+Reference lane, separate process and DSNs:
+
+```text
+PYTHONPATH=. python -m pytest -q tests/test_api.py tests/test_database.py tests/test_foundation.py
+```
+
+### Next task (resume here)
+
+Keep **T-NEXT-009** at **CI-proving** until production PostGIS acceptance is separately authorized. Not GA.
+
+---
+
+## 2026-12-04 — T-NEXT-009 CI evidence
+
+Active database security run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) on `3c6ec76c7b8f5ea920662847de3af6faa39c1611` passed. Job [144901945077](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961/job/144901945077): `postgis/postgis:16-3.4`, proof step succeeded, then `apps/api/tests` + `tests/integration`. Artifact `database.xml`: **294** cases, 0 skipped, 0 failed. `scripts/check_test_report.py` passed in that job. Reference checks and API smoke also passed on the PR. **T-NEXT-009 = CI-proving.** Not production acceptance, not an independent review, not E07.
+
+---
+
+## 2026-12-04 — Phase 0 refresh from clean `origin/main`
+
+### Completed
+
+1. Docs-only refresh on `docs/phase0-build-ledger-refresh`, detached from the dirty local `feat/passport-and-ownership-actions` tree. Base and tip before this commit: **`078e5a605955cb2c2a3ac7675819d63bc96db6a6`** (`origin/main`). Active service remains `apps/api` + `infra/db` (public schema, role `oydp_app`). Frozen `oydp/` and root `migrations/` were not changed. `infra/db` on this SHA stops at migration **023**. Merged as PR #47 (`9271107`).
+2. **Shipped on this SHA (already merged; not re-implemented here):**
+   - **PR #45** property dedup candidates, no auto-merge. Merge `3d1e97af010a3b34cd7f803a9769b5e429044806`. Feature `a814d389b50de20a8954d595dd768d61a3e62cd6`. API **0.20.0**. Human review only.
+   - **PR #46** `/showcase`. Source is `apps/web/public/showcase/index.html` (no `/v1/` client) plus a CSP matcher exclusion. Evidence label: **static mockup**.
+3. **PR #5** (private property workspace) merged 2026-11-04. Web workspace heritage kept.
+4. Pull-request decisions: **#39** and **#40** closed as superseded. **T-NEXT-009** was left OPEN at Phase 0 time (advanced to CI-proving by PR #48 above). **#42** Next.js bump left open as a separate dependency.
+5. **E04** and **E05** stay **Planned**. All **13** engines and four coverage regions remain commitments.
+
+### Gate owners (as of Phase 0 tip `078e5a6`; see newer PostGIS entry above for T-NEXT-009)
+
+| Gate | Owner | State at Phase 0 |
+| --- | --- | --- |
+| Active API / DB / web / reference CI | GitHub Actions | Pass on #45 and #46 (not re-run in Phase 0 docs session) |
+| T-NEXT-009 | Infra / human | Was OPEN/BLOCKED; see CI-proving entry above |
+| Live IdP, scanner, external review, privacy, GA | Human / external | Not done |
+| Next 15.5.29 | PR **#42** | Separate |
+
+### Next task (resume here)
+
+Historical Phase 0 exit was met by PR #47. Continue with PostGIS CI-proving (PR #48, merged) then Playwright (#49) and walkthrough (#50). Not GA.
+
+---
+
 ## 2026-11-26 — Property dedup candidates (no auto-merge)
 
 ### Completed

@@ -95,6 +95,29 @@ function confirmedPending(code, state, pending, now) {
   )
 }
 
+/**
+ * Next.js can report request.url as http://localhost while the browser Host
+ * and the configured redirect are 127.0.0.1. Rewrite only when Host is exactly
+ * the configured redirect host. Any other Host is left unchanged so the origin
+ * check still fails closed.
+ */
+export function callbackRequestUrl(requestUrl, hostHeader, redirectUri) {
+  let configured
+  let incoming
+  try {
+    configured = new URL(redirectUri)
+    incoming = new URL(requestUrl)
+  } catch {
+    return requestUrl
+  }
+  const host = String(hostHeader ?? '').toLowerCase()
+  if (!/^[a-z0-9.-]+(?::\d{1,5})?$/.test(host)) return requestUrl
+  if (host !== configured.host.toLowerCase()) return requestUrl
+  incoming.hostname = configured.hostname
+  incoming.port = configured.port
+  return incoming.toString()
+}
+
 export function beginCallback({ redirectUri, requestUrl, now, code, state, pending, secure }) {
   let incoming = null
   try {

@@ -1,5 +1,6 @@
 # PR #1 reference backend only (oydp/ + root migrations/, schema oydp, role oydp_runtime).
 # A green run here is not acceptance evidence for apps/api or infra/db.
+# Active acceptance is database-security.yml on postgis/postgis:16-3.4. Do not point this job at that lane.
 name: Reference foundation checks
 on: [push, pull_request]
 permissions:

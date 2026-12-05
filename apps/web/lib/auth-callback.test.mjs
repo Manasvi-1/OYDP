@@ -6,6 +6,7 @@ import {
   beginCallback,
   callbackFailure,
   callbackLocation,
+  callbackRequestUrl,
   CONNECT_BRIDGE_HTML,
   finishCallback,
   oidcTransactionCookie,
@@ -187,6 +188,37 @@ test('a sign-in without a tenant returns one document and a pending-auth cookie'
     exp: now + 90,
   })
   assert.equal(named(finished.decision, OIDC_COOKIE).options.maxAge, 0)
+})
+
+test('callback request URL keeps the browser host when Next reports localhost', () => {
+  const redirect = 'http://127.0.0.1:3317/callback'
+  const reported = 'http://localhost:3317/callback?code=auth-code&state=state-1'
+  const aligned = callbackRequestUrl(reported, '127.0.0.1:3317', redirect)
+  assert.equal(aligned, 'http://127.0.0.1:3317/callback?code=auth-code&state=state-1')
+  assert.equal(callbackRequestUrl(reported, 'evil.example', redirect), reported)
+  assert.equal(callbackRequestUrl(reported, '127.0.0.1:3317\r\n', redirect), reported)
+  assert.equal(callbackRequestUrl(reported, null, redirect), reported)
+  const started = beginCallback({
+    redirectUri: redirect,
+    requestUrl: aligned,
+    now,
+    code: 'auth-code',
+    state: 'state-1',
+    pending: pending(),
+    secure: false,
+  })
+  assert.equal(started.done, false)
+  const mismatched = beginCallback({
+    redirectUri: redirect,
+    requestUrl: reported,
+    now,
+    code: 'auth-code',
+    state: 'state-1',
+    pending: pending(),
+    secure: false,
+  })
+  assert.equal(mismatched.done, true)
+  assert.match(mismatched.decision.location, /could%20not%20be%20confirmed/)
 })
 
 test('failed callbacks clear the transaction and do not create a session', () => {

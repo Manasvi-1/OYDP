@@ -1,7 +1,10 @@
 """Browser journey against loopback OIDC, the property API, and PostgreSQL.
 
 Refuses to run unless OYDP_WEB_E2E_ALLOW=yes and TEST_DATABASE_URL names a
-disposable database. Prints no passwords or access tokens.
+dedicated database whose name contains ``e2e``. The process truncates public
+tables, so it will not accept the active database-security database. Prints
+no passwords or access tokens. Subjects are the synthetic memberships this
+script inserts (alice, mallory) through the loopback development issuer.
 """
 import base64
 import os
@@ -21,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import psycopg
-from psycopg.conninfo import make_conninfo
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from scripts.migrate import migrate, provision_runtime
 
@@ -39,13 +42,32 @@ def resolve_cmd(name: str) -> str:
     raise SystemExit(f'Required command not found on PATH: {name}')
 
 
+# Exact names owned by other workflows or local shared databases. The harness
+# truncates every public table except schema_migrations.
+RESERVED_DATABASES = frozenset({
+    'oydp_security_test',  # .github/workflows/database-security.yml
+    'oydp_test',           # .github/workflows/checks.yml reference foundation
+    'oydp',
+    'oydp_demo',
+    'postgres',
+    'template0',
+    'template1',
+})
+
+
 def require_disposable_database():
     if os.getenv('OYDP_WEB_E2E_ALLOW') != 'yes':
         raise SystemExit('Refusing to run: set OYDP_WEB_E2E_ALLOW=yes')
     dsn = os.environ['TEST_DATABASE_URL']
-    name = dsn.rsplit('/', 1)[-1].split('?', 1)[0].lower()
-    if 'e2e' not in name and 'test' not in name:
-        raise SystemExit('Refusing to migrate a database whose name is not marked disposable')
+    try:
+        name = (conninfo_to_dict(dsn).get('dbname') or '').lower()
+    except Exception as exc:
+        raise SystemExit('Refusing to run: TEST_DATABASE_URL is not a valid connection string') from exc
+    if 'e2e' not in name or name in RESERVED_DATABASES:
+        raise SystemExit(
+            'Refusing to reset this database. Use a dedicated name containing '
+            '"e2e" (for example oydp_web_e2e), not oydp_security_test.'
+        )
     return dsn
 
 
@@ -247,8 +269,17 @@ def main():
             'E2E_TENANT_ID': tenant,
             'E2E_OTHER_TENANT_ID': other,
         }
-        # Journey covers sign-in through property/document/diligence/audit against the disposable DB.
-        result = subprocess.run([npx, 'playwright', 'test', 'e2e/journey.spec.mjs'], cwd=WEB, env=play_env)
+        # security.spec.mjs: CSP nonces on the signed-out page.
+        # journey.spec.mjs: DevOidc sign-in through property, document, diligence, and audit.
+        # workspace.spec.mjs stays out of this command. It drives the retired
+        # single-page client (API access token / Disconnect) and expects
+        # scripts/web_e2e_api.py to substitute JWKS. That is not loopback DevOidc
+        # and it is not the current workspace.
+        result = subprocess.run(
+            [npx, 'playwright', 'test', 'e2e/security.spec.mjs', 'e2e/journey.spec.mjs'],
+            cwd=WEB,
+            env=play_env,
+        )
         if result.returncode != 0:
             raise SystemExit(result.returncode)
     finally:
