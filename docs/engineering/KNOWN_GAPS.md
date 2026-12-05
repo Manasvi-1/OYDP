@@ -4,6 +4,8 @@ Honest unfinished / blocked / defective items. Prefer fixing security and founda
 
 Updated: 2026-12-04. Truth SHA: `origin/main` `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. This refresh did not re-run tests.
 
+Phase 2 pilot qualification is `docs/engineering/phases/phase2/PHASE2_GATE_REGISTER.md`. That register does not close G-IDP, G-SCAN, G-PRIVACY, G-RATELIMIT, or G-REVIEW. Named people are UNASSIGNED. `pilot_real_records_allowed` stays false.
+
 ## Blocked on external infrastructure or human action
 
 | ID | Gap | Severity | Blocker | Workaround in product |

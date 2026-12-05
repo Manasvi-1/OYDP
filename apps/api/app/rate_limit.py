@@ -1,7 +1,8 @@
 """Process-local abuse throttle for sensitive API routes.
 
 This is NOT distributed, multi-worker, or production-grade edge protection.
-It reduces accidental local hammering and provides a fail-closed hook for tests.
+Each process keeps its own buckets, so N workers allow about N times the
+configured budget. See docs/engineering/phases/phase2/RATE_LIMIT_AND_INCIDENTS.md.
 Disable with OYDP_RATE_LIMIT=0. Tune with OYDP_RATE_LIMIT_WINDOW_SECONDS and
 OYDP_RATE_LIMIT_MAX (requests per window per caller key).
 """
@@ -17,8 +18,35 @@ from fastapi import Header, HTTPException, Request
 
 _DEFAULT_WINDOW = 60
 _DEFAULT_MAX = 120
-_lock = threading.Lock()
-_buckets: dict[str, deque[float]] = defaultdict(deque)
+
+
+class ProcessLocalLimiter:
+    """Sliding window stored in this process only.
+
+    A second instance does not observe this instance's buckets. That is the
+    multi-worker gap: two API workers are two instances.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._buckets: dict[str, deque[float]] = defaultdict(deque)
+
+    def reset(self) -> None:
+        with self._lock:
+            self._buckets.clear()
+
+    def allow(self, key: str, *, now: float, window: int, limit: int) -> bool:
+        with self._lock:
+            bucket = self._buckets[key]
+            while bucket and now - bucket[0] >= window:
+                bucket.popleft()
+            if len(bucket) >= limit:
+                return False
+            bucket.append(now)
+            return True
+
+
+_limiter = ProcessLocalLimiter()
 
 
 def rate_limit_enabled() -> bool:
@@ -56,9 +84,8 @@ def _caller_key(request: Request, authorization: str | None) -> str:
 
 
 def reset_rate_limit_state() -> None:
-    """Test helper: clear process-local buckets."""
-    with _lock:
-        _buckets.clear()
+    """Test helper: clear the process-local buckets used by the API."""
+    _limiter.reset()
 
 
 def enforce_rate_limit(
@@ -72,11 +99,6 @@ def enforce_rate_limit(
     limit = _max_requests()
     now = time.monotonic()
     key = f'{_caller_key(request, authorization)}|{request.method}|{request.url.path}'
-    with _lock:
-        bucket = _buckets[key]
-        while bucket and now - bucket[0] >= window:
-            bucket.popleft()
-        if len(bucket) >= limit:
-            raise HTTPException(429, 'Too many requests')
-        bucket.append(now)
+    if not _limiter.allow(key, now=now, window=window, limit=limit):
+        raise HTTPException(429, 'Too many requests')
     return True
