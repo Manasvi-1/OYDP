@@ -6,14 +6,14 @@
 **Blueprint GA contract:** basic block-model geometry, two or more dated versions, a history slider, and per-version source attribution.  
 **Phase-4 slice (P4-5):** two or more dated versions of one E07 feature, each with its own source line. A version is history. It is not a current legal boundary.
 
-No twin table or route exists on this commit. The engines page says no digital-twin workflow is implemented. This package does not add geometry, because E07 has not shipped and G4-POSTGIS is not met.
+No twin table or route exists on `afb5aef`. The engines page says no digital-twin workflow is implemented. This package does not add geometry. E07 has not shipped. G4-POSTGIS-CI is CI-proving only, and G4-POSTGIS-SCHEMA is not met.
 
 ## Depends on
 
 | Dependency | Kind | Why |
 | --- | --- | --- |
 | E07 exits E1–E9 | Hard | A version points at an E07 feature. There is no second geometry store |
-| G4-POSTGIS | Hard, through E07 | Versions are PostGIS rows in the active tree |
+| G4-POSTGIS-SCHEMA | Hard, through E07 | Versions are PostGIS rows created by an active-tree migration. The CI-proving extension on a disposable database is not a version store |
 | E08–E10 | Not required | Money and concepts are not a spatial history |
 | “Current survey” feed | Forbidden | The product does not decide which version is the legal boundary |
 

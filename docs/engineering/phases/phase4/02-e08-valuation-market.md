@@ -13,7 +13,7 @@ No comparable table, range route, or market feed exists on this commit. The engi
 | Dependency | Kind | Why |
 | --- | --- | --- |
 | E01 property read | Hard | Notes hang off a property the caller can already read |
-| G4-POSTGIS | Not required for this slice | Area can be a caller-entered number with a unit. A later slice may cite an E07 feature. It must not invent one |
+| G4-POSTGIS-CI and G4-POSTGIS-SCHEMA | Not required for this slice | Area can be a caller-entered number with a unit. A later slice may cite an E07 feature. It must not invent one. CI-proving PostGIS is not a comparable |
 | Licensed feed contract | Blocks any automated comparable pull | The first slice is manual entry and licensed documents the tenant already holds |
 | E10 formulas | Not required | A sale range is not an IRR |
 

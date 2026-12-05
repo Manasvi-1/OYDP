@@ -50,6 +50,7 @@ def test_missing_worksheet_input_abstains():
         ("revenue", "NaN", "invalid_revenue"),
         ("revenue", "1e16", "invalid_revenue"),
         ("capex", "not-a-number", "invalid_capex"),
+        ("revenue", "Infinity", "invalid_revenue"),
     ],
 )
 def test_worksheet_rejects_hostile_numbers(field, value, code):
@@ -151,6 +152,92 @@ def test_sensitivity_rejects_market_labels_and_mixed_shocks():
             shocks=({"index": 1, "absolute": "5", "relative": "0.1"},),
         )
     assert sensitivity(cash_flows=["-100", "60"], discount_rate="0.1", shocks=[]).code == "missing_shocks"
+
+
+def test_money_uses_half_even_before_the_formula():
+    result = worksheet(capex="1.005", opex="0", revenue="1.015")
+    assert result.status == "computed"
+    assert result.capex == Decimal("1.00")
+    assert result.revenue == Decimal("1.02")
+    assert result.margin == Decimal("0.02")
+    assert result.market_data == "none"
+
+
+def test_break_even_missing_input_abstains():
+    result = break_even_units(fixed_cost=None, contribution_per_unit="1")
+    assert result.status == "abstained"
+    assert result.code == "missing_input"
+    assert result.market_data == "none"
+    assert "guaranteed return" in result.disclaimer
+
+
+def test_break_even_zero_fixed_cost_is_zero_units():
+    result = break_even_units(fixed_cost="0", contribution_per_unit="25")
+    assert result.status == "computed"
+    assert result.units == Decimal("0.0000")
+
+
+def test_irr_abstains_when_the_root_is_outside_the_search_range():
+    result = internal_rate(["-1", "100"])
+    assert result.status == "abstained"
+    assert result.code == "irr_not_in_range"
+    assert result.market_data == "none"
+
+
+def test_sensitivity_absolute_shock_replays_the_same_formula():
+    flows = ["-100", "60", "60"]
+    result = sensitivity(
+        cash_flows=flows,
+        discount_rate="0.10",
+        shocks=({"index": 2, "absolute": "10"},),
+    )
+    assert flows == ["-100", "60", "60"]
+    assert result.status == "computed"
+    assert result.cases[0].absolute == Decimal("10.00")
+    assert result.cases[0].relative is None
+    assert result.market_data == "none"
+    replay = net_present_value(["-100", "60", "70"], "0.10")
+    assert result.cases[0].present_value == replay.present_value
+
+
+def test_sensitivity_rejects_bounds_without_substituting_a_series():
+    with pytest.raises(FeasibilityError) as exc:
+        sensitivity(
+            cash_flows=["-100", "60"],
+            discount_rate="0.1",
+            shocks=({"index": 5, "absolute": "1"},),
+        )
+    assert exc.value.code == "invalid_shock"
+    with pytest.raises(FeasibilityError) as exc:
+        sensitivity(
+            cash_flows=["-100", "60"],
+            discount_rate="0.1",
+            shocks=({"index": True, "absolute": "1"},),
+        )
+    assert exc.value.code == "invalid_shock"
+    with pytest.raises(FeasibilityError) as exc:
+        sensitivity(
+            cash_flows=["-100", "60"],
+            discount_rate="0.1",
+            shocks=({"index": 1, "relative": "10.01"},),
+        )
+    assert exc.value.code == "invalid_shock"
+    with pytest.raises(FeasibilityError) as exc:
+        sensitivity(
+            cash_flows=["-100", "60"],
+            discount_rate="0.1",
+            shocks=({"index": 1, "absolute": "1"},) * (feasibility.MAX_SHOCKS + 1),
+        )
+    assert exc.value.code == "shock_limit"
+
+
+def test_cash_flows_reject_a_bare_string_or_bytes():
+    with pytest.raises(FeasibilityError) as exc:
+        net_present_value("100,60", "0.1")
+    assert exc.value.code == "invalid_cash_flows"
+    with pytest.raises(FeasibilityError) as exc:
+        net_present_value(b"100", "0.1")
+    assert exc.value.code == "invalid_cash_flows"
 
 
 def test_module_has_no_market_table_and_is_not_mounted():

@@ -1,12 +1,14 @@
 # E07 — SpatialLedger GIS Intelligence
 
-**Phase position:** 1 of the spatial chain. After Phase 1 active PostGIS. Before E12.  
+**Phase position:** 1 of the spatial chain. After a product geometry migration. Before E12. The CI-proving PostGIS lane is not this position.  
 **Label:** `planned`.  
 **Task status:** `NOT_STARTED`.  
 **Blueprint GA contract:** map view, geotagged property lookup, authorized overlay import, proximity, CRS, source and date metadata.  
 **Phase-4 slice (P4-1):** one tenant-scoped parcel or layer read that stores CRS, source, source date, and an accuracy limit. Not the full GA contract.
 
-No GIS table, geometry column, or product route exists on `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. `docs/ENGINE_REGISTER.md` says planned. `apps/web/app/engines/page.tsx` says planned and that no GIS workflow is implemented. `docs/implementation/TRACEABILITY.md` says not implemented. `docs/engineering/BUILD_PLAN.md` says PostGIS local acceptance is infra/IDOR work, not E07.
+No GIS table, geometry column, or product route exists on `afb5aef2e798155e0472222972ad10a038118d49`. `docs/ENGINE_REGISTER.md` says planned. `apps/web/app/engines/page.tsx` says planned and that no GIS workflow is implemented. `docs/implementation/TRACEABILITY.md` says not implemented.
+
+`T-NEXT-009` is **CI-proving** on that main (PR #48, run 47291868961, `3c6ec76`, 294 cases, 0 skipped). The workflow image is `postgis/postgis:16-3.4`. The proof script creates the extension on disposable databases. `infra/db` still has no PostGIS statement and no geometry column. That lane is migration, checksum, and tenant proof for the active service. It is not SpatialLedger.
 
 This package does not ship E07.
 
@@ -14,14 +16,15 @@ This package does not ship E07.
 
 | Dependency | Kind | Why |
 | --- | --- | --- |
-| G4-POSTGIS / `T-NEXT-009` / `feat/phase1-pr2-active-postgis-ci` | Hard | The first slice stores geometry in the active database. `postgres:16` acceptance and the reference PostGIS job do not provide that |
+| G4-POSTGIS-CI / `T-NEXT-009` / merged PR #48 | Predecessor, not sufficient | CI-proving on `postgis/postgis:16-3.4`. It does not store a parcel or a layer | 
+| G4-POSTGIS-SCHEMA | Hard | The first slice needs an `infra/db` geometry migration applied by `scripts/migrate.py`, plus spatial tests with zero skips. Reference `checks.yml` and `scripts/bootstrap_db.py` do not provide that |
 | E01 property read | Hard | A feature is attached to a property the caller can already read, or to a tenant layer with the same RLS context |
 | E08, E09, E10 | Not required | Those first slices do not unlock a map |
 | Government portal credentials | Forbidden | Authorized overlay means a file or feed the tenant has rights to store, with source metadata. It does not mean scraping Bhoomi, e-Aasthi, K-RERA, or Bhu Bharati |
 
-`T-NEXT-009` is recorded against E01 in `IMPLEMENTATION_STATUS.md`. Closing it accepts spatial isolation for the active service. It does not implement SpatialLedger and it does not check the E07 roadmap box.
+`T-NEXT-009` is recorded against E01 in `IMPLEMENTATION_STATUS.md` as **CI-proving**. That label is tenant and migration proof on a PostGIS image. It does not implement SpatialLedger and it does not check the E07 roadmap box.
 
-## First slice (when G4-POSTGIS is met and implementation starts)
+## First slice (when G4-POSTGIS-SCHEMA is met and implementation starts)
 
 One tenant, one property the caller can read:
 
@@ -39,7 +42,7 @@ All must be true in code and in an executed test run. None are met now.
 
 | # | Exit | Negative that must fail closed |
 | --- | --- | --- |
-| E1 | G4-POSTGIS is already met and cited | A migration that only runs on the reference `oydp` schema does not count |
+| E1 | G4-POSTGIS-SCHEMA is met and cited. G4-POSTGIS-CI staying CI-proving is not enough | A `CREATE EXTENSION` outside `infra/db`, a reference `oydp` migration, and the 294 tenant and identity cases do not count |
 | E2 | Read payload includes CRS, source, source date, and accuracy limit | A row missing any of those is not returned as a map feature |
 | E3 | Geometry is tenant-scoped and property-scoped | Other tenant and unknown property → not found |
 | E4 | Jurisdiction guard matches the coverage list | A jurisdiction outside the list is rejected. A covered jurisdiction still carries source limits |
@@ -66,6 +69,6 @@ All must be true in code and in an executed test run. None are met now.
 
 ## Non-goals
 
-- Shipping E07 on the reference PostGIS container.
+- Shipping E07 because the active PostGIS 16 CI lane is green, or because the reference PostGIS container is green.
 - Unofficial survey scrapes.
 - Treating a drawn polygon as a legal boundary.

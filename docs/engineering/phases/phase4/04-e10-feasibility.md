@@ -33,7 +33,7 @@ Caps: 360 cash-flow periods, 32 shocks. Those caps are abuse limits, not a busin
 | --- | --- | --- |
 | This module’s unit tests | Hard for the later worksheet | The route replays these functions. It does not reimplement them and it does not call a model |
 | E01 property read, MFA, RLS, audit | Hard for the worksheet | Inputs are tenant data attached to a property |
-| G4-POSTGIS | Not required | No geometry in this slice |
+| G4-POSTGIS-CI and G4-POSTGIS-SCHEMA | Not required | No geometry in this slice. CI-proving PostGIS does not change this package |
 | A market data license | Forbidden for defaults | Prices, rents, absorption, and discount rates are caller fields. Empty fields abstain |
 
 ## First slice still to build
@@ -65,9 +65,9 @@ Local command (this workstation’s Python ignores `PYTHONPATH` because `python3
 python -c "import sys; sys.path.insert(0, r'apps/api'); import pytest; raise SystemExit(pytest.main(['-q','apps/api/tests/test_feasibility.py','--tb=line']))"
 ```
 
-**Result:** 21 passed, 0 failed, 0 skipped.
+**Result on the Phase 4 refresh:** 29 passed, 0 failed, 0 skipped. The first package commit recorded 21 passed for this file.
 
-The tests cover replay of the margin and the 10% NPV (`4.13` for cash flows `-100, 60, 60`), zero-revenue ratio abstention, undefined break-even, undefined and ambiguous IRR, shock replay without mutating the input list, rejection of floats and of a `market` key, and the absence of place names and price tables in the module source. They also assert `main.py` does not reference `feasibility`.
+The tests cover replay of the margin and the 10% NPV (`4.13` for cash flows `-100, 60, 60`), half-even quantization (`1.005` to `1.00`, `1.015` to `1.02`), zero-revenue ratio abstention, undefined and zero-fixed-cost break-even, undefined, ambiguous, and out-of-range IRR, relative and absolute shock replay without mutating the input list, rejection of floats, non-finite values, a bare string of cash flows, a `market` key, an out-of-range index, and a shock list above 32. They also assert the module source has no place names or price tables, and that `main.py` does not reference `feasibility`.
 
 ## Explicitly deferred
 

@@ -2,10 +2,11 @@
 
 **Status of this directory:** engine packages and one pure-function module. No GIS, valuation, concept, feasibility, or twin route, screen, or migration was added. E07, E08, E09, E10, and E12 stay `planned`.
 
-**Baseline commit:** `078e5a605955cb2c2a3ac7675819d63bc96db6a6` (`origin/main` at package time; PR #46, which includes merged PR #45).  
-**Active API on that commit:** `0.20.0` (`apps/api/openapi.json`).  
-**Migrations present:** `infra/db/001` through `infra/db/023_property_dedup_candidates.sql`. Active `001` enables `pgcrypto` only.  
-**Migrations not in this tree:** `024` and `025`. Uncommitted work on any other branch or worktree is not Phase 4 acceptance.
+**Refreshed against:** `origin/main` `afb5aef2e798155e0472222972ad10a038118d49` (merge of PR #49; includes merged PR #48).  
+**First package commit:** `1a5abc191339c875ee6a4dfc52b8d4746619aa66`, written against `078e5a605955cb2c2a3ac7675819d63bc96db6a6`.  
+**Active API:** `0.20.0` (`apps/api/openapi.json`).  
+**Migrations present:** `infra/db/001` through `infra/db/023_property_dedup_candidates.sql`. Active `001` enables `pgcrypto` only. No `infra/db` file enables PostGIS or declares a `geometry` or `geography` column.  
+**Migrations not in this tree:** `024` and later. Uncommitted work on any other branch or worktree is not Phase 4 acceptance.
 
 **Controlling scope:** `docs/reference/06-25_OYDP_Master_Consolidated_Blueprint-1-.txt`.  
 **Steering plan:** `docs/engineering/BUILD_PLAN.md` § Phase 4.  
@@ -25,7 +26,7 @@ Technical hard dependencies cannot be waived.
 
 | Order | Package | Current label | Phase exit on this commit |
 | --- | --- | --- | --- |
-| 0 | Phase 1 active PostGIS (`T-NEXT-009`, branch `feat/phase1-pr2-active-postgis-ci`) | Blocked on this baseline | Not met. This is an E01/infra predecessor, not E07. |
+| 0 | Phase 1 active PostGIS (`T-NEXT-009`, merged PR #48) | **CI-proving** on `3c6ec76` | Not an E07 exit. Extension plus tenant and checksum proof only. Product geometry migration is not met. |
 | 1 | [E07 SpatialLedger GIS](01-e07-spatialledger-gis.md) | `planned` | Not met |
 | 2 | [E12 Time-versioned spatial twin](05-e12-spatial-twin.md) | `planned` | Not met. Hard-depends on E07. |
 | — | [E08 Valuation](02-e08-valuation-market.md) | `planned` | Not met. First slice does not hard-depend on PostGIS. |
@@ -33,15 +34,31 @@ Technical hard dependencies cannot be waived.
 | — | [E10 Feasibility](04-e10-feasibility.md) | Engine `planned`. Pure functions `executable implementation` | Engine exit not met. |
 
 ```text
-T-NEXT-009 / PR2 active PostGIS in infra/db
-  -> E07 parcel or layer read (CRS, source, date, accuracy, tenant)
-       -> E12 dated versions of that geometry
+T-NEXT-009 CI-proving (PR #48, postgis/postgis:16-3.4)
+  extension on disposable databases + checksum replay + oydp_app tenant denial
+  NOT a geometry migration and NOT E07
+    -> still open: infra/db geometry migration + spatial tests (G4-POSTGIS-SCHEMA)
+         -> E07 parcel or layer read (CRS, source, date, accuracy, tenant)
+              -> E12 dated versions of that geometry
 E08 licensed or manual comparables (asking kept off the sale range)
 E09 concept dimensions with an architect-required notice
 E10 persisted worksheet that replays apps/api/app/feasibility.py
 ```
 
-E08, E09, and the E10 worksheet may be implemented once their own exits are met. They do not unlock E07. A green reference `checks.yml` run does not unlock E07. `scripts/bootstrap_db.py` creates PostGIS for the frozen `oydp` schema and root `migrations/`. `scripts/migrate.py` rejects that tree. Active acceptance (`.github/workflows/database-security.yml`) uses `postgres:16`.
+E08, E09, and the E10 worksheet may be implemented once their own exits are met. They do not unlock E07.
+
+## PostGIS dependency
+
+| Fact | State on `afb5aef` |
+| --- | --- |
+| Active CI image | `postgis/postgis:16-3.4` in `.github/workflows/database-security.yml` |
+| What that lane proves | `scripts/active_postgis_ci.py` creates the PostGIS 3.4 extension on disposable `oydp_postgis_proof` and `oydp_security_test`, and refuses any other major version. On the proof database it applies `infra/db` through `scripts/migrate.py`, replays with an empty apply, checks checksums, and proves `oydp_app` cross-tenant read, update, delete, and insert denial. It leaves `oydp_security_test` unmigrated so pytest can apply `infra/db` itself, then runs `apps/api/tests` and `tests/integration`. |
+| Evidence | [Run 47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) on `3c6ec76c7b8f5ea920662847de3af6faa39c1611`: 294 cases, 0 skipped, 0 failed. `3c6ec76` is an ancestor of `afb5aef`. |
+| Label | **CI-proving**. Not production acceptance, not an independent review, and not E07. |
+| Still absent | No PostGIS statement and no geometry column in `infra/db`. No spatial product tests. E07 and E12 stay `planned`. |
+| Does not count | Reference `.github/workflows/checks.yml` (`postgis/postgis:17-3.5`, schema `oydp`, role `oydp_runtime`). `scripts/bootstrap_db.py` on that frozen tree. Playwright in `web.yml`, which still uses `postgres:16`. The 294 identity and tenant cases. |
+
+`G4-POSTGIS-SCHEMA` remains the hard predecessor for E07 and E12. `G4-POSTGIS-CI` being CI-proving does not satisfy it. A green reference `checks.yml` run does not unlock E07. `scripts/migrate.py` rejects the frozen `oydp/` tree.
 
 ## Shared exit rules
 
@@ -60,7 +77,7 @@ A package exit is met only when all of the following are true for that slice:
 
 ## Explicit non-goals
 
-- Claiming E07 shipped because a reference PostGIS job is green, or because this directory exists.
+- Claiming E07 shipped because the active PostGIS 16 CI lane is green, because a reference PostGIS job is green, or because this directory exists.
 - Title verification, survey authority, or a government layer.
 - Guaranteed valuation, guaranteed IRR, or development approval.
 - Scraped asking-price tables presented as sales.

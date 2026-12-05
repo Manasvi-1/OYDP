@@ -1,17 +1,18 @@
 # Phase 4 gate register
 
-Baseline: `078e5a605955cb2c2a3ac7675819d63bc96db6a6`.  
+Refreshed against `origin/main` `afb5aef2e798155e0472222972ad10a038118d49`. The first package commit was `1a5abc191339c875ee6a4dfc52b8d4746619aa66` on `078e5a605955cb2c2a3ac7675819d63bc96db6a6`.  
 Labels: every engine below is `planned`. The E10 arithmetic module is a separate, narrower label recorded in [04-e10-feasibility.md](04-e10-feasibility.md).
 
 A gate closes only when the evidence column names a command that was executed on the commit that claims the closure, with passed and skipped counts. Historical `BUILD_LEDGER.md` counts do not close a Phase 4 gate.
 
 ## Predecessor — active PostGIS
 
-| Gate | Required to leave `planned` for E07 or E12 | Status | Evidence on this baseline |
+| Gate | Required to leave `planned` for E07 or E12 | Status | Evidence on `afb5aef` |
 | --- | --- | --- | --- |
-| G4-POSTGIS | `T-NEXT-009` (Phase 1 PR2, branch `feat/phase1-pr2-active-postgis-ci`) lands PostGIS in the **active** service: an `infra/db` migration applied by `scripts/migrate.py`, plus executed IDOR and spatial tests on that extension with zero skips | **Not met** | `IMPLEMENTATION_STATUS.md` lists `T-NEXT-009` as **BLOCKED** (no Docker). `infra/db/001_property_identity.sql` runs `CREATE EXTENSION IF NOT EXISTS pgcrypto` and no PostGIS statement. `database-security.yml` uses `postgres:16`. `checks.yml` and `scripts/bootstrap_db.py` enable PostGIS for the frozen `oydp/` schema and root `migrations/` only. That job is not active-API acceptance and is not E07. |
+| G4-POSTGIS-CI | `T-NEXT-009` (merged PR #48) proves the active service on a PostGIS 16 image: extension present, `infra/db` applied by `scripts/migrate.py`, checksum replay, and `oydp_app` tenant denial, with the active suite at zero skips | **CI-proving** | `.github/workflows/database-security.yml` uses `postgis/postgis:16-3.4`. `scripts/active_postgis_ci.py` creates the extension on disposable databases and refuses any PostGIS other than 3.4 on PostgreSQL 16. [Run 47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) on `3c6ec76c7b8f5ea920662847de3af6faa39c1611`: 294 cases, 0 skipped, 0 failed. That commit is an ancestor of `afb5aef`. This is not production acceptance and not E07. |
+| G4-POSTGIS-SCHEMA | An `infra/db` migration applied by `scripts/migrate.py` stores product geometry, and spatial tests of that migration were executed with zero skips | **Not met** | `infra/db/001_property_identity.sql` runs `CREATE EXTENSION IF NOT EXISTS pgcrypto` only. No `infra/db` file contains PostGIS, `geometry`, or `geography`. The CI script's `CREATE EXTENSION` is outside the migration ledger. Reference `checks.yml` (`postgis/postgis:17-3.5`, schema `oydp`) and `scripts/bootstrap_db.py` are the frozen tree. Playwright `web.yml` still uses `postgres:16`. None of those are this gate. |
 
-E07 stays `planned` until G4-POSTGIS is met and the E07 exits in [01-e07-spatialledger-gis.md](01-e07-spatialledger-gis.md) are met. Meeting G4-POSTGIS alone does not ship E07.
+E07 stays `planned` until G4-POSTGIS-SCHEMA and the E07 exits in [01-e07-spatialledger-gis.md](01-e07-spatialledger-gis.md) are met. G4-POSTGIS-CI does not ship E07. Meeting G4-POSTGIS-SCHEMA alone does not ship E07.
 
 ## Phase gates
 
@@ -35,20 +36,21 @@ Command executed on this worktree before commit, because this machine’s CPytho
 python -c "import sys; sys.path.insert(0, r'apps/api'); import pytest; raise SystemExit(pytest.main(['-q','apps/api/tests/test_feasibility.py','--tb=line']))"
 ```
 
-**Result:** 21 passed, 0 failed, 0 skipped.
+**Result on the Phase 4 refresh:** 29 passed, 0 failed, 0 skipped. The earlier package commit recorded 21 passed for the same file. The added cases cover half-even money, a missing break-even input, zero fixed cost, an IRR outside `[-0.9, 10]`, an absolute shock replayed through `net_present_value`, shock index and size limits, and rejection of a bare string or bytes as cash flows. No case introduces a price, a place, or a default rate.
 
 Not executed on this commit: `apps/api/tests` as a whole, `tests/integration`, OpenAPI check, secret scan, web unit/typecheck/build, `database-security.yml`, `checks.yml`. Those runs were not required to add an unmounted module and markdown. They remain required before any engine exit is claimed.
 
 ## Exit criteria for the phase
 
-All of the following are required before Milestone 3 can be checked in `docs/ROADMAP.md`. None are met.
+Milestone 3 in `docs/ROADMAP.md` stays unchecked until every item below is met. Item 1 is already true and does not close the phase. Items 2–10 are open.
 
-1. G4-POSTGIS is met on the active tree, with the command, commit, passed count, and skipped count written into `docs/engineering/TEST_EVIDENCE.md`.
-2. G4-E07, G4-GEO, G4-AUTHZ, and G4-NO-GOV are met together. E07 is still `planned` if any one of them is open.
-3. G4-E12 is met only after G4-E07. The twin response states that the geometry is dated and is not a current legal boundary.
-4. G4-E08 is met without a guaranteed-value string and without treating asking prices as completed sales.
-5. G4-E09 is met with the architect-required notice on every concept payload. No status value means approval.
-6. G4-E10 is met by a persisted, replayable worksheet. The pure functions staying green does not check the roadmap box.
-7. G4-VERIFY is a fresh active-suite run with zero skips on each new surface, plus web checks when a screen ships.
-8. `ENGINE_REGISTER`, `/engines`, `TRACEABILITY.md`, and this register move in the same change, and only to a label the run supports.
-9. No public deploy, title claim, official integration, or independent-review claim is attached to the phase.
+1. G4-POSTGIS-CI stays **CI-proving**, with the command, commit, passed count, and skipped count in `docs/engineering/TEST_EVIDENCE.md`. That record is run 47291868961 on `3c6ec76`: 294 passed, 0 skipped. It does not check Milestone 3.
+2. G4-POSTGIS-SCHEMA is met on the active tree. A `CREATE EXTENSION` that lives only in `scripts/active_postgis_ci.py`, and any migration that runs only on the reference `oydp` schema, do not count.
+3. G4-E07, G4-GEO, G4-AUTHZ, and G4-NO-GOV are met together. E07 is still `planned` if any one of them is open.
+4. G4-E12 is met only after G4-E07. The twin response states that the geometry is dated and is not a current legal boundary.
+5. G4-E08 is met without a guaranteed-value string and without treating asking prices as completed sales.
+6. G4-E09 is met with the architect-required notice on every concept payload. No status value means approval.
+7. G4-E10 is met by a persisted, replayable worksheet. The pure functions staying green does not check the roadmap box.
+8. G4-VERIFY is a fresh active-suite run with zero skips on each new surface, plus web checks when a screen ships.
+9. `ENGINE_REGISTER`, `/engines`, `TRACEABILITY.md`, and this register move in the same change, and only to a label the run supports.
+10. No public deploy, title claim, official integration, or independent-review claim is attached to the phase.
