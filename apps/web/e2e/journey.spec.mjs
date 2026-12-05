@@ -96,6 +96,11 @@ test('create, claim, document quarantine, diligence, audit, and engines', async 
   await page.getByRole('textbox', { name: 'Identifier' }).fill('12/3')
   await submitAndReloadTab(page, 'Save identifier', 'identifiers')
   await expect(page.getByText('12/3')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('textbox', { name: 'Identifier' }).fill('12/4')
+  await page.getByLabel('When the current value changes').selectOption('conflict')
+  await submitAndReloadTab(page, 'Save identifier', 'identifiers')
+  await openPropertyTab(page, 'graph', 'Evidence graph', (p) => p.getByRole('heading', { name: 'Unresolved evidence signals' }))
+  await expect(page.locator('p').filter({ hasText: /^Conflicts with identifier / })).toBeVisible()
   await openPropertyTab(page, 'documents', 'Documents', (p) => p.locator('input[type=file]'))
   await page.locator('input[type=file]').setInputFiles({
     name: 'note.png',
@@ -104,6 +109,9 @@ test('create, claim, document quarantine, diligence, audit, and engines', async 
   })
   await submitAndReloadTab(page, 'Upload document', 'documents')
   await expect(page.getByRole('region', { name: 'Private documents' }).getByText(/Quarantined · Scan unavailable/i)).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Request malware scan' }).click()
+  await expect(page.getByText('Document scanner unavailable', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Download authorized file' })).toHaveCount(0)
   await openPropertyTab(page, 'diligence', 'Diligence', (p) => p.getByRole('textbox', { name: 'Request title' }))
   await page.getByRole('textbox', { name: 'Request title' }).fill('Ask for the packet')
   await page.getByRole('textbox', { name: 'Request note' }).fill('List the papers you hold.')

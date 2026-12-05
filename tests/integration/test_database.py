@@ -2016,6 +2016,20 @@ def test_evidence_graph_projects_attribution_edges_without_title(api, private_re
     })
     assert review.status_code == 201, review.text
     review_id = review.json()['id']
+    versions = {}
+    for resolution in ('conflict', 'supersede'):
+        recorded = api.post(f'/v1/properties/{pid}/identifiers', headers=headers, json={
+            'scheme': 'survey', 'identifier_value': f'GRAPH-{resolution}', 'resolution': resolution,
+        })
+        assert recorded.status_code == 200, recorded.text
+        versions[resolution] = recorded.json()['id']
+    correction = api.patch(f'/v1/properties/{pid}', headers=headers, json={
+        'label': 'Corrected graph property', 'jurisdiction': 'Bengaluru Urban',
+    })
+    assert correction.status_code == 200 and correction.json()['changed'], correction.text
+    corrections = api.get(f'/v1/properties/{pid}/corrections', headers=headers)
+    assert corrections.status_code == 200, corrections.text
+    correction_id = corrections.json()['items'][0]['id']
     graph = api.get(f'/v1/properties/{pid}/evidence-graph', headers=headers)
     assert graph.status_code == 200, graph.text
     body = graph.json()
@@ -2034,6 +2048,9 @@ def test_evidence_graph_projects_attribution_edges_without_title(api, private_re
     assert ('review', review_id, 'document', document_id, 'cites_document') in edge_set
     assert ('review', review_id, 'identifier', identifier_id, 'cites_identifier') in edge_set
     assert ('review', review_id, 'source', source_id, 'cites_source') in edge_set
+    assert ('identifier', versions['conflict'], 'identifier', identifier_id, 'conflicts_with_identifier') in edge_set
+    assert ('identifier', versions['supersede'], 'identifier', identifier_id, 'supersedes_identifier') in edge_set
+    assert ('correction', correction_id, 'property', pid, 'corrects_property') in edge_set
     as_subject(peer)
     denied = api.get(f'/v1/properties/{pid}/evidence-graph', headers=headers)
     assert denied.status_code == 404
