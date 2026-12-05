@@ -92,7 +92,7 @@ def _schema_values(schema):
 
 def test_trusted_evidence_contract_does_not_grant_title():
     spec = app.openapi()
-    assert spec['info']['version'] == '0.21.0'
+    assert spec['info']['version'] == '0.22.0'
     paths = spec['paths']
     for path in (
         '/v1/properties/{property_id}/identifiers',
