@@ -26,7 +26,7 @@ const ENGINES = [
     name: 'Transaction & Legal Workspace',
     status: 'Partially implemented',
     tone: 'info',
-    summary: 'Bounded diligence requests and notes only. Offers, payments, and legal conclusions remain planned.',
+    summary: 'Bounded diligence plus participant invitations and evidence requests with workspace reviews. Offers, payments, and legal conclusions remain planned.',
     href: '/diligence',
   },
   {

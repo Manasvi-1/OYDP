@@ -1,6 +1,8 @@
+import hashlib
 import os
+import secrets
 from contextlib import asynccontextmanager, contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID, uuid4
 from typing import Literal
 
@@ -41,7 +43,7 @@ async def lifespan(_app: FastAPI):
 _DOCS = api_docs_enabled()
 app = FastAPI(
     title='OYDP Property Identity API',
-    version='0.21.0',
+    version='0.22.0',
     lifespan=lifespan,
     docs_url='/docs' if _DOCS else None,
     redoc_url='/redoc' if _DOCS else None,
@@ -714,6 +716,16 @@ PASSPORT_NOTICE = (
 OWNERSHIP_ACTION_NOTICE = (
     'Ownership action task only. Workspace tracking; does not change legal ownership or title.'
 )
+INVITATION_NOTICE = (
+    'Participant invitation only. Acceptance grants scoped workspace access via existing '
+    'read/write grants; not membership discovery for other tenants; not legal authority.'
+)
+EVIDENCE_REQUEST_NOTICE = (
+    'Diligence evidence request only. Workspace tracking; submission or review is not legal verification.'
+)
+EVIDENCE_REQUEST_REVIEW_NOTICE = (
+    'Workspace evidence-request review only. Not legal certification or a title conclusion.'
+)
 _PACKET_CAP = 100
 _GRAPH_EDGE_CAP = 500
 _CONFLICT_CLAIM_CAP = 100
@@ -730,6 +742,10 @@ _TRUSTED_SQL = {
     'Invalid dedup review': (422, 'Invalid dedup review'),
     'Invalid passport version': (422, 'Invalid passport version'),
     'Invalid ownership action': (422, 'Invalid ownership action'),
+    'Invalid invitation': (422, 'Invalid invitation'),
+    'Invalid evidence request': (422, 'Invalid evidence request'),
+    'Invalid evidence submission': (422, 'Invalid evidence submission'),
+    'Invalid evidence review': (422, 'Invalid evidence review'),
     'Invalid request': (422, 'Invalid request'),
     'Document not found': (404, 'Document not found'),
     'Cannot revoke the last tenant owner': (409, 'Cannot revoke the last tenant owner'),
@@ -1083,6 +1099,9 @@ class AuditRecord(BaseModel):
         'dedup.candidate_recorded', 'dedup.review_recorded',
         'passport.version_recorded',
         'ownership_action.opened', 'ownership_action.completed', 'ownership_action.cancelled',
+        'invitation.created', 'invitation.accepted', 'invitation.rejected', 'invitation.revoked',
+        'evidence_request.opened', 'evidence_request.submitted', 'evidence_request.reviewed',
+        'evidence_request.closed', 'evidence_request.cancelled',
     ]
     actor_subject: str
     recorded_at: datetime
@@ -2024,3 +2043,453 @@ def cancel_ownership_action(property_id: UUID, action_id: UUID,
     return present_ownership_action(row)
 
 
+class InvitationCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    invitee_subject: str = Field(min_length=1, max_length=255)
+    expires_at: AwareDatetime
+    permission_scope: Literal['read', 'write'] = 'read'
+    participant_role: Literal['viewer', 'diligence_collaborator', 'professional_reviewer'] = 'viewer'
+
+
+class InvitationTokenPayload(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    invitation_token: str = Field(min_length=16, max_length=128)
+
+
+class InvitationRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    invitee_subject: str
+    invited_by: str
+    permission_scope: Literal['read', 'write']
+    participant_role: Literal['viewer', 'diligence_collaborator', 'professional_reviewer']
+    status: Literal['pending', 'accepted', 'rejected', 'revoked', 'expired']
+    expires_at: datetime
+    created_at: datetime
+    responded_at: datetime | None
+    revoked_at: datetime | None
+    invitation_token: str | None = None
+    notice: Literal[INVITATION_NOTICE] = INVITATION_NOTICE
+
+
+class InvitationPage(BaseModel):
+    items: list[InvitationRecord]
+    next_cursor: str | None
+    notice: Literal[INVITATION_NOTICE] = INVITATION_NOTICE
+
+
+class EvidenceRequestCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    diligence_request_id: UUID
+    category: Literal['title_document', 'survey', 'tax', 'identity', 'other']
+    description: str = Field(min_length=1, max_length=10000)
+    responsible_subject: str = Field(min_length=1, max_length=255)
+    due_at: AwareDatetime | None = None
+
+
+class EvidenceRequestRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    diligence_request_id: UUID
+    category: Literal['title_document', 'survey', 'tax', 'identity', 'other']
+    description: str
+    responsible_subject: str
+    due_at: datetime | None
+    status: Literal['open', 'submitted', 'reviewed', 'closed', 'cancelled']
+    created_by: str
+    created_at: datetime
+    submitted_at: datetime | None
+    reviewed_at: datetime | None
+    closed_at: datetime | None
+    cancelled_at: datetime | None
+    legal_verification_claimed: Literal[False] = False
+    notice: Literal[EVIDENCE_REQUEST_NOTICE] = EVIDENCE_REQUEST_NOTICE
+
+
+class EvidenceRequestPage(BaseModel):
+    items: list[EvidenceRequestRecord]
+    next_cursor: str | None
+    notice: Literal[EVIDENCE_REQUEST_NOTICE] = EVIDENCE_REQUEST_NOTICE
+
+
+class EvidenceSubmissionCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    document_id: UUID | None = None
+    claim_id: UUID | None = None
+    note: str | None = Field(default=None, min_length=1, max_length=5000)
+
+
+class EvidenceSubmissionRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    evidence_request_id: UUID
+    submitted_by: str
+    document_id: UUID | None
+    claim_id: UUID | None
+    note: str | None
+    submitted_at: datetime
+    legal_verification_claimed: Literal[False] = False
+    request_status: Literal['submitted'] = 'submitted'
+
+
+class EvidenceRequestReviewCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    findings: str = Field(min_length=1, max_length=5000)
+    review_status: Literal['noted', 'needs_more', 'accepted_workspace']
+    document_id: UUID | None = None
+    claim_id: UUID | None = None
+    professional_review_id: UUID | None = None
+
+
+class EvidenceRequestReviewRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    evidence_request_id: UUID
+    reviewer_subject: str
+    findings: str
+    review_status: Literal['noted', 'needs_more', 'accepted_workspace']
+    document_id: UUID | None
+    claim_id: UUID | None
+    professional_review_id: UUID | None
+    recorded_at: datetime
+    legal_conclusion: Literal[False] = False
+    request_status: Literal['reviewed'] = 'reviewed'
+    notice: Literal[EVIDENCE_REQUEST_REVIEW_NOTICE] = EVIDENCE_REQUEST_REVIEW_NOTICE
+
+
+class EvidenceRequestHistory(BaseModel):
+    request: EvidenceRequestRecord
+    submissions: list[EvidenceSubmissionRecord]
+    reviews: list[EvidenceRequestReviewRecord]
+    notice: Literal[EVIDENCE_REQUEST_NOTICE] = EVIDENCE_REQUEST_NOTICE
+
+
+def invitation_token_hash(token: str) -> bytes:
+    return hashlib.sha256(token.encode('utf-8')).digest()
+
+
+def present_invitation(row, token: str | None = None):
+    status = row['status']
+    expires_at = row['expires_at']
+    if status == 'pending' and expires_at is not None:
+        now = datetime.now(timezone.utc)
+        exp = expires_at if expires_at.tzinfo else expires_at.replace(tzinfo=timezone.utc)
+        if exp <= now:
+            status = 'expired'
+    return {
+        'id': row['id'],
+        'tenant_id': row['tenant_id'],
+        'property_id': row['property_id'],
+        'invitee_subject': row['invitee_subject'],
+        'invited_by': row['invited_by'],
+        'permission_scope': row['permission_scope'],
+        'participant_role': row['participant_role'],
+        'status': status,
+        'expires_at': row['expires_at'],
+        'created_at': row['created_at'],
+        'responded_at': row['responded_at'],
+        'revoked_at': row['revoked_at'],
+        'invitation_token': token,
+        'notice': INVITATION_NOTICE,
+    }
+
+
+def present_evidence_request(row):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'diligence_request_id', 'category', 'description',
+            'responsible_subject', 'due_at', 'status', 'created_by', 'created_at',
+            'submitted_at', 'reviewed_at', 'closed_at', 'cancelled_at',
+        )},
+        'legal_verification_claimed': False,
+        'notice': EVIDENCE_REQUEST_NOTICE,
+    }
+
+
+def present_evidence_submission(row):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'evidence_request_id', 'submitted_by',
+            'document_id', 'claim_id', 'note', 'submitted_at',
+        )},
+        'legal_verification_claimed': False,
+        'request_status': 'submitted',
+    }
+
+
+def present_evidence_request_review(row):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'evidence_request_id', 'reviewer_subject',
+            'findings', 'review_status', 'document_id', 'claim_id', 'professional_review_id',
+            'recorded_at',
+        )},
+        'legal_conclusion': False,
+        'request_status': 'reviewed',
+        'notice': EVIDENCE_REQUEST_REVIEW_NOTICE,
+    }
+
+
+@app.post('/v1/properties/{property_id}/invitations', status_code=201, response_model=InvitationRecord)
+def create_invitation(property_id: UUID, payload: InvitationCreate,
+                      access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    """Create a hashed-token participant invitation. Plaintext token is returned once."""
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    plaintext = secrets.token_urlsafe(32)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.create_property_invitation(
+          {_TENANT}, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, payload.invitee_subject, payload.permission_scope,
+            payload.participant_role, invitation_token_hash(plaintext), payload.expires_at,
+        ),
+    )
+    return present_invitation(row, token=plaintext)
+
+
+@app.get('/v1/properties/{property_id}/invitations', response_model=InvitationPage)
+def list_property_invitations(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    readable_property(conn, property_id)
+    scope, at, record_id = cursor_context(conn, 'invitations', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT id, tenant_id, property_id, invitee_subject, invited_by, permission_scope,
+              participant_role, status, expires_at, created_at, responded_at, revoked_at
+          FROM property_participant_invitations
+          WHERE property_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_invitation(row) for row in page['items']]
+    page['notice'] = INVITATION_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/invitations/{invitation_id}/revoke',
+    response_model=InvitationRecord,
+)
+def revoke_invitation(property_id: UUID, invitation_id: UUID,
+                      access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.revoke_property_invitation({_TENANT}, %s, %s)""",
+        (property_id, invitation_id),
+    )
+    return present_invitation(row)
+
+
+@app.get('/v1/participant-invitations', response_model=InvitationPage)
+def list_my_invitations(
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    """Pending and historical invitations addressed to the caller (no property ACL required)."""
+    conn, _role = access
+    subject = current_subject(conn)
+    scope, at, record_id = cursor_context(conn, 'my_invitations', cursor)
+    rows = conn.execute(
+        f"""SELECT id, tenant_id, property_id, invitee_subject, invited_by, permission_scope,
+              participant_role, status, expires_at, created_at, responded_at, revoked_at
+          FROM property_participant_invitations
+          WHERE invitee_subject=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (subject, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_invitation(row) for row in page['items']]
+    page['notice'] = INVITATION_NOTICE
+    return page
+
+
+@app.post('/v1/participant-invitations/{invitation_id}/accept', response_model=InvitationRecord)
+def accept_invitation(invitation_id: UUID, payload: InvitationTokenPayload,
+                      access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    """Accept invitation atomically and grant scoped read/write access. Wrong tenant/property denied."""
+    conn, _role = access
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.accept_property_invitation({_TENANT}, %s, %s)""",
+        (invitation_id, invitation_token_hash(payload.invitation_token)),
+    )
+    return present_invitation(row)
+
+
+@app.post('/v1/participant-invitations/{invitation_id}/reject', response_model=InvitationRecord)
+def reject_invitation(invitation_id: UUID, payload: InvitationTokenPayload,
+                      access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.reject_property_invitation({_TENANT}, %s, %s)""",
+        (invitation_id, invitation_token_hash(payload.invitation_token)),
+    )
+    return present_invitation(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/evidence-requests',
+    status_code=201,
+    response_model=EvidenceRequestRecord,
+)
+def open_evidence_request(property_id: UUID, payload: EvidenceRequestCreate,
+                          access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.open_diligence_evidence_request(
+          {_TENANT}, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, payload.diligence_request_id, payload.category,
+            payload.description, payload.responsible_subject, payload.due_at,
+        ),
+    )
+    return present_evidence_request(row)
+
+
+@app.get('/v1/properties/{property_id}/evidence-requests', response_model=EvidenceRequestPage)
+def list_evidence_requests(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    readable_property(conn, property_id)
+    scope, at, record_id = cursor_context(conn, 'evidence_requests', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM diligence_evidence_requests
+          WHERE property_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_evidence_request(row) for row in page['items']]
+    page['notice'] = EVIDENCE_REQUEST_NOTICE
+    return page
+
+
+@app.get(
+    '/v1/properties/{property_id}/evidence-requests/{request_id}',
+    response_model=EvidenceRequestHistory,
+)
+def get_evidence_request_history(property_id: UUID, request_id: UUID,
+                                 access=Depends(authorized_db, scope='function')):
+    conn, _role = access
+    readable_property(conn, property_id)
+    request = conn.execute(
+        f"""SELECT * FROM diligence_evidence_requests
+          WHERE id=%s AND property_id=%s AND tenant_id={_TENANT}""",
+        (request_id, property_id),
+    ).fetchone()
+    if request is None:
+        raise HTTPException(404, 'Not found')
+    submissions = conn.execute(
+        f"""SELECT * FROM diligence_evidence_submissions
+          WHERE evidence_request_id=%s AND property_id=%s AND tenant_id={_TENANT}
+          ORDER BY submitted_at DESC, id DESC LIMIT 100""",
+        (request_id, property_id),
+    ).fetchall()
+    reviews = conn.execute(
+        f"""SELECT * FROM diligence_evidence_request_reviews
+          WHERE evidence_request_id=%s AND property_id=%s AND tenant_id={_TENANT}
+          ORDER BY recorded_at DESC, id DESC LIMIT 100""",
+        (request_id, property_id),
+    ).fetchall()
+    return {
+        'request': present_evidence_request(request),
+        'submissions': [present_evidence_submission(row) for row in submissions],
+        'reviews': [present_evidence_request_review(row) for row in reviews],
+        'notice': EVIDENCE_REQUEST_NOTICE,
+    }
+
+
+@app.post(
+    '/v1/properties/{property_id}/evidence-requests/{request_id}/submit',
+    response_model=EvidenceSubmissionRecord,
+)
+def submit_evidence_request(property_id: UUID, request_id: UUID, payload: EvidenceSubmissionCreate,
+                            access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    readable_property(conn, property_id)
+    if payload.document_id is None and payload.claim_id is None:
+        raise HTTPException(422, 'Invalid evidence submission')
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.submit_diligence_evidence(
+          {_TENANT}, %s, %s, %s, %s, %s)""",
+        (property_id, request_id, payload.document_id, payload.claim_id, payload.note),
+    )
+    return present_evidence_submission(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/evidence-requests/{request_id}/reviews',
+    response_model=EvidenceRequestReviewRecord,
+)
+def review_evidence_request(property_id: UUID, request_id: UUID, payload: EvidenceRequestReviewCreate,
+                            access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    writable_property(conn, property_id)
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.record_diligence_evidence_review(
+          {_TENANT}, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, request_id, payload.findings, payload.review_status,
+            payload.document_id, payload.claim_id, payload.professional_review_id,
+        ),
+    )
+    return present_evidence_request_review(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/evidence-requests/{request_id}/close',
+    response_model=EvidenceRequestRecord,
+)
+def close_evidence_request(property_id: UUID, request_id: UUID,
+                           access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.close_diligence_evidence_request({_TENANT}, %s, %s)""",
+        (property_id, request_id),
+    )
+    return present_evidence_request(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/evidence-requests/{request_id}/cancel',
+    response_model=EvidenceRequestRecord,
+)
+def cancel_evidence_request(property_id: UUID, request_id: UUID,
+                            access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.cancel_diligence_evidence_request({_TENANT}, %s, %s)""",
+        (property_id, request_id),
+    )
+    return present_evidence_request(row)
