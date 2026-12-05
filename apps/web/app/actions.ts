@@ -502,3 +502,75 @@ export async function closeDiligenceRequest(propertyId: string, requestId: strin
   }
   refreshProperty(propertyId)
 }
+
+export async function createPassportVersion(propertyId: string) {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/passport-versions`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=passport`, error)
+  }
+  refreshProperty(propertyId)
+}
+
+export async function openOwnershipAction(propertyId: string, formData: FormData) {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const assignee = String(formData.get('assignee_subject') ?? '').trim()
+  const dueRaw = String(formData.get('due_at') ?? '').trim()
+  const body: Record<string, string> = {
+    title: String(formData.get('title') ?? ''),
+    body: String(formData.get('body') ?? ''),
+  }
+  if (assignee) body.assignee_subject = assignee
+  if (dueRaw) body.due_at = dueRaw
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/ownership-actions`, {
+      method: 'POST',
+      body,
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=tasks`, error)
+  }
+  refreshProperty(propertyId)
+}
+
+export async function completeOwnershipAction(propertyId: string, actionId: string, formData: FormData) {
+  if (!UUID.test(propertyId) || !UUID.test(actionId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const documentId = String(formData.get('completion_document_id') ?? '').trim()
+  const body: Record<string, string> = {
+    completion_note: String(formData.get('completion_note') ?? ''),
+  }
+  if (documentId) body.completion_document_id = documentId
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/ownership-actions/${actionId}/complete`, {
+      method: 'POST',
+      body,
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=tasks`, error)
+  }
+  refreshProperty(propertyId)
+}
+
+export async function cancelOwnershipAction(propertyId: string, actionId: string) {
+  if (!UUID.test(propertyId) || !UUID.test(actionId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/ownership-actions/${actionId}/cancel`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=tasks`, error)
+  }
+  refreshProperty(propertyId)
+}
+

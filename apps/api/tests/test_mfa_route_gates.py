@@ -113,6 +113,18 @@ def _headers(token: str):
                 }
             },
         ),
+        ('post', '/v1/properties/{pid}/passport-versions', {}),
+        (
+            'post',
+            '/v1/properties/{pid}/ownership-actions',
+            {'json': {'title': 'Task gate', 'body': 'Ownership action MFA gate'}},
+        ),
+        (
+            'post',
+            '/v1/properties/{pid}/ownership-actions/{aid}/complete',
+            {'json': {'completion_note': 'Completed under MFA gate check'}},
+        ),
+        ('post', '/v1/properties/{pid}/ownership-actions/{aid}/cancel', {}),
         ('post', '/v1/tenant/membership-revocations', {'json': {'subject_id': 'bob'}}),
         ('post', '/v1/tenant/session-invalidations', {'json': {'subject_id': 'bob'}}),
     ],
@@ -120,7 +132,7 @@ def _headers(token: str):
 def test_high_risk_routes_reject_password_only_amr(mfa_client, method, path, kwargs):
     client, token, now = mfa_client
     pid = str(uuid4())
-    target = path.format(pid=pid, did=str(uuid4()), cid=str(uuid4()))
+    target = path.format(pid=pid, did=str(uuid4()), cid=str(uuid4()), aid=str(uuid4()))
     response = getattr(client, method)(
         target,
         headers=_headers(token(amr=['pwd'], auth_time=now)),

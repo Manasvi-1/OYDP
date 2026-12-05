@@ -271,6 +271,17 @@ def test_grants_reviews_consent_export_cross_tenant(api, tenants):
         secret,
     )
     _assert_hidden(api.post(f'/v1/properties/{pid}/exports', headers=hb), secret)
+    _assert_hidden(api.post(f'/v1/properties/{pid}/passport-versions', headers=hb), secret)
+    _assert_hidden(api.get(f'/v1/properties/{pid}/passport-versions', headers=hb), secret)
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/ownership-actions',
+            headers=hb,
+            json={'title': 'Cross-tenant task', 'body': 'Must not leak ownership actions'},
+        ),
+        secret,
+    )
+    _assert_hidden(api.get(f'/v1/properties/{pid}/ownership-actions', headers=hb), secret)
 
 
 def test_documents_scan_identifiers_audit_diligence_cross_tenant(api, tenants, monkeypatch):
