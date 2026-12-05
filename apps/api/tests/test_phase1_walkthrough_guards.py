@@ -8,6 +8,7 @@ import pytest
 from app.auth import jwks_client, require_mfa, verified_subject
 from scripts.phase1_synthetic_walkthrough import (
     CEILING_NAME,
+    CEILING_VERSION,
     OWNER,
     WalkthroughRefused,
     assert_disposable,
@@ -19,11 +20,17 @@ from scripts.phase1_synthetic_walkthrough import (
 )
 
 
-def test_active_migrations_stop_at_023():
+def test_walkthrough_refuses_migrations_past_023():
+    """024 stays in infra/db. The phase-1 proof still stops at 023 and refuses to run."""
     names = migration_names()
-    assert_migration_ceiling(names)
-    assert names[-1] == CEILING_NAME
-    assert all(not name.startswith(('024_', '025_')) for name in names)
+    assert CEILING_NAME in names
+    later = [
+        name for name in names
+        if name.split('_', 1)[0].isdigit() and int(name.split('_', 1)[0]) > CEILING_VERSION
+    ]
+    assert any(name.startswith('024_') for name in later)
+    with pytest.raises(WalkthroughRefused, match='Migration past ceiling: 024_'):
+        assert_migration_ceiling(names)
 
 
 def test_ceiling_rejects_a_later_migration(tmp_path):

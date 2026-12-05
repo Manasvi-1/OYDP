@@ -56,6 +56,8 @@ Script SHA-256: `d588914c19ae9c7056c41fb1d4a9fe0d25a948cce67a9bddca13ee65760f348
 
 In scope: synthetic Bengaluru Urban apartment, DevOidc loopback, unverified claim, grant/revoke, diligence note, quarantined upload with blocked download, consent-gated export with `title_verified` false, cross-tenant denial. Out of scope for the walkthrough script: official records, live identity provider, malware scanner pass, migrations 024 and 025, engines E02 and E04–E13.
 
+This branch also contains `infra/db/024_passport_and_ownership_actions.sql`. The walkthrough ceiling stays `023_property_dedup_candidates.sql`. `assert_migration_ceiling` refuses to start when a later migration file is present, including 025 when that file is in the tree. The 23-step pass in the table above is the historical run on a tree that ended at 023. It was not re-executed on this branch, and it does not cover passport versions, ownership-action tasks, invitations, or diligence evidence requests.
+
 ## Playwright
 
 Playwright is adjacent browser CI. PR #49 runs `scripts/run_web_e2e.py` on a dedicated `oydp_web_e2e` database in the web workflow (`ubuntu-24.04`). It does not replace the API walkthrough, and a green browser job does not close Phase 1.
