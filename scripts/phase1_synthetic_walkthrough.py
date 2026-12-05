@@ -1,6 +1,6 @@
 """Repeatable synthetic Bengaluru Urban apartment walkthrough.
 
-Drives the active apps/api service through migration 023 only:
+Drives the active apps/api service on the reviewed schema through migration 025:
 DevOidc authorization-code sign-in, property create, unverified claim,
 read grant, diligence request and reply, quarantined upload with a blocked
 download, consent-gated export, revoke, and cross-tenant denial.
@@ -37,8 +37,8 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo  # noqa: E402
 
 from scripts.migrate import ROOT as MIGRATION_ROOT, migrate, provision_runtime  # noqa: E402
 
-CEILING_VERSION = 23
-CEILING_NAME = '023_property_dedup_candidates.sql'
+CEILING_VERSION = 25
+CEILING_NAME = '025_collaboration_invitations_evidence_requests.sql'
 DISPOSABLE_MARKERS = ('demo', 'e2e', 'test', 'walkthrough')
 REDIRECT_URI = 'http://127.0.0.1:3000/auth/callback'
 SYNTHETIC_PDF = b'%PDF-1.4\n%OYDP-SYNTHETIC-WALKTHROUGH\n'
@@ -69,7 +69,7 @@ def migration_names(directory: Path | None = None) -> list[str]:
 
 
 def assert_migration_ceiling(names: list[str]) -> None:
-    """Accept the active tree through 023 and refuse 024, 025, and anything newer."""
+    """Require the reviewed migration and refuse any newer schema."""
     if CEILING_NAME not in names:
         raise WalkthroughRefused(f'Missing {CEILING_NAME}')
     for name in names:
@@ -352,7 +352,7 @@ def run_walkthrough(admin_dsn: str, runtime_password: str, *, allow: bool = Fals
             'identity': 'Loopback DevOidc authorization-code tokens. Not a live identity provider or real MFA authenticator.',
             'title': 'title_verified is false. Claims stay unverified user claims.',
             'documents': 'Upload stays quarantined. Content download is blocked. No scanner pass is fabricated.',
-            'apis': 'Active apps/api and infra/db through migration 023. Migrations 024 and 025 are not used.',
+            'apis': 'Active apps/api on schema 025. Passport, ownership actions, invitations, and evidence-request routes are outside this journey.',
             'engines': 'E01 property identity slice and bounded diligence notes. Not a completed 13-engine product.',
         },
         'subjects': {'owner': OWNER, 'reader': READER, 'outsider': OUTSIDER},
