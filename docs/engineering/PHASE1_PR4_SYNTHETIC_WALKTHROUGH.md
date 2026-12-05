@@ -33,7 +33,7 @@ $env:PYTHONPATH = 'apps/api;.'
 python scripts/phase1_synthetic_walkthrough.py
 ```
 
-The same journey is the integration test:
+On a tree whose newest migration is 023, the integration test runs the journey above. On this branch the tree also contains migration 024, so `tests/integration/test_phase1_synthetic_walkthrough.py` expects `WalkthroughRefused` and does not apply 024.
 
 ```powershell
 $env:TEST_DATABASE_URL = 'postgresql://postgres@127.0.0.1:55432/oydp_walkthrough_test'

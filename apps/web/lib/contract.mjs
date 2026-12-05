@@ -186,4 +186,16 @@ export function notesQuery(propertyId, requestId, cursor) {
   return `/v1/properties/${propertyId}/requests/${requestId}/notes?${params.toString()}`
 }
 
+export function passportVersionsQuery(propertyId, cursor) {
+  return propertyQuery(propertyId, 'passport-versions', cursor)
+}
+
+export function passportVersionQuery(propertyId, versionId) {
+  return `/v1/properties/${propertyId}/passport-versions/${versionId}`
+}
+
+export function ownershipActionsQuery(propertyId, cursor) {
+  return propertyQuery(propertyId, 'ownership-actions', cursor)
+}
+
 export { SESSION_COOKIE, UUID }

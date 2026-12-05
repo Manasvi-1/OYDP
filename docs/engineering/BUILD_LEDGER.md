@@ -2,6 +2,19 @@
 
 Append-only style session ledger for autonomous execution. Newest entry first.
 
+## 2026-12-05 — Passport migration stays outside the phase-1 walkthrough
+
+### Completed
+
+1. Rebased `feat/b1-disposition-ux` and `feat/b2-passport-ownership` onto `origin/main` @ `c0fe4c6dbd63c76f4bd2da1fad766eb7715ea46c` (PR #57). Disposition history remains the parent of the passport page changes.
+2. `infra/db/024_passport_and_ownership_actions.sql` is on this branch. `scripts/phase1_synthetic_walkthrough.py` still refuses any migration past `023_property_dedup_candidates.sql`. The historical 23-step pass was not re-run here and is not coverage of passport versions or ownership-action tasks.
+
+### Phase 1 milestone
+
+**Not closed.** Migration 024 does not move the walkthrough ceiling.
+
+---
+
 ## 2026-12-05 — Phase 1 PR4 synthetic Bengaluru Urban walkthrough
 
 ### Completed

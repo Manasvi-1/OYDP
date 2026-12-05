@@ -3,10 +3,14 @@ import { notFound, redirect } from 'next/navigation'
 import {
   addDiligenceNote,
   attributeDocument,
+  cancelOwnershipAction,
   closeDiligenceRequest,
+  completeOwnershipAction,
   correctProperty,
+  createPassportVersion,
   grantExportConsent,
   openDiligenceRequest,
+  openOwnershipAction,
   recordClaim,
   recordIdentifier,
   recordReview,
@@ -37,6 +41,8 @@ import {
   evidenceGraphQuery,
   identifiersQuery,
   notesQuery,
+  ownershipActionsQuery,
+  passportVersionsQuery,
   requestsQuery,
   reviewsQuery,
   sourcesQuery,
@@ -155,6 +161,39 @@ interface EvidenceGraphEdge {
   relation: string
 }
 
+interface PassportVersionItem {
+  id: string
+  version_number: number
+  created_by: string
+  created_at: string
+  property_label: string
+  property_jurisdiction: string
+  claim_ids: string[]
+  identifier_ids: string[]
+  review_ids: string[]
+  document_ids: string[]
+  source_ids: string[]
+  legal_ownership_asserted: boolean
+  title_verified: boolean
+  notice: string
+}
+
+interface OwnershipActionItem {
+  id: string
+  title: string
+  body: string
+  status: string
+  assignee_subject: string | null
+  due_at: string | null
+  source_kind: string
+  created_by: string
+  created_at: string
+  completion_note: string | null
+  ownership_changed: boolean
+  legal_effect: string
+  notice: string
+}
+
 interface EvidenceGraphPayload {
   property_id: string
   title_verified: boolean
@@ -229,6 +268,12 @@ export default async function PropertyPage({ params, searchParams }: {
   const documents = await loadPage<PageResult<DocumentItem>>(session, documentsQuery(id, undefined))
   const audit = await loadPage<PageResult<AuditItem>>(session, auditQuery(id, undefined))
   const requests = await loadPage<PageResult<RequestItem>>(session, requestsQuery(id, undefined))
+  const passportVersions = tab === 'passport'
+    ? await loadPage<PageResult<PassportVersionItem>>(session, passportVersionsQuery(id, undefined))
+    : { value: null, error: '' }
+  const ownershipActions = tab === 'tasks'
+    ? await loadPage<PageResult<OwnershipActionItem>>(session, ownershipActionsQuery(id, undefined))
+    : { value: null, error: '' }
   const evidenceGraph = tab === 'graph'
     ? await loadPage<EvidenceGraphPayload>(session, evidenceGraphQuery(id))
     : { value: null, error: '' }
@@ -258,6 +303,10 @@ export default async function PropertyPage({ params, searchParams }: {
     'diligence-noted': 'Diligence note recorded for authorized readers.',
     'diligence-closed': 'Diligence request closed. Closed means workspace status only.',
     'conflict-disposition-recorded': DISPOSITION_SUCCESS_NOTICE,
+    'passport-version-recorded': 'Passport version recorded. This is an OYDP-held evidence snapshot, not a title certificate or legal ownership assertion.',
+    'ownership-action-opened': 'Ownership action task opened. Workspace tracking only; ownership is unchanged.',
+    'ownership-action-completed': 'Ownership action task completed. Completion does not change legal ownership.',
+    'ownership-action-cancelled': 'Ownership action task cancelled. Cancellation does not change legal ownership.',
   }[query.notice ?? ''] ?? ''
 
   return (
@@ -319,6 +368,8 @@ export default async function PropertyPage({ params, searchParams }: {
       ) : null}
       {tab === 'access' ? <AccessTab propertyId={id} /> : null}
       {tab === 'diligence' ? <DiligenceTab propertyId={id} session={session} requests={requests} /> : null}
+      {tab === 'passport' ? <PassportTab propertyId={id} versions={passportVersions} /> : null}
+      {tab === 'tasks' ? <OwnershipTasksTab propertyId={id} actions={ownershipActions} /> : null}
       {tab === 'audit' ? <AuditTab audit={audit} /> : null}
     </section>
   )
@@ -1184,6 +1235,150 @@ function GraphTab({ propertyId, graph, conflicts, dispositionHistory }: {
           ) : null}
         </article>
       </div>
+    </div>
+  )
+}
+
+function PassportTab({ propertyId, versions }: {
+  propertyId: string
+  versions: LoadedPage<PageResult<PassportVersionItem>>
+}) {
+  return (
+    <div className="workspace">
+      <section className="panel stack" aria-label="Living property passport">
+        <h2>Living property passport</h2>
+        <p className="muted">
+          Versioned snapshots of OYDP-held evidence references after export consent.
+          This is not a title certificate and does not assert independent legal ownership.
+        </p>
+        <RefreshForm
+          action={createPassportVersion.bind(null, propertyId)}
+          next={`/properties/${propertyId}?tab=passport&notice=passport-version-recorded`}
+        >
+          <button className="primary" type="submit">Record passport version</button>
+        </RefreshForm>
+        {versions.error ? <p className="banner" role="alert">{versions.error}</p> : null}
+        <div className="stack">
+          {versions.value?.items?.length ? versions.value.items.map((version) => (
+            <article key={version.id} className="card stack">
+              <div className="meta">
+                <StatusPill label={`Version ${version.version_number}`} tone="info" />
+                <StatusPill
+                  label={version.title_verified ? 'Title claim present' : 'Not a title certificate'}
+                  tone={version.title_verified ? 'danger' : 'warn'}
+                />
+                <StatusPill
+                  label={version.legal_ownership_asserted ? 'Ownership asserted' : 'No ownership assertion'}
+                  tone={version.legal_ownership_asserted ? 'danger' : 'ok'}
+                />
+              </div>
+              <p className="muted">{version.notice}</p>
+              <div className="meta">
+                <span>{version.property_label}</span>
+                <span>{version.property_jurisdiction}</span>
+                <span>{version.created_by}</span>
+                <span>{formatWhen(version.created_at)}</span>
+              </div>
+              <div className="meta">
+                <span>{version.claim_ids.length} claim ref(s)</span>
+                <span>{version.identifier_ids.length} identifier ref(s)</span>
+                <span>{version.review_ids.length} review ref(s)</span>
+                <span>{version.document_ids.length} document ref(s)</span>
+                <span>{version.source_ids.length} source ref(s)</span>
+              </div>
+            </article>
+          )) : <p className="muted">No passport versions yet. Grant export consent first, then record a version.</p>}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function OwnershipTasksTab({ propertyId, actions }: {
+  propertyId: string
+  actions: LoadedPage<PageResult<OwnershipActionItem>>
+}) {
+  return (
+    <div className="workspace">
+      <section className="panel stack" aria-label="Ownership action tasks">
+        <h2>Ownership action tasks</h2>
+        <p className="muted">
+          Workspace follow-ups only. Completing or cancelling a task never changes legal ownership or title.
+          Jurisdiction guidance stays user-defined unless a verified source path is added later.
+        </p>
+        <RefreshForm
+          className="stack"
+          action={openOwnershipAction.bind(null, propertyId)}
+          next={`/properties/${propertyId}?tab=tasks&notice=ownership-action-opened`}
+        >
+          <label>
+            Task title
+            <input name="title" required maxLength={200} />
+          </label>
+          <label>
+            Task body
+            <textarea name="body" required maxLength={10000} />
+          </label>
+          <label>
+            Assignee subject (optional tenant member)
+            <input name="assignee_subject" maxLength={255} autoComplete="off" spellCheck={false} />
+          </label>
+          <label>
+            Due at (optional ISO timestamp)
+            <input name="due_at" maxLength={40} autoComplete="off" spellCheck={false} placeholder="2099-01-01T00:00:00+00:00" />
+          </label>
+          <button className="primary" type="submit">Open ownership task</button>
+        </RefreshForm>
+        {actions.error ? <p className="banner" role="alert">{actions.error}</p> : null}
+        <div className="stack">
+          {actions.value?.items?.length ? actions.value.items.map((action) => (
+            <article key={action.id} className="card stack">
+              <h3>{action.title}</h3>
+              <p className="claim">{action.body}</p>
+              <div className="meta">
+                <StatusPill label={action.status} />
+                <StatusPill label={`Legal effect: ${action.legal_effect}`} tone="warn" />
+                <StatusPill
+                  label={action.ownership_changed ? 'Ownership changed' : 'Ownership unchanged'}
+                  tone={action.ownership_changed ? 'danger' : 'ok'}
+                />
+                <span>{action.source_kind}</span>
+                <span>{action.created_by}</span>
+                <span>{formatWhen(action.created_at)}</span>
+                {action.assignee_subject ? <span>Assignee {action.assignee_subject}</span> : null}
+                {action.due_at ? <span>Due {formatWhen(action.due_at)}</span> : null}
+              </div>
+              <p className="muted">{action.notice}</p>
+              {action.completion_note ? <p className="claim">{action.completion_note}</p> : null}
+              {action.status === 'open' ? (
+                <>
+                  <RefreshForm
+                    className="stack"
+                    action={completeOwnershipAction.bind(null, propertyId, action.id)}
+                    next={`/properties/${propertyId}?tab=tasks&notice=ownership-action-completed`}
+                  >
+                    <label>
+                      Completion note
+                      <textarea name="completion_note" required maxLength={2000} />
+                    </label>
+                    <label>
+                      Completion document id (optional)
+                      <input name="completion_document_id" maxLength={36} autoComplete="off" spellCheck={false} />
+                    </label>
+                    <button className="secondary" type="submit">Complete task</button>
+                  </RefreshForm>
+                  <RefreshForm
+                    action={cancelOwnershipAction.bind(null, propertyId, action.id)}
+                    next={`/properties/${propertyId}?tab=tasks&notice=ownership-action-cancelled`}
+                  >
+                    <button className="secondary" type="submit">Cancel task</button>
+                  </RefreshForm>
+                </>
+              ) : null}
+            </article>
+          )) : <p className="muted">No ownership action tasks yet.</p>}
+        </div>
+      </section>
     </div>
   )
 }

@@ -41,7 +41,7 @@ async def lifespan(_app: FastAPI):
 _DOCS = api_docs_enabled()
 app = FastAPI(
     title='OYDP Property Identity API',
-    version='0.20.0',
+    version='0.21.0',
     lifespan=lifespan,
     docs_url='/docs' if _DOCS else None,
     redoc_url='/redoc' if _DOCS else None,
@@ -707,6 +707,13 @@ DEDUP_REVIEW_NOTICE = (
     'Human deduplication review only. Not a title certificate; does not merge properties; '
     'does not verify claims; does not clear identifier conflict status.'
 )
+PASSPORT_NOTICE = (
+    'Living property passport version only. OYDP-held evidence snapshot; not a title certificate; '
+    'not independent legal ownership.'
+)
+OWNERSHIP_ACTION_NOTICE = (
+    'Ownership action task only. Workspace tracking; does not change legal ownership or title.'
+)
 _PACKET_CAP = 100
 _GRAPH_EDGE_CAP = 500
 _CONFLICT_CLAIM_CAP = 100
@@ -721,6 +728,8 @@ _TRUSTED_SQL = {
     'Invalid attribution': (422, 'Invalid attribution'),
     'Invalid conflict disposition': (422, 'Invalid conflict disposition'),
     'Invalid dedup review': (422, 'Invalid dedup review'),
+    'Invalid passport version': (422, 'Invalid passport version'),
+    'Invalid ownership action': (422, 'Invalid ownership action'),
     'Invalid request': (422, 'Invalid request'),
     'Document not found': (404, 'Document not found'),
     'Cannot revoke the last tenant owner': (409, 'Cannot revoke the last tenant owner'),
@@ -1072,10 +1081,79 @@ class AuditRecord(BaseModel):
         'packet.exported', 'diligence.opened', 'diligence.noted', 'diligence.closed',
         'conflict.disposition_recorded',
         'dedup.candidate_recorded', 'dedup.review_recorded',
+        'passport.version_recorded',
+        'ownership_action.opened', 'ownership_action.completed', 'ownership_action.cancelled',
     ]
     actor_subject: str
     recorded_at: datetime
     delivered_at: datetime
+
+
+class PassportVersionRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    version_number: int
+    created_by: str
+    created_at: datetime
+    consent_id: UUID
+    property_label: str
+    property_jurisdiction: str
+    claim_ids: list[UUID]
+    identifier_ids: list[UUID]
+    review_ids: list[UUID]
+    document_ids: list[UUID]
+    source_ids: list[UUID]
+    legal_ownership_asserted: Literal[False] = False
+    title_verified: Literal[False] = False
+    notice: Literal[PASSPORT_NOTICE] = PASSPORT_NOTICE
+
+
+class PassportVersionPage(BaseModel):
+    items: list[PassportVersionRecord]
+    next_cursor: str | None
+    notice: Literal[PASSPORT_NOTICE] = PASSPORT_NOTICE
+
+
+class OwnershipActionCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=10000)
+    assignee_subject: str | None = Field(default=None, min_length=1, max_length=255)
+    due_at: AwareDatetime | None = None
+
+
+class OwnershipActionComplete(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    completion_note: str = Field(min_length=1, max_length=2000)
+    completion_document_id: UUID | None = None
+
+
+class OwnershipActionRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    title: str
+    body: str
+    status: Literal['open', 'completed', 'cancelled']
+    assignee_subject: str | None
+    due_at: datetime | None
+    source_kind: Literal['user_defined']
+    created_by: str
+    created_at: datetime
+    completed_at: datetime | None
+    cancelled_at: datetime | None
+    completion_note: str | None
+    completion_document_id: UUID | None
+    ownership_changed: Literal[False] = False
+    legal_effect: Literal['none'] = 'none'
+    notice: Literal[OWNERSHIP_ACTION_NOTICE] = OWNERSHIP_ACTION_NOTICE
+
+
+class OwnershipActionPage(BaseModel):
+    items: list[OwnershipActionRecord]
+    next_cursor: str | None
+    notice: Literal[OWNERSHIP_ACTION_NOTICE] = OWNERSHIP_ACTION_NOTICE
 
 
 class AuditPage(BaseModel):
@@ -1799,3 +1877,150 @@ def close_request(property_id: UUID, request_id: UUID, access=Depends(authorized
         raise HTTPException(404, 'Property not found')
     audit_diligence(conn, parent['tenant_id'], property_id, 'diligence.closed')
     return row
+
+def present_passport_version(row):
+    return {
+        **row,
+        'claim_ids': list(row['claim_ids'] or []),
+        'identifier_ids': list(row['identifier_ids'] or []),
+        'review_ids': list(row['review_ids'] or []),
+        'document_ids': list(row['document_ids'] or []),
+        'source_ids': list(row['source_ids'] or []),
+        'legal_ownership_asserted': False,
+        'title_verified': False,
+        'notice': PASSPORT_NOTICE,
+    }
+
+
+def present_ownership_action(row):
+    return {
+        **row,
+        'ownership_changed': False,
+        'legal_effect': 'none',
+        'notice': OWNERSHIP_ACTION_NOTICE,
+    }
+
+
+@app.post('/v1/properties/{property_id}/passport-versions', status_code=201, response_model=PassportVersionRecord)
+def create_passport_version(property_id: UUID, access=Depends(authorized_db, scope='function'),
+                            mfa=Depends(require_mfa)):
+    """Append a consented evidence snapshot. Not a title certificate or legal ownership assertion."""
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.record_property_passport_version({_TENANT}, %s)""",
+        (property_id,),
+    )
+    return present_passport_version(row)
+
+
+@app.get('/v1/properties/{property_id}/passport-versions', response_model=PassportVersionPage)
+def list_passport_versions(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    readable_property(conn, property_id)
+    scope, at, record_id = cursor_context(conn, 'passport_versions', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM property_passport_versions
+          WHERE property_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_passport_version(row) for row in page['items']]
+    page['notice'] = PASSPORT_NOTICE
+    return page
+
+
+@app.get('/v1/properties/{property_id}/passport-versions/{version_id}', response_model=PassportVersionRecord)
+def get_passport_version(property_id: UUID, version_id: UUID, access=Depends(authorized_db, scope='function')):
+    conn, _role = access
+    readable_property(conn, property_id)
+    row = conn.execute(
+        f"""SELECT * FROM property_passport_versions
+          WHERE id=%s AND property_id=%s AND tenant_id={_TENANT}""",
+        (version_id, property_id),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, 'Not found')
+    return present_passport_version(row)
+
+
+@app.post('/v1/properties/{property_id}/ownership-actions', status_code=201, response_model=OwnershipActionRecord)
+def open_ownership_action(property_id: UUID, payload: OwnershipActionCreate,
+                          access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    """Open a workspace ownership-action task. Does not change legal ownership."""
+    conn, role = access
+    writable_property(conn, property_id)
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.open_ownership_action_task({_TENANT}, %s, %s, %s, %s, %s)""",
+        (property_id, payload.title, payload.body, payload.assignee_subject, payload.due_at),
+    )
+    return present_ownership_action(row)
+
+
+@app.get('/v1/properties/{property_id}/ownership-actions', response_model=OwnershipActionPage)
+def list_ownership_actions(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    readable_property(conn, property_id)
+    scope, at, record_id = cursor_context(conn, 'ownership_actions', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM ownership_action_tasks
+          WHERE property_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_ownership_action(row) for row in page['items']]
+    page['notice'] = OWNERSHIP_ACTION_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/ownership-actions/{action_id}/complete',
+    response_model=OwnershipActionRecord,
+)
+def complete_ownership_action(property_id: UUID, action_id: UUID, payload: OwnershipActionComplete,
+                              access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    writable_property(conn, property_id)
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.complete_ownership_action_task({_TENANT}, %s, %s, %s, %s)""",
+        (property_id, action_id, payload.completion_note, payload.completion_document_id),
+    )
+    return present_ownership_action(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/ownership-actions/{action_id}/cancel',
+    response_model=OwnershipActionRecord,
+)
+def cancel_ownership_action(property_id: UUID, action_id: UUID,
+                            access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    writable_property(conn, property_id)
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.cancel_ownership_action_task({_TENANT}, %s, %s)""",
+        (property_id, action_id),
+    )
+    return present_ownership_action(row)
+
+
