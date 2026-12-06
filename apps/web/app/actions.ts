@@ -416,7 +416,7 @@ export async function grantExportConsent(propertyId: string) {
   } catch (error) {
     bounce(`/properties/${propertyId}?tab=access`, error)
   }
-  redirect(`/properties/${propertyId}?tab=access&notice=consent-recorded`)
+  refreshProperty(propertyId)
 }
 
 export async function revokeExportConsent(propertyId: string) {
@@ -431,7 +431,7 @@ export async function revokeExportConsent(propertyId: string) {
   } catch (error) {
     bounce(`/properties/${propertyId}?tab=access`, error)
   }
-  redirect(`/properties/${propertyId}?tab=access&notice=consent-revoked`)
+  refreshProperty(propertyId)
 }
 
 export async function uploadDocument(propertyId: string, formData: FormData) {
@@ -591,7 +591,11 @@ export async function cancelOwnershipAction(propertyId: string, actionId: string
   refreshProperty(propertyId)
 }
 
-export async function createParticipantInvitation(propertyId: string, formData: FormData) {
+export async function createParticipantInvitation(
+  propertyId: string,
+  _state: { token: string; error: string },
+  formData: FormData,
+) {
   if (!UUID.test(propertyId)) redirect('/properties')
   const session = await readSession()
   if (!session) redirect('/')
@@ -611,11 +615,11 @@ export async function createParticipantInvitation(propertyId: string, formData: 
       },
     }) as { invitation_token?: string }
   } catch (error) {
-    bounce(`/properties/${propertyId}?tab=collaboration`, error)
+    return { token: '', error: error instanceof ApiError ? error.message : 'Unable to create invitation' }
   }
-  const token = typeof created.invitation_token === 'string' ? created.invitation_token : ''
-  const tokenQuery = token ? `&invite_token=${encodeURIComponent(token)}` : ''
-  redirect(`/properties/${propertyId}?tab=collaboration&notice=invitation-created${tokenQuery}`)
+  if (!created.invitation_token) return { token: '', error: 'The property service did not return an invitation token' }
+  refreshProperty(propertyId)
+  return { token: created.invitation_token, error: '' }
 }
 
 export async function revokeParticipantInvitation(propertyId: string, invitationId: string) {
@@ -632,40 +636,29 @@ export async function revokeParticipantInvitation(propertyId: string, invitation
   refreshProperty(propertyId)
 }
 
-export async function acceptParticipantInvitation(formData: FormData) {
+export async function respondToParticipantInvitation(
+  invitationId: string,
+  _error: string,
+  formData: FormData,
+) {
   const session = await readSession()
   if (!session) redirect('/')
-  const invitationId = String(formData.get('invitation_id') ?? '')
-  const propertyId = String(formData.get('property_id') ?? '')
-  if (!UUID.test(invitationId)) redirect('/properties')
+  const decision = formData.get('decision')
+  if (!UUID.test(invitationId) || (decision !== 'accept' && decision !== 'reject')) return 'Invalid invitation response'
+  let invitation: { property_id: string }
   try {
-    await callPropertyApi(session, `/v1/participant-invitations/${invitationId}/accept`, {
+    invitation = await callPropertyApi(session, `/v1/participant-invitations/${invitationId}/${decision}`, {
       method: 'POST',
       body: { invitation_token: String(formData.get('invitation_token') ?? '') },
-    })
+    }) as { property_id: string }
   } catch (error) {
-    bounce(UUID.test(propertyId) ? `/properties/${propertyId}?tab=collaboration` : '/properties', error)
+    return error instanceof ApiError ? error.message : 'Unable to respond to invitation'
   }
-  if (UUID.test(propertyId)) refreshProperty(propertyId)
-  else redirect('/properties')
-}
-
-export async function rejectParticipantInvitation(formData: FormData) {
-  const session = await readSession()
-  if (!session) redirect('/')
-  const invitationId = String(formData.get('invitation_id') ?? '')
-  const propertyId = String(formData.get('property_id') ?? '')
-  if (!UUID.test(invitationId)) redirect('/properties')
-  try {
-    await callPropertyApi(session, `/v1/participant-invitations/${invitationId}/reject`, {
-      method: 'POST',
-      body: { invitation_token: String(formData.get('invitation_token') ?? '') },
-    })
-  } catch (error) {
-    bounce(UUID.test(propertyId) ? `/properties/${propertyId}?tab=collaboration` : '/properties', error)
+  revalidatePath('/diligence')
+  if (decision === 'accept' && UUID.test(invitation.property_id)) {
+    redirect(`/properties/${invitation.property_id}?tab=collaboration&notice=invitation-accepted`)
   }
-  if (UUID.test(propertyId)) refreshProperty(propertyId)
-  else redirect('/properties')
+  return ''
 }
 
 export async function openEvidenceRequest(propertyId: string, formData: FormData) {

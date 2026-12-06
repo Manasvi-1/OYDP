@@ -60,7 +60,7 @@ Guard tests do not need a database. The integration test skips when `TEST_DATABA
 
 **Not closed.**
 
-The walkthrough covers the synthetic E01 journey and bounded diligence. The Phase 1 exit gates are still open.
+The walkthrough covers the synthetic E01 journey and bounded diligence. See the [schema-025 milestone decision](PHASE1_EXIT.md) and [BB-01 evidence](BB-01_EVIDENCE.md) for current engineering scope. Release gates remain open.
 
 Still open:
 

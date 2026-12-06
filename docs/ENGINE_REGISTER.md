@@ -20,8 +20,8 @@ All 13 remain GA commitments. Only the domain foundations listed below exist in 
 
 Shared authorization includes authenticated API context, tenant RLS, property grants, creator-managed sharing/revocation, and atomic audit outbox records. Document delivery remains a domain policy only. No engine is declared complete. No public deployment, official integration, legal title certification or paid pilot is implied.
 
-Truth for this branch (E03 collaboration stacked on the passport/ownership slice; not a description of untouched `origin/main`):
+Audited main at schema 025. See the [BB-01 acceptance matrix](engineering/BB-01_EVIDENCE.md) for workflow evidence.
 
-- **E04** and **E05** on this branch are partial via additive `infra/db/024_passport_and_ownership_actions.sql`. Passport versions snapshot evidence ids after live export consent and never assert title or legal ownership. Ownership-action tasks are workspace tracking only. E03 collaboration is additive `infra/db/025_collaboration_invitations_evidence_requests.sql`: hashed invitation tokens, scoped grant on accept, and evidence-request workflow that cannot claim legal verification. No jurisdiction rule pack and no ownership-transfer helper.
+- **E04** and **E05** have executable slices on the audited main baseline via additive `infra/db/024_passport_and_ownership_actions.sql`. Passport versions snapshot evidence ids after live export consent and never assert title or legal ownership. Ownership-action tasks are workspace tracking only. E03 collaboration is additive `infra/db/025_collaboration_invitations_evidence_requests.sql`: hashed invitation tokens, scoped grant on accept, and evidence-request workflow that cannot claim legal verification. No jurisdiction rule pack and no ownership-transfer helper.
 - `/showcase` (`apps/web/public/showcase/index.html`, PR #46) is a **static mockup**. It has no Property Identity API client. It does not move any engine out of Planned or Partial.
 - Coverage commitments remain Bengaluru Urban, Bengaluru Rural, other Karnataka districts, and Hyderabad. All 13 engines stay bounded launch commitments.

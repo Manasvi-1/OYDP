@@ -1,6 +1,6 @@
 # Specification-to-implementation traceability
 
-Source hierarchy: controlled OYDP master blueprint, 13-engine specification, architecture and roadmap. Design commitments do not establish runtime completion.
+Source hierarchy: controlled OYDP master blueprint, 13-engine specification, architecture and roadmap. For the schema-025 route and test mapping, see [BB-01 evidence](../engineering/BB-01_EVIDENCE.md). Design commitments do not establish runtime completion.
 
 | Requirement | Active implementation | Evidence / state |
 | --- | --- | --- |
@@ -13,9 +13,9 @@ Source hierarchy: controlled OYDP master blueprint, 13-engine specification, arc
 | Evidence provenance | infra/db/003,004,006 | Unverified attributed claim ledger + atomic claim audit tested in native CI; document upload/professional/official verification pending |
 | Earlier grant/claim model | Root oydp package; migrations/001,002 | Separately tested compatibility/reference backend from merged PR #1; no schema synchronization |
 | E02 AI advisor | Not implemented | Pending |
-| E03 transaction workspace | Not implemented | Pending |
-| E04 property passport | Not implemented | Pending |
-| E05 ownership actions | Not implemented | Pending |
+| E03 transaction workspace | Diligence notes, scoped invitations and evidence requests (014/025) | Executable slice. Case, offers and export remain open. |
+| E04 property passport | Creator-consented evidence snapshots (024) | Executable slice. Signing, selective sharing and record lifecycle remain open. |
+| E05 ownership actions | Manual tasks with complete/cancel (024) | Executable slice. Jurisdiction suggestions and notifications remain open. |
 | E06 academy | Not implemented | Pending |
 | E07 GIS | Not implemented | Pending |
 | E08 valuation | Not implemented | Pending |

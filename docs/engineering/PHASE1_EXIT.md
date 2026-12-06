@@ -14,6 +14,10 @@ Phase 1 covers the synthetic private Property Identity and Evidence Graph journe
 
 Run the active API and PostgreSQL integration suites with the active Python path and a disposable database. Run the Next.js unit tests, type checker, and browser harness. The [synthetic walkthrough reference](PHASE1_PR4_SYNTHETIC_WALKTHROUGH.md) records the commands, boundaries, and earlier schema 023 evidence.
 
+## Milestone decision
+
+The audited main SHA `2d0d2b0f7c6fe48c8525997150159a677475f7c2` is engineering evidence for the synthetic schema-025 milestone. The [BB-01 matrix](BB-01_EVIDENCE.md) traces the passing baseline jobs and broader browser and contract coverage. The schema 023 run in the walkthrough reference remains historical.
+
 ## Release boundary
 
 The synthetic journey uses a local development identity provider and disposable data. Live identity and MFA, production scanning, production PostGIS, external audit storage, privacy operations, and independent security review remain open for pilot qualification. All 13 blueprint engines remain launch commitments.

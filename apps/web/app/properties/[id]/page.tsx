@@ -2,11 +2,9 @@ import Link from 'next/link'
 import { DocumentScanForm } from './document-scan-form'
 import { notFound, redirect } from 'next/navigation'
 import {
-  acceptParticipantInvitation,
   addDiligenceNote,
   cancelEvidenceRequest,
   closeEvidenceRequest,
-  createParticipantInvitation,
   attributeDocument,
   cancelOwnershipAction,
   closeDiligenceRequest,
@@ -23,7 +21,6 @@ import {
   registerSource,
   revokeExportConsent,
   revokeReadAccess,
-  rejectParticipantInvitation,
   reviewEvidenceRequest,
   revokeParticipantInvitation,
   revokeWriteAccess,
@@ -52,7 +49,6 @@ import {
   identifiersQuery,
   evidenceRequestsQuery,
   invitationsQuery,
-  myInvitationsQuery,
   notesQuery,
   ownershipActionsQuery,
   passportVersionsQuery,
@@ -63,6 +59,7 @@ import {
 } from '../../../lib/contract.mjs'
 import { readSession } from '../../../lib/session'
 import { bounded, formatWhen } from '../../components/format'
+import { ParticipantInvitationForm } from './participant-invitation-form'
 import { RefreshForm } from '../../components/refresh-form'
 import { documentStatusLabel, StatusPill } from '../../components/status-pill'
 import { AccessForm } from './access-form'
@@ -186,7 +183,6 @@ interface InvitationItem {
   created_at: string
   responded_at: string | null
   revoked_at: string | null
-  invitation_token?: string | null
   notice?: string
 }
 
@@ -290,7 +286,7 @@ interface EvidenceConflictsPayload {
 
 export default async function PropertyPage({ params, searchParams }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ error?: string; notice?: string; cursor?: string; tab?: string; invite_token?: string }>
+  searchParams: Promise<{ error?: string; notice?: string; cursor?: string; tab?: string }>
 }) {
   const session = await readSession()
   if (!session) redirect('/')
@@ -323,9 +319,6 @@ export default async function PropertyPage({ params, searchParams }: {
     : { value: null, error: '' }
   const invitations = tab === 'collaboration'
     ? await loadPage<PageResult<InvitationItem>>(session, invitationsQuery(id, undefined))
-    : { value: null, error: '' }
-  const myInvitations = tab === 'collaboration'
-    ? await loadPage<PageResult<InvitationItem>>(session, myInvitationsQuery(undefined))
     : { value: null, error: '' }
   const evidenceRequests = tab === 'collaboration'
     ? await loadPage<PageResult<EvidenceRequestItem>>(session, evidenceRequestsQuery(id, undefined))
@@ -363,12 +356,8 @@ export default async function PropertyPage({ params, searchParams }: {
     'ownership-action-opened': 'Ownership action task opened. Workspace tracking only; ownership is unchanged.',
     'ownership-action-completed': 'Ownership action task completed. Completion does not change legal ownership.',
     'ownership-action-cancelled': 'Ownership action task cancelled. Cancellation does not change legal ownership.',
-    'invitation-created': query.invite_token
-      ? `Participant invitation created. One-time token (copy now; not stored in plaintext): ${bounded(query.invite_token)}`
-      : 'Participant invitation created. Copy the one-time token from the API response; it is not stored in plaintext.',
     'invitation-revoked': 'Participant invitation revoked. Revoked tokens cannot be accepted.',
     'invitation-accepted': 'Invitation accepted. Scoped workspace access was granted via existing grant tables.',
-    'invitation-rejected': 'Invitation rejected. No property access was granted.',
     'evidence-request-opened': 'Evidence request opened. Submission or review is not legal verification.',
     'evidence-request-submitted': 'Evidence submitted against the request. Not legally verified.',
     'evidence-request-reviewed': 'Workspace evidence-request review recorded. Not legal certification.',
@@ -439,7 +428,6 @@ export default async function PropertyPage({ params, searchParams }: {
         <CollaborationTab
           propertyId={id}
           invitations={invitations}
-          myInvitations={myInvitations}
           evidenceRequests={evidenceRequests}
           diligenceRequests={requests}
           claims={claims}
@@ -897,12 +885,12 @@ function AccessTab({ propertyId }: { propertyId: string }) {
         <section className="panel stack">
           <h2>Export consent</h2>
           <p className="muted">Only the property creator can allow a packet export. The packet is not a title certificate.</p>
-          <form action={grantExportConsent.bind(null, propertyId)}>
+          <RefreshForm action={grantExportConsent.bind(null, propertyId)} next={`/properties/${propertyId}?tab=access&notice=consent-recorded`}>
             <button className="primary" type="submit">Allow packet export</button>
-          </form>
-          <form action={revokeExportConsent.bind(null, propertyId)}>
+          </RefreshForm>
+          <RefreshForm action={revokeExportConsent.bind(null, propertyId)} next={`/properties/${propertyId}?tab=access&notice=consent-revoked`}>
             <button className="secondary" type="submit">Revoke export consent</button>
-          </form>
+          </RefreshForm>
           <form method="post" action={`/properties/${propertyId}/export`}>
             <button className="secondary" type="submit">Download evidence packet</button>
           </form>
@@ -1323,18 +1311,14 @@ function GraphTab({ propertyId, graph, conflicts, dispositionHistory }: {
   )
 }
 
-function CollaborationTab({ propertyId, invitations, myInvitations, evidenceRequests, diligenceRequests, claims }: {
+function CollaborationTab({ propertyId, invitations, evidenceRequests, diligenceRequests, claims }: {
   propertyId: string
   invitations: LoadedPage<PageResult<InvitationItem>>
-  myInvitations: LoadedPage<PageResult<InvitationItem>>
   evidenceRequests: LoadedPage<PageResult<EvidenceRequestItem>>
   diligenceRequests: LoadedPage<PageResult<RequestItem>>
   claims: LoadedPage<PageResult<ClaimItem>>
 }) {
   const openDiligence = (diligenceRequests.value?.items ?? []).filter((item) => item.status === 'open')
-  const pendingMine = (myInvitations.value?.items ?? []).filter(
-    (item) => item.property_id === propertyId && item.status === 'pending',
-  )
   const defaultExpiry = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16)
   return (
     <div className="workspace">
@@ -1364,67 +1348,8 @@ function CollaborationTab({ propertyId, invitations, myInvitations, evidenceRequ
         </div>
       </section>
 
-      <RefreshForm className="panel stack" action={createParticipantInvitation.bind(null, propertyId)} next={`/properties/${propertyId}?tab=collaboration&notice=invitation-created`}>
-        <h2>Invite participant</h2>
-        <p className="muted">Invitee must already be a tenant member. MFA required. Token is hashed at rest.</p>
-        <label>
-          Invitee subject
-          <input name="invitee_subject" required maxLength={255} autoComplete="off" aria-label="Invitee subject" />
-        </label>
-        <label>
-          Expires at
-          <input name="expires_at" type="datetime-local" required defaultValue={defaultExpiry} aria-label="Invitation expiry" />
-        </label>
-        <label>
-          Permission scope
-          <select name="permission_scope" defaultValue="read" aria-label="Permission scope">
-            <option value="read">read</option>
-            <option value="write">write</option>
-          </select>
-        </label>
-        <label>
-          Participant role
-          <select name="participant_role" defaultValue="viewer" aria-label="Participant role">
-            <option value="viewer">viewer</option>
-            <option value="diligence_collaborator">diligence_collaborator</option>
-            <option value="professional_reviewer">professional_reviewer</option>
-          </select>
-        </label>
-        <button type="submit">Create invitation</button>
-      </RefreshForm>
-
-      <section className="panel stack" aria-label="Invitations addressed to you">
-        <h2>Accept or reject (your invitations)</h2>
-        <p className="muted">Paste the one-time invitation token you received. Wrong-tenant or expired tokens fail closed.</p>
-        {myInvitations.error ? <p className="banner">{myInvitations.error}</p> : null}
-        {pendingMine.length ? pendingMine.map((item) => (
-          <article key={item.id} className="card stack">
-            <div className="meta">
-              <StatusPill label={item.status} />
-              <span>From {item.invited_by}</span>
-              <span>{item.permission_scope} / {item.participant_role}</span>
-            </div>
-            <RefreshForm className="stack" action={acceptParticipantInvitation} next={`/properties/${propertyId}?tab=collaboration&notice=invitation-accepted`}>
-              <input type="hidden" name="invitation_id" value={item.id} />
-              <input type="hidden" name="property_id" value={propertyId} />
-              <label>
-                Invitation token
-                <input name="invitation_token" required minLength={16} maxLength={128} autoComplete="off" aria-label="Invitation token" />
-              </label>
-              <button type="submit">Accept invitation</button>
-            </RefreshForm>
-            <RefreshForm className="stack" action={rejectParticipantInvitation} next={`/properties/${propertyId}?tab=collaboration&notice=invitation-rejected`}>
-              <input type="hidden" name="invitation_id" value={item.id} />
-              <input type="hidden" name="property_id" value={propertyId} />
-              <label>
-                Invitation token
-                <input name="invitation_token" required minLength={16} maxLength={128} autoComplete="off" aria-label="Reject invitation token" />
-              </label>
-              <button className="secondary" type="submit">Reject invitation</button>
-            </RefreshForm>
-          </article>
-        )) : <p className="muted">No pending invitations for you on this property.</p>}
-      </section>
+      <ParticipantInvitationForm propertyId={propertyId} expiresAt={defaultExpiry} />
+      <Link href="/diligence#participant-invitations">View invitations addressed to you</Link>
 
       <section className="panel stack" aria-label="Diligence evidence requests">
         <h2>Diligence evidence requests</h2>

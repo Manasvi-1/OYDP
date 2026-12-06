@@ -1,16 +1,33 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { callPropertyApi } from '../../lib/api'
-import { propertiesQuery, requestsQuery } from '../../lib/contract.mjs'
+import { myInvitationsQuery, propertiesQuery, requestsQuery } from '../../lib/contract.mjs'
 import { readSession } from '../../lib/session'
+import { InvitationResponseForm } from './invitation-response-form'
 import { formatWhen } from '../components/format'
 import { StatusPill } from '../components/status-pill'
 
 export const dynamic = 'force-dynamic'
 
-export default async function DiligencePage() {
+type Inbox = {
+  items: Array<{ id: string; invited_by: string; status: string; expires_at: string; permission_scope: string }>
+  next_cursor: string | null
+}
+
+export default async function DiligencePage({ searchParams }: {
+  searchParams: Promise<{ invitationCursor?: string }>
+}) {
   const session = await readSession()
   if (!session) redirect('/')
+  const query = await searchParams
+  let inbox: Inbox | undefined
+  let invitationError = ''
+  try {
+    inbox = await callPropertyApi(session, myInvitationsQuery(query.invitationCursor)) as Inbox
+  } catch (caught) {
+    invitationError = caught instanceof Error ? caught.message.slice(0, 300) : 'Invitations unavailable'
+  }
+  const pendingInvitations = inbox?.items.filter((item) => item.status === 'pending') ?? []
   let error = ''
   let properties: Array<{ id: string; label: string }> = []
   try {
@@ -57,6 +74,20 @@ export default async function DiligencePage() {
           </p>
         </div>
       </div>
+      <section className="panel stack" id="participant-invitations" aria-label="Invitations addressed to you">
+        <h2>Invitations addressed to you</h2>
+        {invitationError ? <p className="banner" role="alert">{invitationError}</p> : null}
+        {inbox && !pendingInvitations.length ? <p>No pending invitations on this page.</p> : null}
+        {pendingInvitations.map((item) => (
+          <article key={item.id} className="card stack">
+            <p>From {item.invited_by} · {item.permission_scope} access · Expires {formatWhen(item.expires_at)}</p>
+            <InvitationResponseForm invitationId={item.id} />
+          </article>
+        ))}
+        {inbox?.next_cursor ? (
+          <Link href={`/diligence?invitationCursor=${encodeURIComponent(inbox.next_cursor)}#participant-invitations`}>More invitations</Link>
+        ) : null}
+      </section>
       {error ? <p className="banner" role="alert">{error}</p> : null}
       {rows.length ? (
         <div className="table-wrap">
