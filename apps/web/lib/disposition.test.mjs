@@ -179,19 +179,32 @@ test('disposition history sorts newest first without mutating input', () => {
   assert.deepEqual(sortDispositionHistory(null), [])
 })
 
-test('withdrawn citation context uses graph edges only', () => {
-  const sourceId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+test('withdrawn citations return the exact source edge for each record kind and ID', () => {
+  const claimSourceId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+  const documentSourceId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+  const claimEdge = { from_kind: 'claim', from_id: signalId, to_kind: 'source', to_id: claimSourceId, relation: 'cites_source' }
+  const documentEdge = { from_kind: 'document', from_id: signalId, to_kind: 'source', to_id: documentSourceId, relation: 'attributed_to_source' }
   const edges = [
-    { from_kind: 'claim', from_id: signalId, to_kind: 'source', to_id: sourceId, relation: 'cites_source' },
-    { from_kind: 'document', from_id: signalId, to_kind: 'source', to_id: sourceId, relation: 'attributed_to_source' },
-    { from_kind: 'claim', from_id: otherId, to_kind: 'source', to_id: sourceId, relation: 'cites_source' },
-    { from_kind: 'claim', from_id: signalId, to_kind: 'identifier', to_id: otherId, relation: 'attributed_to_identifier' },
+    documentEdge,
+    { ...claimEdge, from_id: otherId, to_id: documentSourceId },
+    { ...claimEdge, to_kind: 'identifier', to_id: otherId, relation: 'attributed_to_identifier' },
+    claimEdge,
   ]
-  assert.equal(withdrawnCitationEdges(edges, 'withdrawn_claim_citation', signalId).length, 1)
-  assert.equal(withdrawnCitationEdges(edges, 'withdrawn_document_citation', signalId).length, 1)
-  assert.equal(withdrawnCitationEdges(edges, 'withdrawn_review_citation', signalId).length, 0)
-  assert.equal(withdrawnCitationEdges(edges, 'identifier_conflict', signalId).length, 0)
-  assert.equal(withdrawnCitationEdges(null, 'withdrawn_claim_citation', signalId).length, 0)
+  assert.deepEqual(withdrawnCitationEdges(edges, 'withdrawn_claim_citation', signalId), [claimEdge])
+  assert.deepEqual(withdrawnCitationEdges(edges, 'withdrawn_document_citation', signalId), [documentEdge])
+  assert.deepEqual(withdrawnCitationEdges(edges, 'withdrawn_review_citation', signalId), [])
+  assert.deepEqual(withdrawnCitationEdges(edges, 'identifier_conflict', signalId), [])
   assert.equal(signalKindLabel('identifier_conflict'), 'Identifier conflict')
   assert.equal(signalKindLabel('withdrawn_claim_citation'), 'Claim citing withdrawn source')
+})
+
+test('withdrawn claim citation returns no source when its citation edge is missing', () => {
+  const sourceId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+  const edges = [
+    { from_kind: 'claim', from_id: otherId, to_kind: 'source', to_id: sourceId, relation: 'cites_source' },
+    { from_kind: 'claim', from_id: signalId, to_kind: 'identifier', to_id: otherId, relation: 'attributed_to_identifier' },
+    { from_kind: 'document', from_id: signalId, to_kind: 'source', to_id: sourceId, relation: 'attributed_to_source' },
+  ]
+  assert.deepEqual(withdrawnCitationEdges(edges, 'withdrawn_claim_citation', signalId), [])
+  assert.deepEqual(withdrawnCitationEdges(null, 'withdrawn_claim_citation', signalId), [])
 })
