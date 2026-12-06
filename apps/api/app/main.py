@@ -916,9 +916,9 @@ class EvidencePacket(BaseModel):
 
 
 class EvidenceGraphEdge(BaseModel):
-    from_kind: Literal['claim', 'document', 'review']
+    from_kind: Literal['claim', 'document', 'review', 'identifier', 'correction']
     from_id: UUID
-    to_kind: Literal['source', 'claim', 'document', 'identifier']
+    to_kind: Literal['source', 'claim', 'document', 'identifier', 'property']
     to_id: UUID
     relation: Literal[
         'cites_source',
@@ -928,6 +928,9 @@ class EvidenceGraphEdge(BaseModel):
         'cites_claim',
         'cites_document',
         'cites_identifier',
+        'supersedes_identifier',
+        'conflicts_with_identifier',
+        'corrects_property',
     ]
 
 
@@ -1345,6 +1348,23 @@ def get_evidence_graph(property_id: UUID, access=Depends(authorized_db, scope='f
             _add('review', row['id'], 'document', row['document_id'], 'cites_document')
         if row['identifier_id'] is not None:
             _add('review', row['id'], 'identifier', row['identifier_id'], 'cites_identifier')
+
+    for row in conn.execute(
+        f"""SELECT id, related_id, status FROM property_identifiers
+            WHERE property_id=%s AND tenant_id={_TENANT} AND related_id IS NOT NULL
+            ORDER BY recorded_at DESC, id DESC LIMIT %s""",
+        (property_id, _GRAPH_EDGE_CAP + 1),
+    ):
+        relation = 'conflicts_with_identifier' if row['status'] == 'conflict' else 'supersedes_identifier'
+        _add('identifier', row['id'], 'identifier', row['related_id'], relation)
+
+    for row in conn.execute(
+        f"""SELECT id FROM property_corrections
+            WHERE property_id=%s AND tenant_id={_TENANT}
+            ORDER BY recorded_at DESC, id DESC LIMIT %s""",
+        (property_id, _GRAPH_EDGE_CAP + 1),
+    ):
+        _add('correction', row['id'], 'property', property_id, 'corrects_property')
 
     return {
         'property_id': property_id,
