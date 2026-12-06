@@ -4,7 +4,7 @@ Date: 2026-11-04. Branch: `feat/launch-1-drop-1`. HEAD: `95fce64798e7108cc4cf0b3
 
 This is a static engineering review of the tree against `docs/THREAT_MODEL.md`, `docs/implementation/SECURITY_GATES.md`, the active API in `apps/api`, and the web session path in `apps/web`. It is not an independent audit, a penetration test, or a production approval. No tests were weakened or deleted. Nothing was committed.
 
-Fundraising “gate 0” in `docs/fundraising/FUNDER_PROPOSAL.md` is a rights opinion. This file does not supply that opinion.
+The archived fundraising draft used “gate 0” for a rights opinion. This engineering review does not supply that opinion.
 
 ## Decision
 
