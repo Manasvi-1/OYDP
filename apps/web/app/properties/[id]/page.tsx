@@ -10,7 +10,6 @@ import {
   closeDiligenceRequest,
   completeOwnershipAction,
   correctProperty,
-  createPassportVersion,
   openDiligenceRequest,
   openEvidenceRequest,
   openOwnershipAction,
@@ -57,6 +56,7 @@ import {
 } from '../../../lib/contract.mjs'
 import { readSession } from '../../../lib/session'
 import { bounded, formatWhen } from '../../components/format'
+import { PassportVersionForm } from './passport-version-form'
 import { ExportConsentForm } from './export-consent-form'
 import { ParticipantInvitationForm } from './participant-invitation-form'
 import { RefreshForm } from '../../components/refresh-form'
@@ -1460,12 +1460,7 @@ function PassportTab({ propertyId, versions }: {
           Versioned snapshots of OYDP-held evidence references after export consent.
           This is not a title certificate and does not assert independent legal ownership.
         </p>
-        <RefreshForm
-          action={createPassportVersion.bind(null, propertyId)}
-          next={`/properties/${propertyId}?tab=passport&notice=passport-version-recorded`}
-        >
-          <button className="primary" type="submit">Record passport version</button>
-        </RefreshForm>
+        <PassportVersionForm propertyId={propertyId} />
         {versions.error ? <p className="banner" role="alert">{versions.error}</p> : null}
         <div className="stack">
           {versions.value?.items?.length ? versions.value.items.map((version) => (

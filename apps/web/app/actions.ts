@@ -515,7 +515,7 @@ export async function closeDiligenceRequest(propertyId: string, requestId: strin
   refreshProperty(propertyId)
 }
 
-export async function createPassportVersion(propertyId: string) {
+export async function createPassportVersion(propertyId: string, _state: { created: boolean; error: string }) {
   if (!UUID.test(propertyId)) redirect('/properties')
   const session = await readSession()
   if (!session) redirect('/')
@@ -524,9 +524,9 @@ export async function createPassportVersion(propertyId: string) {
       method: 'POST',
     })
   } catch (error) {
-    bounce(`/properties/${propertyId}?tab=passport`, error)
+    return { created: false, error: error instanceof ApiError ? error.message : 'Unable to record passport version' }
   }
-  refreshProperty(propertyId)
+  return { created: true, error: '' }
 }
 
 export async function openOwnershipAction(propertyId: string, formData: FormData) {

@@ -44,8 +44,7 @@ async function openPropertyTab(page, tabId, linkName, ready) {
 }
 
 /** Server actions call the API from Node, so the browser never sees /v1/*; wait for Next-Action. */
-async function submitAndReloadTab(page, buttonName, tabId, scope = page) {
-  const path = new URL(page.url()).pathname
+async function submitAction(page, button) {
   await Promise.all([
     page.waitForResponse(
       (response) => {
@@ -55,8 +54,13 @@ async function submitAndReloadTab(page, buttonName, tabId, scope = page) {
       },
       { timeout: 30_000 },
     ),
-    scope.getByRole('button', { name: buttonName }).click(),
+    button.click(),
   ])
+}
+
+async function submitAndReloadTab(page, buttonName, tabId, scope = page) {
+  const path = new URL(page.url()).pathname
+  await submitAction(page, scope.getByRole('button', { name: buttonName }))
   await page.goto(`${path}?tab=${tabId}`)
   await page.waitForURL((url) => url.searchParams.get('tab') === tabId, { timeout: 15_000, waitUntil: 'commit' })
 }
@@ -138,7 +142,9 @@ test('another tenant cannot see the candidate', async ({ page }) => {
   await page.getByLabel('Label').fill(label)
   await page.getByLabel('Jurisdiction').fill('Hyderabad')
   await page.getByRole('button', { name: 'Save candidate' }).click()
-  await page.getByRole('button', { name: /Sign out/ }).click()
+  await expect(page.getByRole('heading', { name: label })).toBeVisible()
+  await submitAction(page, page.getByRole('button', { name: /Sign out/ }))
+  await page.goto('/')
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
   await signIn(page, 'mallory', otherTenant, true)
   await page.goto('/properties')
@@ -245,7 +251,7 @@ test('passport creation requires live consent and preserves recorded history', a
   await page.getByRole('button', { name: 'Allow packet export' }).click()
   await expect(page.getByText('Export consent was recorded for this property.')).toBeVisible()
   await page.goto(path + '?tab=passport')
-  await submitAndReloadTab(page, 'Record passport version', 'passport')
+  await page.getByRole('button', { name: 'Record passport version' }).click()
   await expect(passport.getByText('Version 1', { exact: true })).toBeVisible()
   await expect(passport.getByText('No ownership assertion', { exact: true })).toBeVisible()
 

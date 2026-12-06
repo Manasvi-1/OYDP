@@ -55,6 +55,8 @@ Local candidate execution used Windows, Python 3.11, PostgreSQL 16.15, Node 20.2
 
 The first Linux CI browser run recorded four UI timeouts after successful writes, including the existing property-create journey. The follow-up gives creation and invitation response an explicit page load after success, keeps invitation token and consent feedback in the form result, and checks task transitions after the server action and reload. [First Linux browser run and failure artifacts](https://github.com/Manasvi-1/OYDP/actions/runs/47682381396)
 
+On the follow-up Linux runs, the API correctly returned 403 after passport consent revocation, but the browser missed the redirect carrying the error. The push run surfaced an intermittent sign-out navigation timeout. BB-01 now renders passport denial inline. The tenant-switch test waits for creation to display the committed property and for the sign-out action response before opening the signed-out page. [PR browser run](https://github.com/Manasvi-1/OYDP/actions/runs/47683127393) · [Push browser run](https://github.com/Manasvi-1/OYDP/actions/runs/47683123015)
+
 ## Rollback and decision
 
 Candidate scope is web invitation and consent handling, test fixtures and assertions and documentation. API 0.22.0 and schema 025 apply. Reverting the candidate web changes would restore the earlier recipient access and token-delivery defects. Any release rollback should avoid putting invitation tokens back into URLs. The active database suite covers transaction rollback and checksum mismatch. Record observations on the PR at the candidate SHA. Independent review, external evidence, and the eight gate decisions remain open.
