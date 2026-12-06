@@ -60,7 +60,7 @@ export async function disconnectSession() {
   redirect('/')
 }
 
-export async function createProperty(formData: FormData) {
+export async function createProperty(_state: { location: string; error: string }, formData: FormData) {
   const session = await readSession()
   if (!session) redirect('/')
   let created: { id?: string }
@@ -73,12 +73,12 @@ export async function createProperty(formData: FormData) {
       },
     }) as { id?: string }
   } catch (error) {
-    bounce('/properties/new', error)
+    return { location: '', error: error instanceof ApiError ? error.message : 'Unable to create property' }
   }
   if (!created.id || !UUID.test(created.id)) {
-    redirect('/properties/new?error=' + encodeURIComponent('Property service returned an unexpected record'))
+    return { location: '', error: 'The property service returned an unexpected record' }
   }
-  redirect(`/properties/${created.id}`)
+  return { location: `/properties/${created.id}`, error: '' }
 }
 
 export async function recordClaim(propertyId: string, formData: FormData) {
@@ -404,34 +404,29 @@ export async function attributeDocument(propertyId: string, documentId: string, 
   redirect(`/properties/${propertyId}?tab=documents&notice=document-attributed`)
 }
 
-export async function grantExportConsent(propertyId: string) {
-  if (!UUID.test(propertyId)) redirect('/properties')
+export async function updateExportConsent(
+  propertyId: string,
+  _state: { notice: string; error: string },
+  formData: FormData,
+) {
   const session = await readSession()
   if (!session) redirect('/')
+  const consent = formData.get('consent')
+  if (!UUID.test(propertyId) || (consent !== 'grant' && consent !== 'revoke')) {
+    return { notice: '', error: 'Invalid export consent request' }
+  }
   try {
     await callPropertyApi(session, `/v1/properties/${propertyId}/consents`, {
-      method: 'POST',
+      method: consent === 'grant' ? 'POST' : 'DELETE',
       body: { purpose: 'passport_export' },
     })
   } catch (error) {
-    bounce(`/properties/${propertyId}?tab=access`, error)
+    return { notice: '', error: error instanceof ApiError ? error.message : 'Unable to update export consent' }
   }
-  refreshProperty(propertyId)
-}
-
-export async function revokeExportConsent(propertyId: string) {
-  if (!UUID.test(propertyId)) redirect('/properties')
-  const session = await readSession()
-  if (!session) redirect('/')
-  try {
-    await callPropertyApi(session, `/v1/properties/${propertyId}/consents`, {
-      method: 'DELETE',
-      body: { purpose: 'passport_export' },
-    })
-  } catch (error) {
-    bounce(`/properties/${propertyId}?tab=access`, error)
+  return {
+    notice: consent === 'grant' ? 'Export consent was recorded for this property.' : 'Export consent revocation was submitted.',
+    error: '',
   }
-  refreshProperty(propertyId)
 }
 
 export async function uploadDocument(propertyId: string, formData: FormData) {
@@ -618,7 +613,6 @@ export async function createParticipantInvitation(
     return { token: '', error: error instanceof ApiError ? error.message : 'Unable to create invitation' }
   }
   if (!created.invitation_token) return { token: '', error: 'The property service did not return an invitation token' }
-  refreshProperty(propertyId)
   return { token: created.invitation_token, error: '' }
 }
 
@@ -638,13 +632,13 @@ export async function revokeParticipantInvitation(propertyId: string, invitation
 
 export async function respondToParticipantInvitation(
   invitationId: string,
-  _error: string,
+  _state: { location: string; error: string },
   formData: FormData,
 ) {
   const session = await readSession()
   if (!session) redirect('/')
   const decision = formData.get('decision')
-  if (!UUID.test(invitationId) || (decision !== 'accept' && decision !== 'reject')) return 'Invalid invitation response'
+  if (!UUID.test(invitationId) || (decision !== 'accept' && decision !== 'reject')) return { location: '', error: 'Invalid invitation response' }
   let invitation: { property_id: string }
   try {
     invitation = await callPropertyApi(session, `/v1/participant-invitations/${invitationId}/${decision}`, {
@@ -652,13 +646,12 @@ export async function respondToParticipantInvitation(
       body: { invitation_token: String(formData.get('invitation_token') ?? '') },
     }) as { property_id: string }
   } catch (error) {
-    return error instanceof ApiError ? error.message : 'Unable to respond to invitation'
+    return { location: '', error: error instanceof ApiError ? error.message : 'Unable to respond to invitation' }
   }
-  revalidatePath('/diligence')
-  if (decision === 'accept' && UUID.test(invitation.property_id)) {
-    redirect(`/properties/${invitation.property_id}?tab=collaboration&notice=invitation-accepted`)
-  }
-  return ''
+  const location = decision === 'accept' && UUID.test(invitation.property_id)
+    ? `/properties/${invitation.property_id}?tab=collaboration&notice=invitation-accepted`
+    : '/diligence'
+  return { location, error: '' }
 }
 
 export async function openEvidenceRequest(propertyId: string, formData: FormData) {

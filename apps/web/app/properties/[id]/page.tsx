@@ -11,7 +11,6 @@ import {
   completeOwnershipAction,
   correctProperty,
   createPassportVersion,
-  grantExportConsent,
   openDiligenceRequest,
   openEvidenceRequest,
   openOwnershipAction,
@@ -19,7 +18,6 @@ import {
   recordIdentifier,
   recordReview,
   registerSource,
-  revokeExportConsent,
   revokeReadAccess,
   reviewEvidenceRequest,
   revokeParticipantInvitation,
@@ -59,6 +57,7 @@ import {
 } from '../../../lib/contract.mjs'
 import { readSession } from '../../../lib/session'
 import { bounded, formatWhen } from '../../components/format'
+import { ExportConsentForm } from './export-consent-form'
 import { ParticipantInvitationForm } from './participant-invitation-form'
 import { RefreshForm } from '../../components/refresh-form'
 import { documentStatusLabel, StatusPill } from '../../components/status-pill'
@@ -344,8 +343,6 @@ export default async function PropertyPage({ params, searchParams }: {
     'review-recorded': 'The review was recorded. A review is not title.',
     'source-registered': 'The source was registered. Its rights status stays unknown.',
     'source-withdrawn': 'The source withdrawal was submitted.',
-    'consent-recorded': 'Export consent was recorded for this property.',
-    'consent-revoked': 'Export consent revocation was submitted.',
     'document-quarantined': 'The file was quarantined. Download stays blocked until a configured scanner marks it clean.',
     'document-attributed': 'Document attribution was updated. Attribution does not change scan state or title.',
     'diligence-opened': 'Diligence request opened. This is not an offer, payment, or legal agreement.',
@@ -885,12 +882,7 @@ function AccessTab({ propertyId }: { propertyId: string }) {
         <section className="panel stack">
           <h2>Export consent</h2>
           <p className="muted">Only the property creator can allow a packet export. The packet is not a title certificate.</p>
-          <RefreshForm action={grantExportConsent.bind(null, propertyId)} next={`/properties/${propertyId}?tab=access&notice=consent-recorded`}>
-            <button className="primary" type="submit">Allow packet export</button>
-          </RefreshForm>
-          <RefreshForm action={revokeExportConsent.bind(null, propertyId)} next={`/properties/${propertyId}?tab=access&notice=consent-revoked`}>
-            <button className="secondary" type="submit">Revoke export consent</button>
-          </RefreshForm>
+          <ExportConsentForm propertyId={propertyId} />
           <form method="post" action={`/properties/${propertyId}/export`}>
             <button className="secondary" type="submit">Download evidence packet</button>
           </form>

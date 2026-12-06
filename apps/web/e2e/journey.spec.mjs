@@ -44,7 +44,7 @@ async function openPropertyTab(page, tabId, linkName, ready) {
 }
 
 /** Server actions call the API from Node, so the browser never sees /v1/*; wait for Next-Action. */
-async function submitAndReloadTab(page, buttonName, tabId) {
+async function submitAndReloadTab(page, buttonName, tabId, scope = page) {
   const path = new URL(page.url()).pathname
   await Promise.all([
     page.waitForResponse(
@@ -55,7 +55,7 @@ async function submitAndReloadTab(page, buttonName, tabId) {
       },
       { timeout: 30_000 },
     ),
-    page.getByRole('button', { name: buttonName }).click(),
+    scope.getByRole('button', { name: buttonName }).click(),
   ])
   await page.goto(`${path}?tab=${tabId}`)
   await page.waitForURL((url) => url.searchParams.get('tab') === tabId, { timeout: 15_000, waitUntil: 'commit' })
@@ -274,9 +274,9 @@ test('ownership tasks persist completion and cancellation without legal effect',
   const completed = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Gather workspace notes' }) })
   const cancelled = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Retire duplicate reminder' }) })
   await completed.getByLabel('Completion note', { exact: true }).fill('Workspace notes gathered.')
-  await completed.getByRole('button', { name: 'Complete task' }).click()
+  await submitAndReloadTab(page, 'Complete task', 'tasks', completed)
   await expect(completed.getByText('completed', { exact: true })).toBeVisible()
-  await cancelled.getByRole('button', { name: 'Cancel task' }).click()
+  await submitAndReloadTab(page, 'Cancel task', 'tasks', cancelled)
   await expect(cancelled.getByText('cancelled', { exact: true })).toBeVisible()
   await page.reload()
   await expect(completed.getByText('Workspace notes gathered.', { exact: true })).toBeVisible()

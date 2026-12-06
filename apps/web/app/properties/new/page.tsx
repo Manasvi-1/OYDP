@@ -1,6 +1,5 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { createProperty } from '../../actions'
+import { CreatePropertyForm } from './create-property-form'
 import { readSession } from '../../../lib/session'
 import { bounded } from '../../components/format'
 
@@ -19,20 +18,7 @@ export default async function NewPropertyPage({ searchParams }: { searchParams: 
         </div>
       </div>
       {error ? <p className="banner" role="alert">{error}</p> : null}
-      <form className="panel stack form-narrow" action={createProperty}>
-        <label>
-          Label
-          <input name="label" required maxLength={200} autoComplete="off" />
-        </label>
-        <label>
-          Jurisdiction
-          <input name="jurisdiction" required maxLength={100} autoComplete="off" placeholder="Example: Bengaluru Urban" />
-        </label>
-        <div className="actions">
-          <button className="primary" type="submit">Save candidate</button>
-          <Link className="secondary" href="/properties">Cancel</Link>
-        </div>
-      </form>
+      <CreatePropertyForm />
     </section>
   )
 }
