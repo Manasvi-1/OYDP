@@ -2233,7 +2233,7 @@ def test_property_lifecycle_passport_and_ownership_actions(api, private_record):
 
 def test_passport_versions_require_consent_and_never_assert_ownership(api, private_record):
     """E04 passport versions are consented evidence snapshots only."""
-    pid, _peer, headers, _share, _as_subject = private_record
+    pid, peer, headers, share, as_subject = private_record
     denied = api.post(f'/v1/properties/{pid}/passport-versions', headers=headers)
     assert denied.status_code == 403, denied.text
     assert denied.json()['detail'] == 'Export consent required'
@@ -2279,6 +2279,19 @@ def test_passport_versions_require_consent_and_never_assert_ownership(api, priva
     assert revoke.status_code == 200, revoke.text
     blocked = api.post(f'/v1/properties/{pid}/passport-versions', headers=headers)
     assert blocked.status_code == 403, blocked.text
+    assert blocked.json()['detail'] == 'Export consent required'
+
+    # Consent gates new snapshots. Historical reads still require a live property grant.
+    version_url = f'/v1/properties/{pid}/passport-versions/{body["id"]}'
+    assert api.put(f'/v1/properties/{pid}/access', headers=headers, json=share).status_code == 200
+    as_subject(peer)
+    historical = api.get(version_url, headers=headers)
+    assert historical.status_code == 200, historical.text
+    assert historical.json() == body
+    as_subject('alice')
+    assert api.request('DELETE', f'/v1/properties/{pid}/access', headers=headers, json={'recipient_subject': peer}).status_code == 200
+    as_subject(peer)
+    assert api.get(version_url, headers=headers).status_code == 404
 
 
 def test_ownership_action_tasks_never_change_ownership(api, private_record):
@@ -2331,13 +2344,6 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
         json={'title': 'Cancelable task', 'body': 'Will be cancelled without ownership effect'},
     )
     assert cancelable.status_code == 201, cancelable.text
-    cancelled = api.post(
-        f'/v1/properties/{pid}/ownership-actions/{cancelable.json()["id"]}/cancel',
-        headers=headers,
-    )
-    assert cancelled.status_code == 200, cancelled.text
-    assert cancelled.json()['status'] == 'cancelled'
-    assert cancelled.json()['ownership_changed'] is False
 
     outsider = 'action-outsider-' + str(uuid4())
     invalid_assignee = api.post(
@@ -2356,7 +2362,24 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
         json={'title': 'Reader task', 'body': 'Readers must not open ownership actions'},
     )
     assert denied_reader.status_code == 404, denied_reader.text
+    assert api.post(
+        f'/v1/properties/{pid}/ownership-actions/{cancelable.json()["id"]}/cancel',
+        headers=headers,
+    ).status_code == 404
     as_subject('alice')
+    cancelled = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{cancelable.json()["id"]}/cancel',
+        headers=headers,
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()['status'] == 'cancelled'
+    assert cancelled.json()['ownership_changed'] is False
+
+    assert api.post(
+        f'/v1/properties/{pid}/ownership-actions/{cancelable.json()["id"]}/complete',
+        headers=headers,
+        json={'completion_note': 'Cancelled tasks are terminal'},
+    ).status_code == 404
 
 
 def test_collaboration_invitation_evidence_request_lifecycle(api, private_record):
@@ -2402,6 +2425,11 @@ def test_collaboration_invitation_evidence_request_lifecycle(api, private_record
     listed = api.get(f'/v1/properties/{pid}/invitations', headers=headers)
     assert listed.status_code == 200, listed.text
     assert listed.json()['items'][0]['invitation_token'] is None
+    assert api.post(
+        f'/v1/participant-invitations/{invitation_id}/accept',
+        headers=headers,
+        json={'invitation_token': token},
+    ).status_code == 404
 
     as_subject(peer)
     mine = api.get('/v1/participant-invitations', headers=headers)
@@ -2416,6 +2444,12 @@ def test_collaboration_invitation_evidence_request_lifecycle(api, private_record
     )
     assert accepted.status_code == 200, accepted.text
     assert accepted.json()['status'] == 'accepted'
+    assert accepted.json()['invitation_token'] is None
+    assert api.post(
+        f'/v1/participant-invitations/{invitation_id}/accept',
+        headers=headers,
+        json={'invitation_token': token},
+    ).status_code == 404
     assert api.get(f'/v1/properties/{pid}', headers=headers).status_code == 200
 
     as_subject('alice')

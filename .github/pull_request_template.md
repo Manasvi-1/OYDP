@@ -1,3 +1,7 @@
+## Build-book ticket
+
+Add the ticket ID to this section and the PR title (for example, `BB-01` or `E03.1`). Link the acceptance criteria in the [build book](../docs/engineering/BUILD_BOOK.md).
+
 ## Summary
 
 ## Engine / scope

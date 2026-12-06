@@ -125,7 +125,7 @@ Approved work may be committed and pushed to the private OYDP GitHub repository 
 1. Inspect the branch, remote, working tree, and commit history before changing anything.
 2. Preserve existing user work, untracked files, local frontend implementations, and PR #5.
 3. Do not overwrite, discard, reset, force-push, or silently incorporate unrelated work.
-4. Create a clearly named feature branch from the appropriate verified base.
+4. Create a clearly named feature branch from the appropriate verified base. Include a build-book ticket ID in the PR title and description.
 5. Stage only the files that belong to the approved implementation.
 6. Inspect the staged diff before committing.
 7. Keep out credentials, private keys, access tokens, `.env` files, personal data, generated build artifacts, and unrelated files.

@@ -4,7 +4,7 @@ Refuses to run unless OYDP_WEB_E2E_ALLOW=yes and TEST_DATABASE_URL names a
 dedicated database whose name contains ``e2e``. The process truncates public
 tables, so it will not accept the active database-security database. Prints
 no passwords or access tokens. Subjects are the synthetic memberships this
-script inserts (alice, mallory) through the loopback development issuer.
+script inserts (alice, bob, mallory) through the loopback development issuer.
 """
 import base64
 import os
@@ -187,8 +187,8 @@ def main():
     with psycopg.connect(dsn) as conn:
         reset_disposable_tables(conn)
         conn.execute(
-            "INSERT INTO tenant_memberships(tenant_id, subject_id, role) VALUES (%s,'alice','owner'),(%s,'mallory','owner')",
-            (tenant, other),
+            "INSERT INTO tenant_memberships(tenant_id, subject_id, role) VALUES (%s,'alice','owner'),(%s,'bob','editor'),(%s,'mallory','owner')",
+            (tenant, tenant, other),
         )
     print('Applied migrations:', ', '.join(applied) or 'none')
     web_port = int(os.getenv('OYDP_WEB_E2E_PORT', '3000'))
