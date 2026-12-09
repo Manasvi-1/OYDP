@@ -13,8 +13,7 @@ CREATE TABLE public.academy_lesson_progress (
  curriculum_version text NOT NULL CHECK (length(btrim(curriculum_version)) BETWEEN 1 AND 64 AND curriculum_version !~ '[[:cntrl:]]'),
  completed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  UNIQUE (tenant_id, id),
- UNIQUE (tenant_id, subject_id, track_id, lesson_id, curriculum_version),
- FOREIGN KEY (tenant_id, subject_id) REFERENCES public.tenant_memberships (tenant_id, subject_id)
+ UNIQUE (tenant_id, subject_id, track_id, lesson_id, curriculum_version)
 );
 CREATE INDEX academy_lesson_progress_page_idx
  ON public.academy_lesson_progress (tenant_id, subject_id, track_id, completed_at DESC, id DESC);
@@ -41,8 +40,7 @@ CREATE TABLE public.academy_exercise_attempts (
  passed boolean NOT NULL,
  matched_phrase_count integer NOT NULL CHECK (matched_phrase_count >= 0),
  required_phrase_count integer NOT NULL CHECK (required_phrase_count >= 1),
- UNIQUE (tenant_id, id),
- FOREIGN KEY (tenant_id, subject_id) REFERENCES public.tenant_memberships (tenant_id, subject_id)
+ UNIQUE (tenant_id, id)
 );
 CREATE INDEX academy_exercise_attempts_page_idx
  ON public.academy_exercise_attempts (tenant_id, subject_id, track_id, submitted_at DESC, id DESC);
@@ -70,8 +68,7 @@ CREATE TABLE public.academy_quiz_attempts (
  passed boolean NOT NULL,
  choice_ids text[] NOT NULL CHECK (cardinality(choice_ids) >= 1),
  CHECK (passed = (score >= pass_mark)),
- UNIQUE (tenant_id, id),
- FOREIGN KEY (tenant_id, subject_id) REFERENCES public.tenant_memberships (tenant_id, subject_id)
+ UNIQUE (tenant_id, id)
 );
 CREATE INDEX academy_quiz_attempts_page_idx
  ON public.academy_quiz_attempts (tenant_id, subject_id, track_id, submitted_at DESC, id DESC);
@@ -102,7 +99,6 @@ CREATE TABLE public.academy_completions (
  UNIQUE (tenant_id, id),
  UNIQUE (tenant_id, subject_id, track_id, curriculum_version),
  UNIQUE (tenant_id, quiz_attempt_id),
- FOREIGN KEY (tenant_id, subject_id) REFERENCES public.tenant_memberships (tenant_id, subject_id),
  FOREIGN KEY (tenant_id, quiz_attempt_id) REFERENCES public.academy_quiz_attempts (tenant_id, id)
 );
 CREATE INDEX academy_completions_page_idx
@@ -286,6 +282,9 @@ BEGIN
   RAISE EXCEPTION 'Resource unavailable' USING ERRCODE = 'P0002';
  END IF;
 
+ -- Serialize the count and insert for this learner and curriculum.
+ PERFORM pg_advisory_xact_lock(hashtextextended(
+  jsonb_build_array('academy_quiz', t, actor, p_track_id, p_curriculum_version)::text, 0));
  SELECT count(*)::integer INTO prior_count
   FROM public.academy_quiz_attempts a
   WHERE a.tenant_id = t AND a.subject_id = actor AND a.track_id = p_track_id
@@ -414,7 +413,6 @@ CREATE TABLE public.academy_certificates (
  UNIQUE (tenant_id, id),
  UNIQUE (certificate_code),
  UNIQUE (tenant_id, completion_id, id),
- FOREIGN KEY (tenant_id, subject_id) REFERENCES public.tenant_memberships (tenant_id, subject_id),
  FOREIGN KEY (tenant_id, completion_id) REFERENCES public.academy_completions (tenant_id, id),
  CHECK (
   (status = 'active' AND superseded_at IS NULL AND superseded_by IS NULL AND reissue_reason IS NULL)
@@ -422,6 +420,8 @@ CREATE TABLE public.academy_certificates (
   OR (status = 'revoked' AND superseded_at IS NOT NULL)
  )
 );
+CREATE UNIQUE INDEX academy_certificates_one_active_idx
+ ON public.academy_certificates (tenant_id, completion_id) WHERE status = 'active';
 CREATE INDEX academy_certificates_subject_idx
  ON public.academy_certificates (tenant_id, subject_id, issued_at DESC, id DESC);
 ALTER TABLE public.academy_certificates ENABLE ROW LEVEL SECURITY;
@@ -508,7 +508,8 @@ BEGIN
  END IF;
  SELECT c.id INTO completion FROM public.academy_completions c
   WHERE c.tenant_id = t AND c.subject_id = actor AND c.track_id = p_track_id
-    AND c.curriculum_version = p_curriculum_version;
+    AND c.curriculum_version = p_curriculum_version
+  FOR UPDATE;
  IF completion IS NULL THEN
   RAISE EXCEPTION 'Academy prerequisites incomplete' USING ERRCODE = 'P0001';
  END IF;
@@ -543,7 +544,7 @@ CREATE FUNCTION public.reissue_academy_certificate(
 DECLARE
  actor text := nullif(current_setting('app.subject_id', true), '');
  old public.academy_certificates%ROWTYPE;
- new_id uuid;
+ new_id uuid := gen_random_uuid();
  notice_text text := 'OYDP course-completion certificate only. Not professional accreditation, governmental authority, or a license.';
 BEGIN
  IF t IS DISTINCT FROM nullif(current_setting('app.tenant_id', true), '')::uuid OR actor IS NULL
@@ -553,22 +554,33 @@ BEGIN
   OR p_reason IS NULL OR length(btrim(p_reason)) < 1 OR length(p_reason) > 500 THEN
   RAISE EXCEPTION 'Invalid academy certificate' USING ERRCODE = '22023';
  END IF;
+ PERFORM 1 FROM public.tenant_memberships
+  WHERE tenant_id = t AND subject_id = actor FOR SHARE;
+ IF NOT FOUND THEN
+  RAISE EXCEPTION 'Resource unavailable' USING ERRCODE = 'P0002';
+ END IF;
+ -- Acquire the same completion lock as initial issuance before reading active status.
+ PERFORM 1 FROM public.academy_completions completion
+  JOIN public.academy_certificates certificate
+    ON certificate.tenant_id = completion.tenant_id AND certificate.completion_id = completion.id
+  WHERE certificate.tenant_id = t AND certificate.id = p_certificate_id
+    AND certificate.subject_id = actor
+  FOR UPDATE OF completion;
  SELECT * INTO old FROM public.academy_certificates c
   WHERE c.tenant_id = t AND c.id = p_certificate_id AND c.status = 'active';
  IF NOT FOUND OR old.subject_id IS DISTINCT FROM actor THEN
   RAISE EXCEPTION 'Resource unavailable' USING ERRCODE = 'P0002';
  END IF;
- INSERT INTO public.academy_certificates (
-  tenant_id, subject_id, track_id, curriculum_version, locale, completion_id,
-  certificate_code, integrity_mac, issued_at, notice)
- VALUES (
-  t, actor, old.track_id, old.curriculum_version, old.locale, old.completion_id,
-  p_code, p_mac, p_issued, notice_text)
- RETURNING public.academy_certificates.id INTO new_id;
  UPDATE public.academy_certificates
   SET status = 'superseded', superseded_at = clock_timestamp(),
       superseded_by = new_id, reissue_reason = btrim(p_reason)
   WHERE tenant_id = t AND id = p_certificate_id AND status = 'active';
+ INSERT INTO public.academy_certificates (
+  id, tenant_id, subject_id, track_id, curriculum_version, locale, completion_id,
+  certificate_code, integrity_mac, issued_at, notice)
+ VALUES (
+  new_id, t, actor, old.track_id, old.curriculum_version, old.locale, old.completion_id,
+  p_code, p_mac, p_issued, notice_text);
  RETURN QUERY SELECT c.id, c.tenant_id, c.subject_id, c.track_id, c.curriculum_version,
   c.locale, c.completion_id, c.certificate_code, c.status, c.issued_at,
   false, false, c.notice

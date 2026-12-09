@@ -1,5 +1,6 @@
 """E06.3 academy progress and course-completion certificates against disposable PostgreSQL."""
 import os
+from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import psycopg
@@ -234,7 +235,7 @@ def test_quiz_attempt_cap_and_mfa_gate(api):
         },
     ).status_code == 200
 
-    for _ in range(MAX_QUIZ_ATTEMPTS):
+    for _ in range(MAX_QUIZ_ATTEMPTS - 1):
         attempt = api.post(
             f'/v1/academy/tracks/{TRACK_ID}/quiz/attempts',
             headers=headers,
@@ -242,12 +243,16 @@ def test_quiz_attempt_cap_and_mfa_gate(api):
         )
         assert attempt.status_code == 200, attempt.text
 
-    blocked = api.post(
-        f'/v1/academy/tracks/{TRACK_ID}/quiz/attempts',
-        headers=headers,
-        json={'answers': _correct_answers()},
-    )
-    assert blocked.status_code == 429, blocked.text
+    def submit_final_attempt():
+        return api.post(
+            f'/v1/academy/tracks/{TRACK_ID}/quiz/attempts',
+            headers=headers,
+            json={'answers': _correct_answers()},
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        attempts = list(pool.map(lambda _: submit_final_attempt(), range(2)))
+    assert sorted(attempt.status_code for attempt in attempts) == [200, 429]
 
     app.dependency_overrides[require_mfa] = lambda: (_ for _ in ()).throw(
         HTTPException(403, 'MFA access token required')
@@ -368,3 +373,48 @@ def test_unsupported_locale_withdrawn_version_prereq_and_tamper(api):
                 "UPDATE academy_certificates SET status='revoked' WHERE id=%s",
                 (reissued.json()['id'],),
             )
+
+
+def test_issuance_reissue_and_membership_revocation(api):
+    from app.academy import TRACK_ID
+    from app.auth import verified_subject
+    from app.main import app
+
+    tenant = uuid4()
+    with psycopg.connect(DSN) as conn:
+        conn.execute(
+            "INSERT INTO tenant_memberships VALUES (%s,'academy-alice','viewer'),(%s,'academy-owner','owner')",
+            (tenant, tenant),
+        )
+    headers = {'X-Tenant-ID': str(tenant)}
+    _finish_track(api, headers)
+
+    issue_path = f'/v1/academy/tracks/{TRACK_ID}/certificates'
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        issued = list(pool.map(lambda _: api.post(issue_path, headers=headers), range(2)))
+    assert sorted(result.status_code for result in issued) == [201, 409]
+    certificate = next(result.json() for result in issued if result.status_code == 201)
+
+    reissue_path = f"/v1/academy/certificates/{certificate['id']}/reissue"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replacements = list(pool.map(
+            lambda _: api.post(reissue_path, headers=headers, json={'reason': 'Replace learner copy'}),
+            range(2),
+        ))
+    assert sorted(result.status_code for result in replacements) == [201, 404]
+    with psycopg.connect(DSN) as conn:
+        assert conn.execute(
+            "SELECT count(*) FROM academy_certificates WHERE tenant_id = %s AND status = 'active'",
+            (tenant,),
+        ).fetchone()[0] == 1
+
+    app.dependency_overrides[verified_subject] = lambda: 'academy-owner'
+    revoked = api.post('/v1/tenant/membership-revocations', headers=headers, json={'subject_id': 'academy-alice'})
+    assert revoked.status_code == 200, revoked.text
+    app.dependency_overrides[verified_subject] = lambda: 'academy-alice'
+    assert api.get(f'/v1/academy/tracks/{TRACK_ID}/progress', headers=headers).status_code == 403
+    with psycopg.connect(DSN) as conn:
+        assert conn.execute(
+            'SELECT count(*) FROM academy_completions WHERE tenant_id = %s',
+            (tenant,),
+        ).fetchone()[0] == 1

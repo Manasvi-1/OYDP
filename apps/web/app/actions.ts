@@ -803,19 +803,20 @@ export async function submitAcademyExercise(trackId: string, formData: FormData)
   const session = await readSession()
   if (!session) redirect('/')
   if (!trackId || trackId.includes('/')) redirect('/academy')
+  let result: { passed?: boolean; feedback?: string }
   try {
-    const result = await callPropertyApi(session, `/v1/academy/tracks/${trackId}/exercise/attempts`, {
+    result = await callPropertyApi(session, `/v1/academy/tracks/${trackId}/exercise/attempts`, {
       method: 'POST',
       body: { response_text: String(formData.get('response_text') ?? '') },
     }) as { passed?: boolean; feedback?: string }
-    refreshAcademy()
-    const info = result.passed
-      ? 'Exercise passed.'
-      : (result.feedback ?? 'Exercise needs another attempt.')
-    redirect(`/academy?info=${encodeURIComponent(info)}`)
   } catch (error) {
     bounce('/academy', error)
   }
+  refreshAcademy()
+  const info = result.passed
+    ? 'Exercise passed.'
+    : (result.feedback ?? 'Exercise needs another attempt.')
+  redirect(`/academy?info=${encodeURIComponent(info)}`)
 }
 
 export async function submitAcademyQuiz(trackId: string, formData: FormData) {
@@ -827,19 +828,20 @@ export async function submitAcademyQuiz(trackId: string, formData: FormData) {
     if (!key.startsWith('answer_')) continue
     answers.push({ question_id: key.slice('answer_'.length), choice_id: String(value) })
   }
+  let result: { passed?: boolean; score?: number; pass_mark?: number; quiz_attempts_remaining?: number }
   try {
-    const result = await callPropertyApi(session, `/v1/academy/tracks/${trackId}/quiz/attempts`, {
+    result = await callPropertyApi(session, `/v1/academy/tracks/${trackId}/quiz/attempts`, {
       method: 'POST',
       body: { answers },
     }) as { passed?: boolean; score?: number; pass_mark?: number; quiz_attempts_remaining?: number }
-    refreshAcademy()
-    const info = result.passed
-      ? `Quiz passed with score ${result.score}/${result.pass_mark}.`
-      : `Quiz score ${result.score}/${result.pass_mark}. Attempts remaining: ${result.quiz_attempts_remaining}.`
-    redirect(`/academy?info=${encodeURIComponent(info)}`)
   } catch (error) {
     bounce('/academy', error)
   }
+  refreshAcademy()
+  const info = result.passed
+    ? `Quiz passed with score ${result.score}/${result.pass_mark}.`
+    : `Quiz score ${result.score}/${result.pass_mark}. Attempts remaining: ${result.quiz_attempts_remaining}.`
+  redirect(`/academy?info=${encodeURIComponent(info)}`)
 }
 
 export async function issueAcademyCompletion(trackId: string) {

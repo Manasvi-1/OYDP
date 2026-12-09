@@ -26,7 +26,7 @@ const ENGINES = [
     name: 'Transaction & Legal Workspace',
     status: 'Partially implemented',
     tone: 'info',
-    summary: 'Bounded diligence plus participant invitations and evidence requests with workspace reviews. Offers, payments, and legal conclusions remain planned.',
+    summary: 'Transaction cases, participants, versioned workspace-intent offers, plus diligence and collaboration. Not binding contracts, payments, or title.',
     href: '/diligence',
   },
   {
@@ -42,7 +42,7 @@ const ENGINES = [
     name: 'Ownership Action Engine',
     status: 'Partially implemented',
     tone: 'info',
-    summary: 'Workspace ownership-action tasks with assignees and completion notes. Tasks never change legal ownership.',
+    summary: 'Workspace ownership-action tasks plus acknowledged rule-driven suggestions. Tasks never change legal ownership.',
     href: '/properties',
   },
   {

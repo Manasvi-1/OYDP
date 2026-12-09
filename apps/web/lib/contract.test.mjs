@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { auditQuery, claimsQuery, correctionsQuery, dedupCandidateQuery, dedupCandidatesQuery, dedupReviewsQuery, documentsQuery, evidenceConflictDispositionsQuery, evidenceConflictsQuery, evidenceGraphQuery, evidenceRequestHistoryQuery, evidenceRequestsQuery, identifiersQuery, invitationsQuery, messageFromApi, myInvitationsQuery, ownershipActionsQuery, passportVersionQuery, passportVersionsQuery, parseSessionInput, propertiesQuery, reviewsQuery, sourcesQuery } from './contract.mjs'
+import { auditQuery, claimsQuery, correctionsQuery, dedupCandidateQuery, dedupCandidatesQuery, dedupReviewsQuery, documentsQuery, evidenceConflictDispositionsQuery, evidenceConflictsQuery, evidenceGraphQuery, evidenceRequestHistoryQuery, evidenceRequestsQuery, identifiersQuery, invitationsQuery, messageFromApi, myInvitationsQuery, ownershipActionsQuery, passportVersionQuery, passportVersionsQuery, parseSessionInput, propertiesQuery, reviewsQuery, sourcesQuery, transactionCasesQuery } from './contract.mjs'
 
 const tenant = '11111111-1111-4111-8111-111111111111'
 
@@ -56,6 +56,7 @@ test('builds bounded property and claim queries', () => {
   assert.equal(myInvitationsQuery(undefined), '/v1/participant-invitations?limit=25')
   assert.equal(evidenceRequestsQuery(tenant, undefined), `/v1/properties/${tenant}/evidence-requests?limit=25`)
   assert.equal(evidenceRequestHistoryQuery(tenant, tenant), `/v1/properties/${tenant}/evidence-requests/${tenant}`)
+  assert.equal(transactionCasesQuery(tenant, undefined), `/v1/properties/${tenant}/transaction-cases?limit=25`)
   assert.equal(messageFromApi(403, { detail: 'Export consent required' }), 'Export consent required')
   assert.equal(messageFromApi(422, { detail: 'Source is withdrawn' }), 'Source is withdrawn')
   assert.equal(messageFromApi(422, { detail: 'Identifier resolution required' }), 'Identifier resolution required')

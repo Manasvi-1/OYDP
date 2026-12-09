@@ -26,8 +26,8 @@ Controlled master blueprint (2026-10-16), 13-engine product specification, and g
 
 ## Milestone 2 — Collaborative property lifecycle
 - [x] E03 Transaction & Legal Workspace (bounded diligence requests and notes; not offers or legal conclusions)
-- [ ] E04 Living Property Passport
-- [ ] E05 Ownership Action Engine
+- [x] E04 Living Property Passport (partial: consent-gated versioned evidence snapshots; not a title certificate)
+- [x] E05 Ownership Action Engine (partial: manual tasks plus E05.2 acknowledged rule-driven suggestions; not ownership transfer)
 - [ ] E02 Source-grounded AI Advisor
 - [~] E06 Real Estate Academy (lifecycle-intro course completion partial)
 
