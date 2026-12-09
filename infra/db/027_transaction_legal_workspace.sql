@@ -1,4 +1,4 @@
-﻿-- E03 Transaction & Legal Workspace: case container, participants, threaded review,
+-- E03 Transaction & Legal Workspace: case container, participants, threaded review,
 -- versioned offers, and consent-filtered case history export.
 -- Follows 026_ownership_action_rule_suggestions.sql (reuses 025 invitations/evidence patterns).
 -- Reuses hashed invitations and diligence evidence requests. Offers are workspace
