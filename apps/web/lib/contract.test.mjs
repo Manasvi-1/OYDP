@@ -59,4 +59,5 @@ test('builds bounded property and claim queries', () => {
   assert.equal(messageFromApi(403, { detail: 'Export consent required' }), 'Export consent required')
   assert.equal(messageFromApi(422, { detail: 'Source is withdrawn' }), 'Source is withdrawn')
   assert.equal(messageFromApi(422, { detail: 'Identifier resolution required' }), 'Identifier resolution required')
+  assert.equal(messageFromApi(409, { detail: 'Offer version conflict' }), 'Offer version conflict')
 })

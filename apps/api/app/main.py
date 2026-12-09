@@ -43,7 +43,7 @@ async def lifespan(_app: FastAPI):
 _DOCS = api_docs_enabled()
 app = FastAPI(
     title='OYDP Property Identity API',
-    version='0.22.0',
+    version='0.23.0',
     lifespan=lifespan,
     docs_url='/docs' if _DOCS else None,
     redoc_url='/redoc' if _DOCS else None,
@@ -726,6 +726,22 @@ EVIDENCE_REQUEST_NOTICE = (
 EVIDENCE_REQUEST_REVIEW_NOTICE = (
     'Workspace evidence-request review only. Not legal certification or a title conclusion.'
 )
+CASE_NOTICE = (
+    'Transaction case only. Workspace diligence container; not a binding contract, '
+    'payment, title certificate, or legal verification.'
+)
+CASE_COMMENT_NOTICE = 'Case comment only. Threaded workspace note; not legal advice or a binding term.'
+CASE_REVIEW_NOTICE = (
+    'Case review request only. Professional workspace outcome; not legal certification or a title conclusion.'
+)
+CASE_OFFER_NOTICE = (
+    'Workspace offer version only. Counsel-bounded workspace_intent_only effect; '
+    'not a binding contract or payment instruction. Settlement/payment is tracked separately.'
+)
+CASE_HISTORY_NOTICE = (
+    'Consent-filtered case history export. Visibility-scoped audit projection; '
+    'not a title certificate or guaranteed complete record.'
+)
 _PACKET_CAP = 100
 _GRAPH_EDGE_CAP = 500
 _CONFLICT_CLAIM_CAP = 100
@@ -746,6 +762,13 @@ _TRUSTED_SQL = {
     'Invalid evidence request': (422, 'Invalid evidence request'),
     'Invalid evidence submission': (422, 'Invalid evidence submission'),
     'Invalid evidence review': (422, 'Invalid evidence review'),
+    'Invalid transaction case': (422, 'Invalid transaction case'),
+    'Invalid case participant': (422, 'Invalid case participant'),
+    'Invalid case comment': (422, 'Invalid case comment'),
+    'Invalid case review': (422, 'Invalid case review'),
+    'Invalid case offer': (422, 'Invalid case offer'),
+    'Offer version conflict': (409, 'Offer version conflict'),
+    'Case history consent required': (403, 'Case history consent required'),
     'Invalid request': (422, 'Invalid request'),
     'Document not found': (404, 'Document not found'),
     'Cannot revoke the last tenant owner': (409, 'Cannot revoke the last tenant owner'),
@@ -757,6 +780,14 @@ def trusted_http_error(exc):
     """Map an allowlisted database refusal. Every other failure stays generic."""
     if getattr(exc, 'sqlstate', None) == 'P0002':
         return HTTPException(404, 'Not found')
+    if getattr(exc, 'sqlstate', None) == '40001':
+        primary = ''
+        diag = getattr(exc, 'diag', None)
+        if diag is not None and diag.message_primary:
+            primary = str(diag.message_primary).strip()
+        mapped = _TRUSTED_SQL.get(primary)
+        if mapped is not None:
+            return HTTPException(mapped[0], mapped[1])
     primary = ''
     diag = getattr(exc, 'diag', None)
     if diag is not None and diag.message_primary:
@@ -876,7 +907,7 @@ class ReviewPage(BaseModel):
 
 class ConsentCreate(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    purpose: Literal['passport_export']
+    purpose: Literal['passport_export', 'case_history_export']
 
 
 class ConsentRecord(BaseModel):
@@ -884,7 +915,7 @@ class ConsentRecord(BaseModel):
     tenant_id: UUID
     property_id: UUID
     subject_id: str
-    purpose: Literal['passport_export']
+    purpose: Literal['passport_export', 'case_history_export']
     granted_at: datetime
     revoked_at: datetime | None
     changed: bool
@@ -1105,6 +1136,14 @@ class AuditRecord(BaseModel):
         'invitation.created', 'invitation.accepted', 'invitation.rejected', 'invitation.revoked',
         'evidence_request.opened', 'evidence_request.submitted', 'evidence_request.reviewed',
         'evidence_request.closed', 'evidence_request.cancelled',
+        'case.opened', 'case.transitioned', 'case.closed', 'case.cancelled',
+        'case_participant.added', 'case_participant.activated', 'case_participant.revoked',
+        'case_participant.replaced', 'case_participant.expired',
+        'case_comment.recorded',
+        'case_review.requested', 'case_review.completed', 'case_review.cancelled',
+        'case_offer.submitted', 'case_offer.countered', 'case_offer.withdrawn',
+        'case_offer.accepted', 'case_offer.expired',
+        'case_history.exported',
     ]
     actor_subject: str
     recorded_at: datetime
@@ -2513,3 +2552,742 @@ def cancel_evidence_request(property_id: UUID, request_id: UUID,
         (property_id, request_id),
     )
     return present_evidence_request(row)
+
+
+def case_visibility(conn, property_id: UUID, case_id: UUID) -> str | None:
+    row = conn.execute(
+        f"SELECT public.case_actor_visibility({_TENANT}, %s, %s) AS vis",
+        (property_id, case_id),
+    ).fetchone()
+    return row['vis'] if row else None
+
+
+def require_case_access(conn, property_id: UUID, case_id: UUID) -> str:
+    vis = case_visibility(conn, property_id, case_id)
+    if vis is None:
+        raise HTTPException(404, 'Not found')
+    return vis
+
+
+def present_transaction_case(row, vis: str | None = None):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'title', 'summary', 'status',
+            'diligence_request_id', 'created_by', 'created_at', 'opened_at',
+            'closed_at', 'cancelled_at',
+        )},
+        'legal_binding': False,
+        'title_verified': False,
+        'notice': CASE_NOTICE,
+        'actor_visibility': vis,
+    }
+
+
+class TransactionCaseCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=200)
+    summary: str = Field(min_length=1, max_length=10000)
+    diligence_request_id: UUID | None = None
+
+
+class TransactionCaseTransition(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    status: Literal['open', 'in_review', 'offer_pending', 'closed', 'cancelled']
+
+
+class TransactionCaseRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    title: str
+    summary: str
+    status: Literal['draft', 'open', 'in_review', 'offer_pending', 'closed', 'cancelled']
+    diligence_request_id: UUID | None
+    created_by: str
+    created_at: datetime
+    opened_at: datetime | None
+    closed_at: datetime | None
+    cancelled_at: datetime | None
+    legal_binding: Literal[False] = False
+    title_verified: Literal[False] = False
+    notice: Literal[CASE_NOTICE] = CASE_NOTICE
+    actor_visibility: str | None = None
+
+
+class TransactionCasePage(BaseModel):
+    items: list[TransactionCaseRecord]
+    next_cursor: str | None
+    notice: Literal[CASE_NOTICE] = CASE_NOTICE
+
+
+class CaseParticipantInvite(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    invitee_subject: str = Field(min_length=1, max_length=255)
+    expires_at: AwareDatetime
+    permission_scope: Literal['read', 'write'] = 'read'
+    participant_role: Literal['viewer', 'diligence_collaborator', 'professional_reviewer', 'offer_party']
+
+
+class CaseParticipantReplace(CaseParticipantInvite):
+    pass
+
+
+class CaseParticipantRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    case_id: UUID
+    subject_id: str
+    participant_role: Literal['case_admin', 'viewer', 'diligence_collaborator', 'professional_reviewer', 'offer_party']
+    visibility_scope: Literal['full', 'collaboration', 'review', 'offers', 'summary']
+    status: Literal['pending', 'active', 'revoked', 'replaced', 'expired']
+    invitation_id: UUID | None
+    attributed_by: str
+    created_at: datetime
+    activated_at: datetime | None
+    expires_at: datetime | None
+    revoked_at: datetime | None
+    replaced_at: datetime | None
+    replaced_by_participant_id: UUID | None
+    invitation_token: str | None = None
+    notice: Literal[INVITATION_NOTICE] = INVITATION_NOTICE
+
+
+class CaseParticipantPage(BaseModel):
+    items: list[CaseParticipantRecord]
+    next_cursor: str | None
+    notice: Literal[INVITATION_NOTICE] = INVITATION_NOTICE
+
+
+class CaseCommentCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    body: str = Field(min_length=1, max_length=10000)
+    parent_comment_id: UUID | None = None
+
+
+class CaseCommentRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    case_id: UUID
+    parent_comment_id: UUID | None
+    author_subject: str
+    body: str
+    created_at: datetime
+    notice: Literal[CASE_COMMENT_NOTICE] = CASE_COMMENT_NOTICE
+
+
+class CaseCommentPage(BaseModel):
+    items: list[CaseCommentRecord]
+    next_cursor: str | None
+    notice: Literal[CASE_COMMENT_NOTICE] = CASE_COMMENT_NOTICE
+
+
+class CaseReviewOpen(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    requested_of_subject: str = Field(min_length=1, max_length=255)
+    review_scope: Literal['evidence', 'documents', 'offers', 'full_case']
+    instructions: str = Field(min_length=1, max_length=5000)
+
+
+class CaseReviewComplete(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    outcome_findings: str = Field(min_length=1, max_length=10000)
+    outcome_status: Literal['noted', 'needs_more', 'accepted_workspace']
+
+
+class CaseReviewRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    case_id: UUID
+    requested_of_subject: str
+    review_scope: Literal['evidence', 'documents', 'offers', 'full_case']
+    status: Literal['open', 'completed', 'cancelled']
+    instructions: str
+    created_by: str
+    created_at: datetime
+    completed_at: datetime | None
+    cancelled_at: datetime | None
+    outcome_findings: str | None
+    outcome_status: Literal['noted', 'needs_more', 'accepted_workspace'] | None
+    legal_conclusion: Literal[False] = False
+    notice: Literal[CASE_REVIEW_NOTICE] = CASE_REVIEW_NOTICE
+
+
+class CaseReviewPage(BaseModel):
+    items: list[CaseReviewRecord]
+    next_cursor: str | None
+    notice: Literal[CASE_REVIEW_NOTICE] = CASE_REVIEW_NOTICE
+
+
+class CaseOfferMutate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    amount_minor: int = Field(ge=0)
+    currency_code: str = Field(default='INR', min_length=3, max_length=3)
+    valid_until: AwareDatetime
+    settlement_dependency: Literal['none', 'external_settlement_required'] = 'none'
+    terms_summary: str = Field(min_length=1, max_length=10000)
+    expected_version: int = Field(ge=0)
+
+
+class CaseOfferCounter(CaseOfferMutate):
+    expected_version: int = Field(ge=1)
+
+
+class CaseOfferVersionAction(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    expected_version: int = Field(ge=1)
+
+
+class CaseOfferRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    case_id: UUID
+    version_number: int
+    parent_offer_id: UUID | None
+    status: Literal['submitted', 'countered', 'withdrawn', 'accepted', 'expired', 'superseded']
+    amount_minor: int
+    currency_code: str
+    valid_until: datetime
+    offer_effect: Literal['workspace_intent_only'] = 'workspace_intent_only'
+    settlement_dependency: Literal['none', 'external_settlement_required']
+    legal_binding: Literal[False] = False
+    terms_summary: str
+    created_by: str
+    created_at: datetime
+    countered_at: datetime | None
+    withdrawn_at: datetime | None
+    accepted_at: datetime | None
+    expired_at: datetime | None
+    notice: Literal[CASE_OFFER_NOTICE] = CASE_OFFER_NOTICE
+    redacted: bool = False
+
+
+class CaseOfferPage(BaseModel):
+    items: list[CaseOfferRecord]
+    next_cursor: str | None
+    notice: Literal[CASE_OFFER_NOTICE] = CASE_OFFER_NOTICE
+
+
+class CaseHistoryExportRow(BaseModel):
+    event_type: str
+    actor_subject: str
+    recorded_at: datetime
+    target_subject: str | None
+    disclosure: str
+    evidence_ref: str | None
+    consent_id: UUID
+
+
+class CaseHistoryExport(BaseModel):
+    legal_binding: Literal[False] = False
+    title_verified: Literal[False] = False
+    events: list[CaseHistoryExportRow]
+    notice: Literal[CASE_HISTORY_NOTICE] = CASE_HISTORY_NOTICE
+
+
+def present_case_participant(row, token: str | None = None):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'case_id', 'subject_id', 'participant_role',
+            'visibility_scope', 'status', 'invitation_id', 'attributed_by', 'created_at',
+            'activated_at', 'expires_at', 'revoked_at', 'replaced_at', 'replaced_by_participant_id',
+        )},
+        'invitation_token': token,
+        'notice': INVITATION_NOTICE,
+    }
+
+
+def present_case_comment(row):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'case_id', 'parent_comment_id',
+            'author_subject', 'body', 'created_at',
+        )},
+        'notice': CASE_COMMENT_NOTICE,
+    }
+
+
+def present_case_review(row):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'case_id', 'requested_of_subject', 'review_scope',
+            'status', 'instructions', 'created_by', 'created_at', 'completed_at', 'cancelled_at',
+            'outcome_findings', 'outcome_status',
+        )},
+        'legal_conclusion': False,
+        'notice': CASE_REVIEW_NOTICE,
+    }
+
+
+def present_case_offer(row, vis: str, redacted: bool = False):
+    base = {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'case_id', 'version_number', 'parent_offer_id',
+            'status', 'amount_minor', 'currency_code', 'valid_until', 'settlement_dependency',
+            'terms_summary', 'created_by', 'created_at', 'countered_at', 'withdrawn_at',
+            'accepted_at', 'expired_at',
+        )},
+        'offer_effect': 'workspace_intent_only',
+        'legal_binding': False,
+        'notice': CASE_OFFER_NOTICE,
+        'redacted': redacted,
+    }
+    if redacted:
+        base['terms_summary'] = '[redacted]'
+        base['amount_minor'] = 0
+    return base
+
+
+def filter_case_rows_for_actor(conn, property_id: UUID, rows: list) -> list:
+    subject = current_subject(conn)
+    prop = readable_property(conn, property_id)
+    if prop['created_by'] == subject:
+        return rows
+    allowed = {
+        row['id']
+        for row in conn.execute(
+            f"""SELECT case_id AS id FROM transaction_case_participants
+                WHERE property_id=%s AND tenant_id={_TENANT} AND subject_id=%s
+                  AND status IN ('pending','active')""",
+            (property_id, subject),
+        ).fetchall()
+    }
+    return [row for row in rows if row['id'] in allowed]
+
+
+@app.post('/v1/properties/{property_id}/transaction-cases', status_code=201, response_model=TransactionCaseRecord)
+def open_transaction_case_route(property_id: UUID, payload: TransactionCaseCreate,
+                                access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.open_transaction_case(
+          {_TENANT}, %s, %s, %s, %s)""",
+        (property_id, payload.title, payload.summary, payload.diligence_request_id),
+    )
+    return present_transaction_case(row, vis='full')
+
+
+@app.get('/v1/properties/{property_id}/transaction-cases', response_model=TransactionCasePage)
+def list_transaction_cases(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    readable_property(conn, property_id)
+    scope, at, record_id = cursor_context(conn, 'transaction_cases', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM transaction_cases
+          WHERE property_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, at, at, record_id, limit + 20),
+    ).fetchall()
+    rows = filter_case_rows_for_actor(conn, property_id, rows)
+    page = page_result(rows[: limit + 1], limit, scope, 'created_at')
+    page['items'] = [
+        present_transaction_case(row, vis=case_visibility(conn, property_id, row['id']))
+        for row in page['items']
+    ]
+    page['notice'] = CASE_NOTICE
+    return page
+
+
+@app.get(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}',
+    response_model=TransactionCaseRecord,
+)
+def get_transaction_case(property_id: UUID, case_id: UUID, access=Depends(authorized_db, scope='function')):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    row = conn.execute(
+        f"""SELECT * FROM transaction_cases
+          WHERE id=%s AND property_id=%s AND tenant_id={_TENANT}""",
+        (case_id, property_id),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, 'Not found')
+    return present_transaction_case(row, vis=vis)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/transitions',
+    response_model=TransactionCaseRecord,
+)
+def transition_transaction_case_route(property_id: UUID, case_id: UUID, payload: TransactionCaseTransition,
+                                      access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.transition_transaction_case({_TENANT}, %s, %s, %s)""",
+        (property_id, case_id, payload.status),
+    )
+    return present_transaction_case(row, vis=vis)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/participants',
+    status_code=201,
+    response_model=CaseParticipantRecord,
+)
+def invite_case_participant(property_id: UUID, case_id: UUID, payload: CaseParticipantInvite,
+                            access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    plaintext = secrets.token_urlsafe(32)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.invite_transaction_case_participant(
+          {_TENANT}, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, case_id, payload.invitee_subject, payload.permission_scope,
+            payload.participant_role, invitation_token_hash(plaintext), payload.expires_at,
+        ),
+    )
+    part = conn.execute(
+        f"""SELECT * FROM transaction_case_participants
+          WHERE id=%s AND property_id=%s AND tenant_id={_TENANT}""",
+        (row['participant_id'], property_id),
+    ).fetchone()
+    if part is None:
+        raise HTTPException(503, 'Database operation unavailable')
+    return present_case_participant(part, token=plaintext)
+
+
+@app.get(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/participants',
+    response_model=CaseParticipantPage,
+)
+def list_case_participants(
+    property_id: UUID,
+    case_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    scope, at, record_id = cursor_context(conn, 'case_participants', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM transaction_case_participants
+          WHERE property_id=%s AND case_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, case_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    if vis == 'summary':
+        rows = []
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_case_participant(row) for row in page['items']]
+    page['notice'] = INVITATION_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/participants/{participant_id}/revoke',
+    response_model=CaseParticipantRecord,
+)
+def revoke_case_participant(property_id: UUID, case_id: UUID, participant_id: UUID,
+                            access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.revoke_transaction_case_participant({_TENANT}, %s, %s, %s)""",
+        (property_id, case_id, participant_id),
+    )
+    return present_case_participant(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/participants/{participant_id}/replace',
+    response_model=CaseParticipantRecord,
+)
+def replace_case_participant(property_id: UUID, case_id: UUID, participant_id: UUID,
+                             payload: CaseParticipantReplace,
+                             access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    plaintext = secrets.token_urlsafe(32)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.replace_transaction_case_participant(
+          {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, case_id, participant_id, payload.invitee_subject,
+            payload.permission_scope, payload.participant_role,
+            invitation_token_hash(plaintext), payload.expires_at,
+        ),
+    )
+    part = conn.execute(
+        f"""SELECT * FROM transaction_case_participants
+          WHERE id=%s AND property_id=%s AND tenant_id={_TENANT}""",
+        (row['participant_id'], property_id),
+    ).fetchone()
+    if part is None:
+        raise HTTPException(503, 'Database operation unavailable')
+    return present_case_participant(part, token=plaintext)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/comments',
+    status_code=201,
+    response_model=CaseCommentRecord,
+)
+def add_case_comment(property_id: UUID, case_id: UUID, payload: CaseCommentCreate,
+                     access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.add_transaction_case_comment(
+          {_TENANT}, %s, %s, %s, %s)""",
+        (property_id, case_id, payload.parent_comment_id, payload.body),
+    )
+    return present_case_comment(row)
+
+
+@app.get(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/comments',
+    response_model=CaseCommentPage,
+)
+def list_case_comments(
+    property_id: UUID,
+    case_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    if vis == 'summary':
+        return {'items': [], 'next_cursor': None, 'notice': CASE_COMMENT_NOTICE}
+    scope, at, record_id = cursor_context(conn, 'case_comments', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM transaction_case_comments
+          WHERE property_id=%s AND case_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, case_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_case_comment(row) for row in page['items']]
+    page['notice'] = CASE_COMMENT_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/reviews',
+    status_code=201,
+    response_model=CaseReviewRecord,
+)
+def open_case_review(property_id: UUID, case_id: UUID, payload: CaseReviewOpen,
+                     access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.open_transaction_case_review(
+          {_TENANT}, %s, %s, %s, %s, %s)""",
+        (property_id, case_id, payload.requested_of_subject, payload.review_scope, payload.instructions),
+    )
+    return present_case_review(row)
+
+
+@app.get(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/reviews',
+    response_model=CaseReviewPage,
+)
+def list_case_reviews(
+    property_id: UUID,
+    case_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    scope, at, record_id = cursor_context(conn, 'case_reviews', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM transaction_case_review_requests
+          WHERE property_id=%s AND case_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, case_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_case_review(row) for row in page['items']]
+    page['notice'] = CASE_REVIEW_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/reviews/{review_id}/complete',
+    response_model=CaseReviewRecord,
+)
+def complete_case_review(property_id: UUID, case_id: UUID, review_id: UUID, payload: CaseReviewComplete,
+                         access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.complete_transaction_case_review(
+          {_TENANT}, %s, %s, %s, %s, %s)""",
+        (property_id, case_id, review_id, payload.outcome_findings, payload.outcome_status),
+    )
+    return present_case_review(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/reviews/{review_id}/cancel',
+    response_model=CaseReviewRecord,
+)
+def cancel_case_review(property_id: UUID, case_id: UUID, review_id: UUID,
+                       access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.cancel_transaction_case_review({_TENANT}, %s, %s, %s)""",
+        (property_id, case_id, review_id),
+    )
+    return present_case_review(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/offers',
+    status_code=201,
+    response_model=CaseOfferRecord,
+)
+def submit_case_offer(property_id: UUID, case_id: UUID, payload: CaseOfferMutate,
+                      access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.submit_transaction_case_offer(
+          {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, case_id, payload.amount_minor, payload.currency_code,
+            payload.valid_until, payload.settlement_dependency, payload.terms_summary,
+            payload.expected_version,
+        ),
+    )
+    return present_case_offer(row, vis)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/offers/{offer_id}/counter',
+    response_model=CaseOfferRecord,
+)
+def counter_case_offer(property_id: UUID, case_id: UUID, offer_id: UUID, payload: CaseOfferCounter,
+                       access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.counter_transaction_case_offer(
+          {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, case_id, offer_id, payload.amount_minor, payload.currency_code,
+            payload.valid_until, payload.settlement_dependency, payload.terms_summary,
+            payload.expected_version,
+        ),
+    )
+    return present_case_offer(row, vis)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/offers/{offer_id}/withdraw',
+    response_model=CaseOfferRecord,
+)
+def withdraw_case_offer(property_id: UUID, case_id: UUID, offer_id: UUID, payload: CaseOfferVersionAction,
+                        access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.withdraw_transaction_case_offer(
+          {_TENANT}, %s, %s, %s, %s)""",
+        (property_id, case_id, offer_id, payload.expected_version),
+    )
+    return present_case_offer(row, vis)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/offers/{offer_id}/accept',
+    response_model=CaseOfferRecord,
+)
+def accept_case_offer(property_id: UUID, case_id: UUID, offer_id: UUID, payload: CaseOfferVersionAction,
+                      access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.accept_transaction_case_offer(
+          {_TENANT}, %s, %s, %s, %s)""",
+        (property_id, case_id, offer_id, payload.expected_version),
+    )
+    return present_case_offer(row, vis)
+
+
+@app.get(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/offers',
+    response_model=CaseOfferPage,
+)
+def list_case_offers(
+    property_id: UUID,
+    case_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    if vis in {'summary', 'collaboration'}:
+        return {'items': [], 'next_cursor': None, 'notice': CASE_OFFER_NOTICE}
+    scope, at, record_id = cursor_context(conn, 'case_offers', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM transaction_case_offers
+          WHERE property_id=%s AND case_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY version_number DESC, id DESC LIMIT %s""",
+        (property_id, case_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_case_offer(row, vis) for row in page['items']]
+    page['notice'] = CASE_OFFER_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/case-history-export',
+    response_model=CaseHistoryExport,
+)
+def export_case_history(property_id: UUID, case_id: UUID,
+                        access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    require_case_access(conn, property_id, case_id)
+    creator_gate(conn, property_id, role)
+    try:
+        rows = conn.execute(
+            f"""SELECT * FROM public.export_transaction_case_history({_TENANT}, %s, %s)""",
+            (property_id, case_id),
+        ).fetchall()
+    except psycopg.Error as exc:
+        raise trusted_http_error(exc) from None
+    return {
+        'property_id': property_id,
+        'case_id': case_id,
+        'legal_binding': False,
+        'title_verified': False,
+        'events': rows,
+        'notice': CASE_HISTORY_NOTICE,
+    }

@@ -31,7 +31,7 @@ All 13 engines are bounded launch commitments. None is complete. "Partial" means
 | --- | --- | --- |
 | E01 | Property Identity & Evidence Graph | Partial. Private records, unverified claims, and expiring read grants only. No evidence-document graph and no title certification. |
 | E02 | AI Property Advisor | Not built |
-| E03 | Transaction & Legal Workspace | Not built |
+| E03 | Transaction & Legal Workspace | Launch slice: cases, participants, comments/reviews, versioned offers, consent-filtered export |
 | E04 | Living Property Passport | Not built |
 | E05 | Ownership Action Engine | Not built |
 | E06 | OYDP Real Estate Academy | Not built |
