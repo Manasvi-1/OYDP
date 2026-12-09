@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { auditQuery, claimsQuery, correctionsQuery, dedupCandidateQuery, dedupCandidatesQuery, dedupReviewsQuery, documentsQuery, evidenceConflictDispositionsQuery, evidenceConflictsQuery, evidenceGraphQuery, evidenceRequestHistoryQuery, evidenceRequestsQuery, identifiersQuery, invitationsQuery, messageFromApi, myInvitationsQuery, ownershipActionsQuery, passportVersionQuery, passportVersionsQuery, parseSessionInput, propertiesQuery, reviewsQuery, sourcesQuery, transactionCasesQuery } from './contract.mjs'
+import { academyCertificatesQuery, auditQuery, claimsQuery, correctionsQuery, dedupCandidateQuery, dedupCandidatesQuery, dedupReviewsQuery, documentsQuery, evidenceConflictDispositionsQuery, evidenceConflictsQuery, evidenceGraphQuery, evidenceRequestHistoryQuery, evidenceRequestsQuery, identifiersQuery, invitationsQuery, messageFromApi, myInvitationsQuery, ownershipActionsQuery, passportVersionQuery, passportVersionsQuery, parseSessionInput, propertiesQuery, reviewsQuery, sourcesQuery, transactionCasesQuery } from './contract.mjs'
 
 const tenant = '11111111-1111-4111-8111-111111111111'
 
@@ -61,4 +61,8 @@ test('builds bounded property and claim queries', () => {
   assert.equal(messageFromApi(422, { detail: 'Source is withdrawn' }), 'Source is withdrawn')
   assert.equal(messageFromApi(422, { detail: 'Identifier resolution required' }), 'Identifier resolution required')
   assert.equal(messageFromApi(409, { detail: 'Offer version conflict' }), 'Offer version conflict')
+})
+
+test('uses the track certificate collection for issue and retrieval', () => {
+  assert.equal(academyCertificatesQuery('lifecycle-intro'), '/v1/academy/tracks/lifecycle-intro/certificates')
 })

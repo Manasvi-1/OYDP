@@ -7,7 +7,7 @@ function refreshProperty(propertyId: string) {
   revalidatePath(`/properties/${propertyId}`)
 }
 import { ApiError, callPropertyApi, callPropertyUpload, MAX_DOCUMENT_BYTES } from '../lib/api'
-import { parseSessionInput, UUID } from '../lib/contract.mjs'
+import { academyCertificatesQuery, parseSessionInput, UUID } from '../lib/contract.mjs'
 import { parseDedupReviewInput } from '../lib/dedup.mjs'
 import { parseDispositionInput } from '../lib/disposition.mjs'
 import { clearPendingAuth, readPendingAuth } from '../lib/pending-auth'
@@ -778,4 +778,94 @@ export async function cancelEvidenceRequest(propertyId: string, requestId: strin
     bounce(`/properties/${propertyId}?tab=collaboration`, error)
   }
   refreshProperty(propertyId)
+}
+
+function refreshAcademy() {
+  revalidatePath('/academy')
+}
+
+export async function completeAcademyLesson(trackId: string, lessonId: string) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || !lessonId || trackId.includes('/') || lessonId.includes('/')) redirect('/academy')
+  try {
+    await callPropertyApi(session, `/v1/academy/tracks/${trackId}/lessons/${lessonId}/complete`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  redirect('/academy?completed=' + encodeURIComponent(lessonId))
+}
+
+export async function submitAcademyExercise(trackId: string, formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || trackId.includes('/')) redirect('/academy')
+  let result: { passed?: boolean; feedback?: string }
+  try {
+    result = await callPropertyApi(session, `/v1/academy/tracks/${trackId}/exercise/attempts`, {
+      method: 'POST',
+      body: { response_text: String(formData.get('response_text') ?? '') },
+    }) as { passed?: boolean; feedback?: string }
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  const info = result.passed
+    ? 'Exercise passed.'
+    : (result.feedback ?? 'Exercise needs another attempt.')
+  redirect(`/academy?info=${encodeURIComponent(info)}`)
+}
+
+export async function submitAcademyQuiz(trackId: string, formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || trackId.includes('/')) redirect('/academy')
+  const answers: Array<{ question_id: string; choice_id: string }> = []
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith('answer_')) continue
+    answers.push({ question_id: key.slice('answer_'.length), choice_id: String(value) })
+  }
+  let result: { passed?: boolean; score?: number; pass_mark?: number; quiz_attempts_remaining?: number }
+  try {
+    result = await callPropertyApi(session, `/v1/academy/tracks/${trackId}/quiz/attempts`, {
+      method: 'POST',
+      body: { answers },
+    }) as { passed?: boolean; score?: number; pass_mark?: number; quiz_attempts_remaining?: number }
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  const info = result.passed
+    ? `Quiz passed with score ${result.score}/${result.pass_mark}.`
+    : `Quiz score ${result.score}/${result.pass_mark}. Attempts remaining: ${result.quiz_attempts_remaining}.`
+  redirect(`/academy?info=${encodeURIComponent(info)}`)
+}
+
+export async function issueAcademyCompletion(trackId: string) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || trackId.includes('/')) redirect('/academy')
+  try {
+    await callPropertyApi(session, `/v1/academy/tracks/${trackId}/completion`, { method: 'POST' })
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  redirect('/academy?info=' + encodeURIComponent('Non-accredited completion recorded.'))
+}
+
+export async function issueAcademyCertificate(trackId: string) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!/^[a-z0-9-]{1,64}$/.test(trackId)) redirect('/academy')
+  try {
+    await callPropertyApi(session, academyCertificatesQuery(trackId), { method: 'POST' })
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  redirect('/academy?info=' + encodeURIComponent('Course-completion certificate issued.'))
 }

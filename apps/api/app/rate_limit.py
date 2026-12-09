@@ -71,7 +71,8 @@ def enforce_rate_limit(
     window = _window_seconds()
     limit = _max_requests()
     now = time.monotonic()
-    key = f'{_caller_key(request, authorization)}|{request.method}|{request.url.path}'
+    route_path = getattr(request.scope.get('route'), 'path', request.url.path)
+    key = f'{_caller_key(request, authorization)}|{request.method}|{route_path}'
     with _lock:
         bucket = _buckets[key]
         while bucket and now - bucket[0] >= window:
