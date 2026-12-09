@@ -930,7 +930,7 @@ END $$;
 REVOKE ALL ON FUNCTION public.add_transaction_case_comment(uuid, uuid, uuid, uuid, text) FROM PUBLIC;
 
 CREATE FUNCTION public.open_transaction_case_review(
-  t uuid, p uuid, c uuid, reviewer text, scope text, instructions text)
+  t uuid, p uuid, c uuid, reviewer text, scope text, review_instructions text)
  RETURNS TABLE (
   id uuid, tenant_id uuid, property_id uuid, case_id uuid, requested_of_subject text,
   review_scope text, status text, instructions text, created_by text, created_at timestamptz,
@@ -943,11 +943,11 @@ DECLARE
  new_id uuid;
 BEGIN
  reviewer := nullif(btrim(reviewer), '');
- instructions := btrim(instructions);
+ review_instructions := btrim(review_instructions);
  IF t IS DISTINCT FROM nullif(current_setting('app.tenant_id', true), '')::uuid OR actor IS NULL
   OR p IS NULL OR c IS NULL OR reviewer IS NULL OR length(reviewer) NOT BETWEEN 1 AND 255
   OR scope IS NULL OR scope NOT IN ('evidence','documents','offers','full_case')
-  OR instructions IS NULL OR length(instructions) NOT BETWEEN 1 AND 5000 OR instructions ~ '[[:cntrl:]]' THEN
+  OR review_instructions IS NULL OR length(review_instructions) NOT BETWEEN 1 AND 5000 OR review_instructions ~ '[[:cntrl:]]' THEN
   RAISE EXCEPTION 'Invalid case review' USING ERRCODE = '22023';
  END IF;
  IF NOT public.case_actor_can_manage(t, p, c) THEN
@@ -963,7 +963,7 @@ BEGIN
 
  INSERT INTO public.transaction_case_review_requests (
   tenant_id, property_id, case_id, requested_of_subject, review_scope, instructions, created_by)
- VALUES (t, p, c, reviewer, scope, instructions, actor)
+ VALUES (t, p, c, reviewer, scope, review_instructions, actor)
  RETURNING transaction_case_review_requests.id INTO new_id;
 
  INSERT INTO public.property_audit_events (tenant_id, property_id, actor_subject, event_type)
@@ -1487,7 +1487,7 @@ BEGIN
  VALUES (t, p, actor, 'case_history.exported', consent);
 
  RETURN QUERY
- SELECT ae.event_type, ae.actor_subject, ae.recorded_at, ae.target_subject,
+ SELECT ae.event_type, ae.actor_subject, ae.created_at, ae.target_subject,
   CASE
    WHEN ae.event_type LIKE 'case_offer.%' AND vis = 'summary' THEN 'offer_event_redacted'
    WHEN ae.event_type LIKE 'case_offer.%' AND vis = 'collaboration' THEN 'offer_event_redacted'
@@ -1526,7 +1526,7 @@ BEGIN
          'case_participant.added','case_participant.activated','case_participant.revoked',
          'case_history.exported'))
    )
- ORDER BY ae.recorded_at ASC, ae.event_type ASC
+ ORDER BY ae.created_at ASC, ae.event_type ASC
  LIMIT 500;
 END $$;
 REVOKE ALL ON FUNCTION public.export_transaction_case_history(uuid, uuid, uuid) FROM PUBLIC;
