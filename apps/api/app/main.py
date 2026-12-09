@@ -2259,6 +2259,14 @@ def get_passport_version(property_id: UUID, version_id: UUID, access=Depends(aut
     return present_passport_version(row)
 
 
+def enqueue_task_notifications(conn, property_id: UUID, task_id: UUID) -> None:
+    call_trusted(
+        conn,
+        f"""SELECT public.enqueue_ownership_action_notifications({_TENANT}, %s, %s) AS enqueued""",
+        (property_id, task_id),
+    )
+
+
 @app.post('/v1/properties/{property_id}/ownership-actions', status_code=201, response_model=OwnershipActionRecord)
 def open_ownership_action(property_id: UUID, payload: OwnershipActionCreate,
                           access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
@@ -2271,12 +2279,7 @@ def open_ownership_action(property_id: UUID, payload: OwnershipActionCreate,
         f"""SELECT * FROM public.open_ownership_action_task({_TENANT}, %s, %s, %s, %s, %s)""",
         (property_id, payload.title, payload.body, payload.assignee_subject, payload.due_at),
     )
-    # Opted-in reminders enqueue only for region-supported properties and opted-in channels.
-    call_trusted(
-        conn,
-        f"""SELECT public.enqueue_ownership_action_notifications({_TENANT}, %s, %s) AS enqueued""",
-        (property_id, row['id']),
-    )
+    enqueue_task_notifications(conn, property_id, row['id'])
     return present_ownership_action(row)
 
 
@@ -2487,6 +2490,7 @@ def accept_ownership_action_suggestion(
             payload.due_at,
         ),
     )
+    enqueue_task_notifications(conn, property_id, row['id'])
     return present_ownership_action(row)
 
 

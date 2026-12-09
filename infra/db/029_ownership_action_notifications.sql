@@ -2,7 +2,7 @@
 -- Channel preferences, enqueue/dedupe, delivery state, quiet periods, retry,
 -- and cancellation on opt-out / task cancel / assignee or membership revocation.
 -- Message previews never include task title, body, property label, or evidence.
--- Follows 025_collaboration_invitations_evidence_requests.sql.
+-- Follows 028_academy_course_completion.sql.
 -- Workspace completion still records task state only (no ownership/title effect).
 
 -- ---------------------------------------------------------------------------
@@ -15,11 +15,15 @@ CREATE FUNCTION public.ownership_action_region_supported(jurisdiction text)
  SET search_path = pg_catalog, pg_temp AS $$
   SELECT CASE
     WHEN jurisdiction IS NULL THEN false
-    WHEN btrim(jurisdiction) IN (
-      'Bengaluru Urban', 'Bengaluru Rural', 'Bangalore Urban', 'Bangalore Rural',
-      'Hyderabad', 'KA', 'Karnataka',
-      'Mysuru', 'Mysore', 'Mangaluru', 'Mangalore', 'Hubballi', 'Belagavi',
-      'Kalaburagi', 'Ballari', 'Tumakuru', 'Shivamogga', 'Davanagere', 'Udupi'
+    -- Karnataka District Portal: https://karnataka.s3waas.gov.in/
+    WHEN lower(btrim(jurisdiction)) IN (
+      'bagalkote', 'ballari', 'belagavi', 'bengaluru rural', 'bengaluru urban', 'bidar',
+      'chamarajanagara', 'chikkaballapura', 'chikkamagaluru', 'chitradurga', 'dakshina kannada',
+      'davanagere', 'dharwad', 'gadag', 'hassan', 'haveri', 'kalaburagi', 'kodagu', 'kolar',
+      'koppal', 'mandya', 'mysuru', 'raichur', 'ramanagara', 'bengaluru south', 'shivamogga',
+      'tumakuru', 'udupi', 'uttara kannada', 'vijayanagara', 'vijayapura', 'yadgir',
+      'bagalkot', 'bangalore rural', 'bangalore urban', 'davangere', 'hubballi', 'kalaburgi',
+      'kolara', 'mangaluru', 'mangalore', 'mysore', 'vijayanagar', 'hyderabad', 'ka', 'karnataka'
     ) THEN true
     WHEN btrim(jurisdiction) ~* '^(bengaluru|bangalore|karnataka|ka)([[:space:]].*)?$' THEN true
     WHEN btrim(jurisdiction) ~* 'hyderabad' THEN true

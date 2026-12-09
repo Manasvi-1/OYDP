@@ -2454,6 +2454,13 @@ def test_ownership_action_rule_suggestions_require_ack_and_source_context(api, p
     assert missing_ack.status_code == 422, missing_ack.text
     assert missing_ack.json()['detail'] == 'Acknowledgment required'
 
+    as_subject(peer)
+    opted_in = api.put(
+        '/v1/notification-preferences', headers=headers, json={'channel': 'in_app', 'opted_in': True},
+    )
+    assert opted_in.status_code == 200, opted_in.text
+    as_subject('alice')
+
     accepted = api.post(
         f'/v1/properties/{pid}/ownership-actions/from-suggestion',
         headers=headers,
@@ -2461,6 +2468,7 @@ def test_ownership_action_rule_suggestions_require_ack_and_source_context(api, p
             'rule_version_id': version_id,
             'acknowledgment_text': ack,
             'assignee_subject': peer,
+            'due_at': (now + timedelta(days=2)).isoformat(),
         },
     )
     assert accepted.status_code == 201, accepted.text
@@ -2475,6 +2483,14 @@ def test_ownership_action_rule_suggestions_require_ack_and_source_context(api, p
     assert task['ownership_changed'] is False
     assert task['legal_effect'] == 'none'
     assert task['assignee_subject'] == peer
+
+    as_subject(peer)
+    inbox = api.get('/v1/notifications', headers=headers)
+    assert inbox.status_code == 200, inbox.text
+    assert {
+        row['event_kind'] for row in inbox.json()['items'] if row['task_id'] == task['id']
+    } == {'assignment', 'due_reminder'}
+    as_subject('alice')
 
     duplicate = api.post(
         f'/v1/properties/{pid}/ownership-actions/from-suggestion',
@@ -3313,7 +3329,7 @@ def test_email_worker_acknowledges_sink_and_preserves_due_time(api, private_reco
         assert response.status_code == 200, response.text
 
     as_subject(creator)
-    prop = api.post('/v1/properties', headers=headers, json={'label': 'Worker private property', 'jurisdiction': 'Bengaluru Urban'})
+    prop = api.post('/v1/properties', headers=headers, json={'label': 'Worker private property', 'jurisdiction': 'Hassan'})
     assert prop.status_code == 201, prop.text
     due_at = datetime.now(timezone.utc) + timedelta(days=4)
     task = api.post(f"/v1/properties/{prop.json()['id']}/ownership-actions", headers=headers, json={
