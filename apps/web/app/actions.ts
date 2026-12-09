@@ -780,6 +780,10 @@ export async function cancelEvidenceRequest(propertyId: string, requestId: strin
   refreshProperty(propertyId)
 }
 
+function refreshAcademy() {
+  revalidatePath('/academy')
+}
+
 export async function completeAcademyLesson(trackId: string, lessonId: string) {
   const session = await readSession()
   if (!session) redirect('/')

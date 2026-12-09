@@ -102,7 +102,13 @@ export default async function AcademyPage({
         activeLesson = await callPropertyApi(session, academyLessonQuery(TRACK_ID, focusId)) as Lesson
       }
       if (progress.lessons_complete) {
-        exercise = await callPropertyApi(session, academyExerciseQuery(TRACK_ID)) as typeof exercise
+        exercise = await callPropertyApi(session, academyExerciseQuery(TRACK_ID)) as {
+          label: string
+          jurisdiction: string
+          caution: string
+          deal_prompt: string
+          fixture_id: string
+        }
       }
       if (progress.exercise_passed && progress.can_retry_quiz) {
         const quiz = await callPropertyApi(session, academyQuizQuery(TRACK_ID)) as { questions: QuizQuestion[] }
