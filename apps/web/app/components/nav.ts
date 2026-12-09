@@ -13,6 +13,7 @@ export const WORKSPACE_NAV: NavItem[] = [
   { href: '/diligence', label: 'Diligence' },
   { href: '/activity', label: 'Activity' },
   { href: '/engines', label: 'Engine directory' },
+  { href: '/academy', label: 'Academy' },
   { href: '/decision', label: 'Decision preview' },
   { href: '/settings', label: 'Settings' },
 ]

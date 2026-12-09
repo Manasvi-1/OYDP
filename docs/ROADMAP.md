@@ -29,7 +29,7 @@ Controlled master blueprint (2026-10-16), 13-engine product specification, and g
 - [ ] E04 Living Property Passport
 - [ ] E05 Ownership Action Engine
 - [ ] E02 Source-grounded AI Advisor
-- [ ] E06 Real Estate Academy
+- [~] E06 Real Estate Academy (lifecycle-intro course completion partial)
 
 ## Milestone 3 — Spatial and financial decision support
 - [ ] E07 GIS with CRS/source attribution

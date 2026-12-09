@@ -64,7 +64,7 @@ Thirteen engines are **planned release commitments**. None are production-comple
 | **E03** | Transaction & Legal Workspace | Bounded diligence requests and notes only. Not offers, payments, or legal conclusions |
 | **E04** | Living Property Passport | Planned |
 | **E05** | Ownership Action Engine | Partial. Manual tasks plus acknowledged rule-driven suggestions; not ownership transfer |
-| **E06** | OYDP Real Estate Academy | Planned |
+| **E06** | OYDP Real Estate Academy | Partial (E06.3 course-completion certificates) |
 | **E07** | SpatialLedger GIS Intelligence | Planned |
 | **E08** | Property Valuation & Market Intelligence | Planned |
 | **E09** | AI Layout & Architecture Concept Studio | Planned |

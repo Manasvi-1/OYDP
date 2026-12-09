@@ -779,3 +779,74 @@ export async function cancelEvidenceRequest(propertyId: string, requestId: strin
   }
   refreshProperty(propertyId)
 }
+
+export async function completeAcademyLesson(trackId: string, lessonId: string) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || !lessonId || trackId.includes('/') || lessonId.includes('/')) redirect('/academy')
+  try {
+    await callPropertyApi(session, `/v1/academy/tracks/${trackId}/lessons/${lessonId}/complete`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  redirect('/academy')
+}
+
+export async function submitAcademyExercise(trackId: string, formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || trackId.includes('/')) redirect('/academy')
+  try {
+    const result = await callPropertyApi(session, `/v1/academy/tracks/${trackId}/exercise/attempts`, {
+      method: 'POST',
+      body: { response_text: String(formData.get('response_text') ?? '') },
+    }) as { passed?: boolean; feedback?: string }
+    refreshAcademy()
+    const info = result.passed
+      ? 'Exercise passed.'
+      : (result.feedback ?? 'Exercise needs another attempt.')
+    redirect(`/academy?info=${encodeURIComponent(info)}`)
+  } catch (error) {
+    bounce('/academy', error)
+  }
+}
+
+export async function submitAcademyQuiz(trackId: string, formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || trackId.includes('/')) redirect('/academy')
+  const answers: Array<{ question_id: string; choice_id: string }> = []
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith('answer_')) continue
+    answers.push({ question_id: key.slice('answer_'.length), choice_id: String(value) })
+  }
+  try {
+    const result = await callPropertyApi(session, `/v1/academy/tracks/${trackId}/quiz/attempts`, {
+      method: 'POST',
+      body: { answers },
+    }) as { passed?: boolean; score?: number; pass_mark?: number; quiz_attempts_remaining?: number }
+    refreshAcademy()
+    const info = result.passed
+      ? `Quiz passed with score ${result.score}/${result.pass_mark}.`
+      : `Quiz score ${result.score}/${result.pass_mark}. Attempts remaining: ${result.quiz_attempts_remaining}.`
+    redirect(`/academy?info=${encodeURIComponent(info)}`)
+  } catch (error) {
+    bounce('/academy', error)
+  }
+}
+
+export async function issueAcademyCompletion(trackId: string) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || trackId.includes('/')) redirect('/academy')
+  try {
+    await callPropertyApi(session, `/v1/academy/tracks/${trackId}/completion`, { method: 'POST' })
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  redirect('/academy?info=' + encodeURIComponent('Non-accredited completion recorded.'))
+}
