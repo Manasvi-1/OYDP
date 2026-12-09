@@ -1,7 +1,8 @@
 # Sprint status
 
-**Sprint focus:** Phase 0 ledger matches clean `origin/main` @ `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. Dedup (PR #45) is merged. `/showcase` (PR #46) is a **static mockup**. E04 and E05 stay **Planned**.  
-**Date:** 2026-12-04. Tests were not re-run in this refresh.
+**Sprint focus (historical 2026-12-04):** Phase 0 ledger matched clean `origin/main` @ `078e5a6`. Dedup (PR #45) and `/showcase` (PR #46) were on main.  
+**Current tip:** `origin/main` includes E04/E05 partial slices through PR #60/#70 (`024`–`026`). Prefer `docs/ENGINE_REGISTER.md` over this dated sprint note.  
+**Date:** 2026-12-09 docs sync. Tests for this refresh were not re-run here.
 
 ## Goals
 
@@ -19,7 +20,7 @@
 | Evidence conflict dispositions | VERIFIED on main (PR #43/#44) |
 | Property dedup candidates (no auto-merge) | On main (PR #45, API 0.20.0, migration 023). CI jobs passed. Local 161/118/web 54 not re-run |
 | `/showcase` | On main (PR #46). Evidence label **static mockup**. Not an engine |
-| E04 Living Property Passport / E05 Ownership Action Engine | **Planned** on this SHA. Not in this sprint |
+| E04 Living Property Passport / E05 Ownership Action Engine | **Partial** on current main (`024`/`026`). Historical sprint treated them as Planned |
 | Live Keycloak verification | Blocked |
 | Next.js 15.5.29 (PR #42) | MERGEABLE, separate dependency. Not folded into the ledger PR |
 | GA readiness | Not in sprint — gates open |
@@ -35,6 +36,6 @@
 - Automatic property merge (out of scope until designed).
 - T-NEXT-009 is CI-proving only — not production acceptance.
 - Scanner adapter, live IdP, independent review, distributed rate limiting.
-- Engines E02 and E04–E13, including E04 and E05, still planned.
+- Engines E02 and E06–E13 still planned. E03/E04/E05 are partial on main.
 - Four regions stay commitments: Bengaluru Urban, Bengaluru Rural, other Karnataka districts, Hyderabad.
 - `apps/web/README.md` still says API 0.19.0. `BUILD_PLAN.md` still describes pre-#45 main.
