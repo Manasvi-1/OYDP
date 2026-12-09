@@ -4159,6 +4159,442 @@
         }
       }
     },
+    "/v1/ownership-action-rules": {
+      "post": {
+        "summary": "Create Ownership Action Rule",
+        "description": "Create a draft rule version. Publish before it can suggest tasks.",
+        "operationId": "create_ownership_action_rule_v1_ownership_action_rules_post",
+        "parameters": [
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipActionRuleCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipActionRuleVersionRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List Ownership Action Rules",
+        "operationId": "list_ownership_action_rules_v1_ownership_action_rules_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipActionRuleVersionPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ownership-action-rules/versions/{version_id}/publish": {
+      "post": {
+        "summary": "Publish Ownership Action Rule",
+        "operationId": "publish_ownership_action_rule_v1_ownership_action_rules_versions__version_id__publish_post",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipActionRuleVersionRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ownership-action-rules/versions/{version_id}/withdraw": {
+      "post": {
+        "summary": "Withdraw Ownership Action Rule",
+        "operationId": "withdraw_ownership_action_rule_v1_ownership_action_rules_versions__version_id__withdraw_post",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipActionRuleWithdraw"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipActionRuleVersionRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/properties/{property_id}/ownership-action-suggestions": {
+      "get": {
+        "summary": "List Ownership Action Suggestions",
+        "description": "Return published, currently effective rules for this property jurisdiction with source context.",
+        "operationId": "list_ownership_action_suggestions_v1_properties__property_id__ownership_action_suggestions_get",
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Property Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipActionSuggestionPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/properties/{property_id}/ownership-actions/from-suggestion": {
+      "post": {
+        "summary": "Accept Ownership Action Suggestion",
+        "description": "Create a suggested task only after exact acknowledgment of the published rule source context.",
+        "operationId": "accept_ownership_action_suggestion_v1_properties__property_id__ownership_actions_from_suggestion_post",
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Property Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipActionSuggestionAccept"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipActionRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/properties/{property_id}/invitations": {
       "post": {
         "summary": "Create Invitation",
@@ -10975,7 +11411,10 @@
           },
           "source_kind": {
             "type": "string",
-            "const": "user_defined",
+            "enum": [
+              "user_defined",
+              "rule_suggested"
+            ],
             "title": "Source Kind"
           },
           "created_by": {
@@ -11046,6 +11485,74 @@
             "title": "Legal Effect",
             "default": "none"
           },
+          "rule_version_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Version Id"
+          },
+          "acknowledgment_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledgment Text"
+          },
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          },
+          "source_context_snapshot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Context Snapshot"
+          },
+          "source_label_snapshot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Label Snapshot"
+          },
+          "source_url_snapshot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url Snapshot"
+          },
           "notice": {
             "type": "string",
             "const": "Ownership action task only. Workspace tracking; does not change legal ownership or title.",
@@ -11072,6 +11579,615 @@
           "completion_document_id"
         ],
         "title": "OwnershipActionRecord"
+      },
+      "OwnershipActionRuleCreate": {
+        "properties": {
+          "rule_key": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Rule Key"
+          },
+          "applicability_jurisdiction": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Applicability Jurisdiction"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "suggested_title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Suggested Title"
+          },
+          "suggested_body": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Suggested Body"
+          },
+          "source_label": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source Label"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "source_context": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Source Context"
+          },
+          "acknowledgment_text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Acknowledgment Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule_key",
+          "applicability_jurisdiction",
+          "effective_from",
+          "suggested_title",
+          "suggested_body",
+          "source_label",
+          "source_context",
+          "acknowledgment_text"
+        ],
+        "title": "OwnershipActionRuleCreate"
+      },
+      "OwnershipActionRuleVersionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OwnershipActionRuleVersionRecord"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "type": "string",
+            "const": "Advisory ownership-action rule only. Not a determination that any filing is legally required; not ownership transfer.",
+            "title": "Notice",
+            "default": "Advisory ownership-action rule only. Not a determination that any filing is legally required; not ownership transfer."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "OwnershipActionRuleVersionPage"
+      },
+      "OwnershipActionRuleVersionRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "rule_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rule Id"
+          },
+          "rule_key": {
+            "type": "string",
+            "title": "Rule Key"
+          },
+          "version_number": {
+            "type": "integer",
+            "title": "Version Number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "withdrawn"
+            ],
+            "title": "Status"
+          },
+          "applicability_jurisdiction": {
+            "type": "string",
+            "title": "Applicability Jurisdiction"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "suggested_title": {
+            "type": "string",
+            "title": "Suggested Title"
+          },
+          "suggested_body": {
+            "type": "string",
+            "title": "Suggested Body"
+          },
+          "source_label": {
+            "type": "string",
+            "title": "Source Label"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "source_context": {
+            "type": "string",
+            "title": "Source Context"
+          },
+          "acknowledgment_text": {
+            "type": "string",
+            "title": "Acknowledgment Text"
+          },
+          "mandatory_claim": {
+            "type": "boolean",
+            "const": false,
+            "title": "Mandatory Claim",
+            "default": false
+          },
+          "legal_effect": {
+            "type": "string",
+            "const": "none",
+            "title": "Legal Effect",
+            "default": "none"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "withdrawn_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn By"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn At"
+          },
+          "withdrawal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawal Reason"
+          },
+          "notice": {
+            "type": "string",
+            "const": "Advisory ownership-action rule only. Not a determination that any filing is legally required; not ownership transfer.",
+            "title": "Notice",
+            "default": "Advisory ownership-action rule only. Not a determination that any filing is legally required; not ownership transfer."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "rule_id",
+          "rule_key",
+          "version_number",
+          "status",
+          "applicability_jurisdiction",
+          "effective_from",
+          "effective_to",
+          "suggested_title",
+          "suggested_body",
+          "source_label",
+          "source_url",
+          "source_context",
+          "acknowledgment_text",
+          "created_by",
+          "created_at",
+          "published_by",
+          "published_at",
+          "withdrawn_by",
+          "withdrawn_at",
+          "withdrawal_reason"
+        ],
+        "title": "OwnershipActionRuleVersionRecord"
+      },
+      "OwnershipActionRuleWithdraw": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "OwnershipActionRuleWithdraw"
+      },
+      "OwnershipActionSuggestionAccept": {
+        "properties": {
+          "rule_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rule Version Id"
+          },
+          "acknowledgment_text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Acknowledgment Text"
+          },
+          "assignee_subject": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Subject"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule_version_id",
+          "acknowledgment_text"
+        ],
+        "title": "OwnershipActionSuggestionAccept"
+      },
+      "OwnershipActionSuggestionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OwnershipActionSuggestionRecord"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "notice": {
+            "type": "string",
+            "const": "Rule-driven ownership-action suggestion only. Acknowledge source context before creating a task; suggestions are advisory and do not change legal ownership or title.",
+            "title": "Notice",
+            "default": "Rule-driven ownership-action suggestion only. Acknowledge source context before creating a task; suggestions are advisory and do not change legal ownership or title."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "OwnershipActionSuggestionPage"
+      },
+      "OwnershipActionSuggestionRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "rule_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rule Id"
+          },
+          "rule_key": {
+            "type": "string",
+            "title": "Rule Key"
+          },
+          "version_number": {
+            "type": "integer",
+            "title": "Version Number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "withdrawn"
+            ],
+            "title": "Status"
+          },
+          "applicability_jurisdiction": {
+            "type": "string",
+            "title": "Applicability Jurisdiction"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "suggested_title": {
+            "type": "string",
+            "title": "Suggested Title"
+          },
+          "suggested_body": {
+            "type": "string",
+            "title": "Suggested Body"
+          },
+          "source_label": {
+            "type": "string",
+            "title": "Source Label"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "source_context": {
+            "type": "string",
+            "title": "Source Context"
+          },
+          "acknowledgment_text": {
+            "type": "string",
+            "title": "Acknowledgment Text"
+          },
+          "mandatory_claim": {
+            "type": "boolean",
+            "const": false,
+            "title": "Mandatory Claim",
+            "default": false
+          },
+          "legal_effect": {
+            "type": "string",
+            "const": "none",
+            "title": "Legal Effect",
+            "default": "none"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "withdrawn_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn By"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn At"
+          },
+          "withdrawal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawal Reason"
+          },
+          "notice": {
+            "type": "string",
+            "const": "Rule-driven ownership-action suggestion only. Acknowledge source context before creating a task; suggestions are advisory and do not change legal ownership or title.",
+            "title": "Notice",
+            "default": "Rule-driven ownership-action suggestion only. Acknowledge source context before creating a task; suggestions are advisory and do not change legal ownership or title."
+          },
+          "already_open": {
+            "type": "boolean",
+            "title": "Already Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "rule_id",
+          "rule_key",
+          "version_number",
+          "status",
+          "applicability_jurisdiction",
+          "effective_from",
+          "effective_to",
+          "suggested_title",
+          "suggested_body",
+          "source_label",
+          "source_url",
+          "source_context",
+          "acknowledgment_text",
+          "created_by",
+          "created_at",
+          "published_by",
+          "published_at",
+          "withdrawn_by",
+          "withdrawn_at",
+          "withdrawal_reason",
+          "already_open"
+        ],
+        "title": "OwnershipActionSuggestionRecord"
       },
       "PacketClaim": {
         "properties": {

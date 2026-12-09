@@ -8,7 +8,7 @@ All 13 remain GA commitments. Only the domain foundations listed below exist in 
 | E02 | AI Property Advisor | Planned |
 | E03 | Transaction & Legal Workspace | Partial (integration-tested slice). Bounded transaction cases with visibility-scoped participants, threaded comments, professional review requests, versioned workspace-intent-only offers with advisory-lock concurrency, case-history export gated on `case_history_export` consent, plus diligence and collaboration from 025. Not binding contracts, payments, title, or legal verification |
 | E04 | Living Property Passport | Partial. Consent-gated append-only evidence snapshots (`passport_export`). Not a title certificate and `legal_ownership_asserted` is forced false |
-| E05 | Ownership Action Engine | Partial. User-defined workspace tasks with complete/cancel. `ownership_changed` is forced false and `legal_effect` stays `none`. No ownership transfer |
+| E05 | Ownership Action Engine | Partial. User-defined workspace tasks with complete/cancel, plus E05.2 published versioned rule suggestions keyed to jurisdiction/effective dates. Suggested tasks require exact acknowledgment and retain source-context snapshots. `ownership_changed` is forced false, `legal_effect` stays `none`, and `mandatory_claim` stays false. No ownership transfer |
 | E06 | Real Estate Academy | Planned |
 | E07 | SpatialLedger GIS Intelligence | Planned |
 | E08 | Property Valuation & Market Intelligence | Planned |
@@ -22,6 +22,6 @@ Shared authorization includes authenticated API context, tenant RLS, property gr
 
 Truth for this branch (E03 collaboration stacked on the passport/ownership slice; not a description of untouched `origin/main`):
 
-- **E04** and **E05** on this branch are partial via additive `infra/db/024_passport_and_ownership_actions.sql`. Passport versions snapshot evidence ids after live export consent and never assert title or legal ownership. Ownership-action tasks are workspace tracking only. E03 collaboration is additive `infra/db/025_collaboration_invitations_evidence_requests.sql`: hashed invitation tokens, scoped grant on accept, and evidence-request workflow that cannot claim legal verification. No jurisdiction rule pack and no ownership-transfer helper.
+- **E04** and **E05** on this branch are partial via additive `infra/db/024_passport_and_ownership_actions.sql` plus E05.2 `infra/db/026_ownership_action_rule_suggestions.sql`. Passport versions snapshot evidence ids after live export consent and never assert title or legal ownership. Ownership-action tasks are workspace tracking only. Published rule versions can suggest tasks after acknowledgment of source context; they never claim mandatory legal filings or transfer ownership. E03 collaboration is additive `infra/db/025_collaboration_invitations_evidence_requests.sql`: hashed invitation tokens, scoped grant on accept, and evidence-request workflow that cannot claim legal verification. No ownership-transfer helper.
 - `/showcase` (`apps/web/public/showcase/index.html`, PR #46) is a **static mockup**. It has no Property Identity API client. It does not move any engine out of Planned or Partial.
 - Coverage commitments remain Bengaluru Urban, Bengaluru Rural, other Karnataka districts, and Hyderabad. All 13 engines stay bounded launch commitments.

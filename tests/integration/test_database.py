@@ -368,6 +368,28 @@ def test_no_mfa_sensitive_routes_denied(api, private_record):
     denied_export = api.post('/v1/properties/'+pid+'/exports', headers=h)
     assert denied_export.status_code == 403
     assert 'Private record' not in denied_export.text
+    assert api.post(
+        '/v1/ownership-action-rules',
+        headers=h,
+        json={
+            'rule_key': 'mfa-blocked',
+            'applicability_jurisdiction': 'KA',
+            'effective_from': '2020-01-01T00:00:00+00:00',
+            'suggested_title': 'Blocked suggestion',
+            'suggested_body': 'Must require MFA',
+            'source_label': 'Synthetic source',
+            'source_context': 'Synthetic advisory context for MFA gate',
+            'acknowledgment_text': 'I acknowledge this is advisory only',
+        },
+    ).status_code == 403
+    assert api.post(
+        '/v1/properties/'+pid+'/ownership-actions/from-suggestion',
+        headers=h,
+        json={
+            'rule_version_id': str(uuid4()),
+            'acknowledgment_text': 'I acknowledge this is advisory only',
+        },
+    ).status_code == 403
 
 
 def test_share_audit_failure_is_atomic(api, private_record):
@@ -430,7 +452,7 @@ def test_migration_attributes_only_audited_records(tmp_path):
             for pid in (known,unknown):
                 conn.execute("INSERT INTO properties(id,tenant_id,label,jurisdiction) VALUES(%s,%s,'Legacy','KA')",(pid,A))
             conn.execute("INSERT INTO property_audit_events(tenant_id,property_id,actor_subject,event_type) VALUES(%s,%s,'alice','property.created')",(A,known))
-        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_transaction_legal_workspace.sql']
+        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_ownership_action_rule_suggestions.sql','027_transaction_legal_workspace.sql']
         provision_runtime(upgrade,PASSWORD)
         with psycopg.connect(make_conninfo(upgrade,user='oydp_app',password=PASSWORD)) as conn:
             conn.execute("SELECT set_config('app.tenant_id',%s,true),set_config('app.subject_id','alice',true)",(str(A),))
@@ -2300,6 +2322,7 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
     assert task['legal_effect'] == 'none'
     assert task['source_kind'] == 'user_defined'
     assert task['assignee_subject'] == peer
+    assert task['rule_version_id'] is None
     assert 'does not change legal ownership' in task['notice'].lower()
     action_id = task['id']
 
@@ -2356,6 +2379,168 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
         json={'title': 'Reader task', 'body': 'Readers must not open ownership actions'},
     )
     assert denied_reader.status_code == 404, denied_reader.text
+    as_subject('alice')
+
+
+def test_ownership_action_rule_suggestions_require_ack_and_source_context(api, private_record):
+    """E05.2: published versioned rules suggest tasks only after acknowledgment of source context."""
+    from datetime import datetime, timedelta, timezone
+
+    pid, peer, headers, share_data, as_subject = private_record
+    now = datetime.now(timezone.utc)
+    ack = 'I acknowledge this suggestion is advisory and not a legal filing requirement'
+    draft = api.post(
+        '/v1/ownership-action-rules',
+        headers=headers,
+        json={
+            'rule_key': 'ka-mutation-followup',
+            'applicability_jurisdiction': 'KA',
+            'effective_from': (now - timedelta(days=1)).isoformat(),
+            'effective_to': (now + timedelta(days=30)).isoformat(),
+            'suggested_title': 'Confirm mutation paperwork readiness',
+            'suggested_body': 'Review whether mutation papers are complete for this workspace property.',
+            'source_label': 'Synthetic KA procedural note',
+            'source_url': 'https://example.invalid/ka-mutation-note',
+            'source_context': (
+                'Synthetic source context for KA workspace follow-up. '
+                'Not a determination that mutation filing is legally required.'
+            ),
+            'acknowledgment_text': ack,
+        },
+    )
+    assert draft.status_code == 201, draft.text
+    version = draft.json()
+    assert version['status'] == 'draft'
+    assert version['mandatory_claim'] is False
+    assert version['legal_effect'] == 'none'
+    assert version['version_number'] == 1
+    version_id = version['id']
+
+    before_publish = api.get(f'/v1/properties/{pid}/ownership-action-suggestions', headers=headers)
+    assert before_publish.status_code == 200, before_publish.text
+    assert before_publish.json()['items'] == []
+
+    published = api.post(f'/v1/ownership-action-rules/versions/{version_id}/publish', headers=headers)
+    assert published.status_code == 200, published.text
+    assert published.json()['status'] == 'published'
+    assert published.json()['published_by'] == 'alice'
+
+    suggestions = api.get(f'/v1/properties/{pid}/ownership-action-suggestions', headers=headers)
+    assert suggestions.status_code == 200, suggestions.text
+    body = suggestions.json()
+    assert body['notice']
+    assert len(body['items']) == 1
+    suggestion = body['items'][0]
+    assert suggestion['id'] == version_id
+    assert suggestion['source_context']
+    assert suggestion['acknowledgment_text'] == ack
+    assert suggestion['already_open'] is False
+    assert suggestion['mandatory_claim'] is False
+
+    missing_ack = api.post(
+        f'/v1/properties/{pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={'rule_version_id': version_id, 'acknowledgment_text': 'Wrong acknowledgment'},
+    )
+    assert missing_ack.status_code == 422, missing_ack.text
+    assert missing_ack.json()['detail'] == 'Acknowledgment required'
+
+    accepted = api.post(
+        f'/v1/properties/{pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={
+            'rule_version_id': version_id,
+            'acknowledgment_text': ack,
+            'assignee_subject': peer,
+        },
+    )
+    assert accepted.status_code == 201, accepted.text
+    task = accepted.json()
+    assert task['source_kind'] == 'rule_suggested'
+    assert task['rule_version_id'] == version_id
+    assert task['acknowledgment_text'] == ack
+    assert task['acknowledged_at'] is not None
+    assert task['source_context_snapshot'] == suggestion['source_context']
+    assert task['source_label_snapshot'] == 'Synthetic KA procedural note'
+    assert task['source_url_snapshot'] == 'https://example.invalid/ka-mutation-note'
+    assert task['ownership_changed'] is False
+    assert task['legal_effect'] == 'none'
+    assert task['assignee_subject'] == peer
+
+    duplicate = api.post(
+        f'/v1/properties/{pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={'rule_version_id': version_id, 'acknowledgment_text': ack},
+    )
+    assert duplicate.status_code == 409, duplicate.text
+
+    other_jurisdiction = api.post(
+        '/v1/properties',
+        headers=headers,
+        json={'label': 'Hyderabad property', 'jurisdiction': 'Hyderabad'},
+    )
+    assert other_jurisdiction.status_code == 201, other_jurisdiction.text
+    other_pid = other_jurisdiction.json()['id']
+    mismatched = api.get(f'/v1/properties/{other_pid}/ownership-action-suggestions', headers=headers)
+    assert mismatched.status_code == 200, mismatched.text
+    assert mismatched.json()['items'] == []
+    denied_jurisdiction = api.post(
+        f'/v1/properties/{other_pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={'rule_version_id': version_id, 'acknowledgment_text': ack},
+    )
+    assert denied_jurisdiction.status_code == 422, denied_jurisdiction.text
+    assert denied_jurisdiction.json()['detail'] == 'Ownership action rule not applicable'
+
+    withdrawn = api.post(
+        f'/v1/ownership-action-rules/versions/{version_id}/withdraw',
+        headers=headers,
+        json={'reason': 'Superseded synthetic note'},
+    )
+    assert withdrawn.status_code == 200, withdrawn.text
+    assert withdrawn.json()['status'] == 'withdrawn'
+    after_withdraw = api.get(f'/v1/properties/{pid}/ownership-action-suggestions', headers=headers)
+    assert after_withdraw.status_code == 200, after_withdraw.text
+    assert after_withdraw.json()['items'] == []
+
+    stale = api.post(
+        '/v1/ownership-action-rules',
+        headers=headers,
+        json={
+            'rule_key': 'ka-expired',
+            'applicability_jurisdiction': 'KA',
+            'effective_from': (now - timedelta(days=10)).isoformat(),
+            'effective_to': (now - timedelta(days=1)).isoformat(),
+            'suggested_title': 'Expired suggestion',
+            'suggested_body': 'Must not appear after effective_to',
+            'source_label': 'Expired note',
+            'source_context': 'Expired synthetic context',
+            'acknowledgment_text': ack,
+        },
+    )
+    assert stale.status_code == 201, stale.text
+    stale_id = stale.json()['id']
+    assert api.post(f'/v1/ownership-action-rules/versions/{stale_id}/publish', headers=headers).status_code == 200
+    stale_list = api.get(f'/v1/properties/{pid}/ownership-action-suggestions', headers=headers)
+    assert stale_list.status_code == 200, stale_list.text
+    assert stale_list.json()['items'] == []
+    stale_accept = api.post(
+        f'/v1/properties/{pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={'rule_version_id': stale_id, 'acknowledgment_text': ack},
+    )
+    assert stale_accept.status_code == 422, stale_accept.text
+
+    assert api.put(f'/v1/properties/{pid}/access', headers=headers, json=share_data).status_code == 200
+    as_subject(peer)
+    reader_list = api.get(f'/v1/properties/{pid}/ownership-action-suggestions', headers=headers)
+    assert reader_list.status_code == 200, reader_list.text
+    reader_accept = api.post(
+        f'/v1/properties/{pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={'rule_version_id': version_id, 'acknowledgment_text': ack},
+    )
+    assert reader_accept.status_code == 404, reader_accept.text
     as_subject('alice')
 
 

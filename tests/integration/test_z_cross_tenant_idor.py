@@ -282,6 +282,44 @@ def test_grants_reviews_consent_export_cross_tenant(api, tenants):
         secret,
     )
     _assert_hidden(api.get(f'/v1/properties/{pid}/ownership-actions', headers=hb), secret)
+    _assert_hidden(api.get(f'/v1/properties/{pid}/ownership-action-suggestions', headers=hb), secret)
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/ownership-actions/from-suggestion',
+            headers=hb,
+            json={
+                'rule_version_id': '00000000-0000-0000-0000-000000000001',
+                'acknowledgment_text': 'Cross-tenant acknowledgment must not succeed',
+            },
+        ),
+        secret,
+    )
+    t['as_subject'](t['subjects']['a_owner'])
+    rule = api.post(
+        '/v1/ownership-action-rules',
+        headers=t['headers_a'],
+        json={
+            'rule_key': 'tenant-a-secret-rule',
+            'applicability_jurisdiction': 'Bengaluru Urban',
+            'effective_from': '2020-01-01T00:00:00+00:00',
+            'suggested_title': 'Tenant A suggestion',
+            'suggested_body': 'Must stay inside tenant A',
+            'source_label': 'Tenant A source',
+            'source_context': f'Tenant A rule context embeds {secret}',
+            'acknowledgment_text': 'I acknowledge tenant A advisory suggestion only',
+        },
+    )
+    assert rule.status_code == 201, rule.text
+    rule_id = rule.json()['id']
+    t['as_subject'](t['subjects']['b_owner'])
+    foreign_rules = api.get('/v1/ownership-action-rules', headers=hb)
+    assert foreign_rules.status_code == 200, foreign_rules.text
+    assert all(item['id'] != rule_id for item in foreign_rules.json()['items'])
+    assert secret not in foreign_rules.text
+    _assert_hidden(
+        api.post(f'/v1/ownership-action-rules/versions/{rule_id}/publish', headers=hb),
+        secret,
+    )
 
 
 def test_invitations_and_evidence_requests_cross_tenant(api, tenants):

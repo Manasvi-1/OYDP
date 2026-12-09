@@ -37,8 +37,8 @@ def test_canonical_migrations_live_under_infra_db():
     assert ROOT.is_dir()
     files = sorted(p.name for p in ROOT.glob('[0-9][0-9][0-9]_*.sql'))
     assert files[0] == '001_property_identity.sql'
-    assert files[-1] == '026_transaction_legal_workspace.sql'
-    assert len(files) == 26
+    assert files[-1] == '027_transaction_legal_workspace.sql'
+    assert len(files) == 27
 
 
 def test_migrate_rejects_reference_migrations_directory():

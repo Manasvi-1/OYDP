@@ -1,6 +1,6 @@
 ﻿-- E03 Transaction & Legal Workspace: case container, participants, threaded review,
 -- versioned offers, and consent-filtered case history export.
--- Follows 025_collaboration_invitations_evidence_requests.sql.
+-- Follows 026_ownership_action_rule_suggestions.sql (reuses 025 invitations/evidence patterns).
 -- Reuses hashed invitations and diligence evidence requests. Offers are workspace
 -- intent only — not binding contracts, payments, title, or legal verification.
 -- Counsel must expand offer effects beyond workspace_intent_only.
