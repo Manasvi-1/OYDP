@@ -8,7 +8,7 @@ All 13 remain GA commitments. Only the domain foundations listed below exist in 
 | E02 | AI Property Advisor | Planned |
 | E03 | Transaction & Legal Workspace | Partial. Diligence notes plus hashed participant invitations and diligence evidence requests. Acceptance grants existing read/write scopes. Reviews are workspace notes, not legal verification. Offers and payments remain planned |
 | E04 | Living Property Passport | Partial. Consent-gated append-only evidence snapshots (`passport_export`). Not a title certificate and `legal_ownership_asserted` is forced false |
-| E05 | Ownership Action Engine | Partial. User-defined workspace tasks with complete/cancel. `ownership_changed` is forced false and `legal_effect` stays `none`. No ownership transfer |
+| E05 | Ownership Action Engine | Partial. User-defined workspace tasks with complete/cancel plus opted-in notifications (channel preferences, enqueue/dedupe, delivery state, quiet periods, retry, cancel on opt-out/revocation; privacy-safe previews). `ownership_changed` is forced false and `legal_effect` stays `none`. No ownership transfer |
 | E06 | Real Estate Academy | Planned |
 | E07 | SpatialLedger GIS Intelligence | Planned |
 | E08 | Property Valuation & Market Intelligence | Planned |

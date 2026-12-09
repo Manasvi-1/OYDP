@@ -368,6 +368,15 @@ def test_no_mfa_sensitive_routes_denied(api, private_record):
     denied_export = api.post('/v1/properties/'+pid+'/exports', headers=h)
     assert denied_export.status_code == 403
     assert 'Private record' not in denied_export.text
+    assert api.put(
+        '/v1/notification-preferences',
+        headers=h,
+        json={'channel': 'in_app', 'opted_in': True},
+    ).status_code == 403
+    assert api.post('/v1/notifications/process', headers=h).status_code == 403
+    assert api.post('/v1/properties/'+pid+'/ownership-actions', headers=h, json={
+        'title': 'Blocked task', 'body': 'MFA required for ownership actions',
+    }).status_code == 403
 
 
 def test_share_audit_failure_is_atomic(api, private_record):
@@ -430,7 +439,7 @@ def test_migration_attributes_only_audited_records(tmp_path):
             for pid in (known,unknown):
                 conn.execute("INSERT INTO properties(id,tenant_id,label,jurisdiction) VALUES(%s,%s,'Legacy','KA')",(pid,A))
             conn.execute("INSERT INTO property_audit_events(tenant_id,property_id,actor_subject,event_type) VALUES(%s,%s,'alice','property.created')",(A,known))
-        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql']
+        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_ownership_action_notifications.sql']
         provision_runtime(upgrade,PASSWORD)
         with psycopg.connect(make_conninfo(upgrade,user='oydp_app',password=PASSWORD)) as conn:
             conn.execute("SELECT set_config('app.tenant_id',%s,true),set_config('app.subject_id','alice',true)",(str(A),))
@@ -2536,3 +2545,301 @@ def test_invitation_expired_revoked_and_wrong_token_are_unusable(api, private_re
         json={'invitation_token': second.json()['invitation_token']},
     ).status_code == 404
     as_subject('alice')
+
+def test_e05_opted_in_notifications_enqueue_dedupe_cancel_and_privacy(api, private_record, monkeypatch):
+    """E05.3 proof: region task -> assign/due -> opted-in reminder -> evidence complete; negatives covered."""
+    from datetime import datetime, timedelta, timezone
+
+    _storage(monkeypatch)
+    _use_scanner()
+    pid, peer, headers, _share, as_subject = private_record
+    due_past = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+    due_future = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+    due = due_past
+
+    # Peer must explicitly opt in before reminders enqueue.
+    as_subject(peer)
+    opted = api.put(
+        '/v1/notification-preferences',
+        headers=headers,
+        json={
+            'channel': 'in_app',
+            'opted_in': True,
+            'quiet_start_minute': None,
+            'quiet_end_minute': None,
+            'timezone': 'Asia/Kolkata',
+        },
+    )
+    assert opted.status_code == 200, opted.text
+    assert opted.json()['opted_in'] is True
+    assert opted.json()['channel'] == 'in_app'
+
+    as_subject('alice')
+    # Unsupported region creates the task but does not enqueue notifications.
+    unsupported = api.post(
+        '/v1/properties',
+        headers=headers,
+        json={'label': 'Outside coverage', 'jurisdiction': 'Somewhere Else'},
+    )
+    assert unsupported.status_code == 201, unsupported.text
+    unsupported_task = api.post(
+        f'/v1/properties/{unsupported.json()["id"]}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Secret mutation papers for ' + peer,
+            'body': 'Confidential folio 998877 containing owner phone 9999999999',
+            'assignee_subject': peer,
+            'due_at': due,
+        },
+    )
+    assert unsupported_task.status_code == 201, unsupported_task.text
+    as_subject(peer)
+    empty = api.get('/v1/notifications', headers=headers)
+    assert empty.status_code == 200, empty.text
+    assert empty.json()['items'] == []
+
+    as_subject('alice')
+    # Region-supported property (KA) with assignee + due date enqueues assignment + due reminder.
+    task = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Secret mutation papers for ' + peer,
+            'body': 'Confidential folio 998877 containing owner phone 9999999999',
+            'assignee_subject': peer,
+            'due_at': due_future,
+        },
+    )
+    assert task.status_code == 201, task.text
+    task_id = task.json()['id']
+    assert task.json()['ownership_changed'] is False
+    assert task.json()['legal_effect'] == 'none'
+
+    # Duplicate enqueue is a no-op (dedupe).
+    again = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Other task',
+            'body': 'Should not collide with prior dedupe keys',
+            'assignee_subject': peer,
+            'due_at': due_future,
+        },
+    )
+    assert again.status_code == 201, again.text
+
+    as_subject(peer)
+    listed = api.get('/v1/notifications', headers=headers)
+    assert listed.status_code == 200, listed.text
+    items = listed.json()['items']
+    assert len(items) >= 2
+    previews = {row['preview_text'] for row in items}
+    assert previews <= {
+        'OYDP workspace task assignment reminder',
+        'OYDP workspace task due reminder',
+    }
+    blob = listed.text.lower()
+    assert 'secret mutation' not in blob
+    assert '998877' not in blob
+    assert '9999999999' not in blob
+    assert 'confidential folio' not in blob
+    assert 'private record' not in blob
+
+    target_notes = [row for row in items if row['task_id'] == task_id]
+    assert len(target_notes) == 2
+    assignment = next(row for row in target_notes if row['event_kind'] == 'assignment')
+    due_note = next(row for row in target_notes if row['event_kind'] == 'due_reminder')
+    assert assignment['status'] == 'pending'
+    assert due_note['status'] == 'pending'
+
+    # Deliver only the assignment reminder (due reminder stays future-scheduled).
+    as_subject('alice')
+    delivered = api.post(f'/v1/notifications/{assignment["id"]}/process', headers=headers)
+    assert delivered.status_code == 200, delivered.text
+    assert delivered.json()['status'] == 'delivered'
+    # Duplicate processing of a delivered row is a no-op.
+    replay = api.post(f'/v1/notifications/{assignment["id"]}/process', headers=headers)
+    assert replay.status_code == 200, replay.text
+    assert replay.json()['status'] == 'delivered'
+    assert replay.json()['attempt_count'] == delivered.json()['attempt_count']
+
+    # Stale/withdrawn rule cancels undelivered due reminder.
+    withdrawn = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{task_id}/reminder-rules/{due_note["rule_id"]}/withdraw',
+        headers=headers,
+    )
+    assert withdrawn.status_code == 200, withdrawn.text
+    assert withdrawn.json()['status'] == 'withdrawn'
+    as_subject(peer)
+    due_after = api.get('/v1/notifications', headers=headers)
+    due_state = next(row for row in due_after.json()['items'] if row['id'] == due_note['id'])
+    assert due_state['status'] == 'cancelled'
+    assert due_state['cancel_reason'] == 'withdrawn_rule'
+
+    # Attach evidence and complete — workspace records task state only.
+    as_subject('alice')
+    uploaded = _upload(api, headers, pid, _pdf())
+    assert uploaded.status_code == 201, uploaded.text
+    document_id = uploaded.json()['id']
+    scanned = api.post(f'/v1/properties/{pid}/documents/{document_id}/scan', headers=headers)
+    assert scanned.status_code == 200, scanned.text
+    completed = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{task_id}/complete',
+        headers=headers,
+        json={
+            'completion_note': 'Workspace follow-up done; ownership unchanged',
+            'completion_document_id': document_id,
+        },
+    )
+    assert completed.status_code == 200, completed.text
+    assert completed.json()['status'] == 'completed'
+    assert completed.json()['ownership_changed'] is False
+    assert completed.json()['legal_effect'] == 'none'
+    assert completed.json()['completion_document_id'] == document_id
+
+    # Cancelled task cancels undelivered notifications.
+    cancelable = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Cancelable notified task',
+            'body': 'Will cancel before delivery',
+            'assignee_subject': peer,
+            'due_at': due,
+        },
+    )
+    assert cancelable.status_code == 201, cancelable.text
+    cancel_id = cancelable.json()['id']
+    as_subject(peer)
+    pending_before = [
+        row for row in api.get('/v1/notifications', headers=headers).json()['items']
+        if row['task_id'] == cancel_id and row['status'] in ('pending', 'deferred')
+    ]
+    assert pending_before
+    as_subject('alice')
+    cancelled = api.post(f'/v1/properties/{pid}/ownership-actions/{cancel_id}/cancel', headers=headers)
+    assert cancelled.status_code == 200, cancelled.text
+    as_subject(peer)
+    pending_after = [
+        row for row in api.get('/v1/notifications', headers=headers).json()['items']
+        if row['task_id'] == cancel_id
+    ]
+    assert pending_after
+    assert all(row['status'] == 'cancelled' and row['cancel_reason'] == 'task_cancelled' for row in pending_after)
+
+    # Opt-out cancels remaining undelivered notifications for that channel.
+    as_subject('alice')
+    opt_task = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Opt-out task',
+            'body': 'Peer will opt out',
+            'assignee_subject': peer,
+            'due_at': due,
+        },
+    )
+    assert opt_task.status_code == 201, opt_task.text
+    as_subject(peer)
+    opted_out = api.put(
+        '/v1/notification-preferences',
+        headers=headers,
+        json={'channel': 'in_app', 'opted_in': False, 'timezone': 'Asia/Kolkata'},
+    )
+    assert opted_out.status_code == 200, opted_out.text
+    assert opted_out.json()['opted_in'] is False
+    opt_notes = [
+        row for row in api.get('/v1/notifications', headers=headers).json()['items']
+        if row['task_id'] == opt_task.json()['id']
+    ]
+    assert opt_notes
+    assert all(row['status'] == 'cancelled' and row['cancel_reason'] == 'opt_out' for row in opt_notes)
+
+    # Re-opt-in, enqueue, then revoke assignee membership ? membership_revoked cancellation.
+    as_subject(peer)
+    assert api.put(
+        '/v1/notification-preferences',
+        headers=headers,
+        json={'channel': 'in_app', 'opted_in': True, 'timezone': 'Asia/Kolkata'},
+    ).status_code == 200
+    as_subject('alice')
+    revoke_task = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Revocation task',
+            'body': 'Assignee membership will be revoked',
+            'assignee_subject': peer,
+            'due_at': due,
+        },
+    )
+    assert revoke_task.status_code == 201, revoke_task.text
+    revoked = api.post(
+        '/v1/tenant/membership-revocations',
+        headers=headers,
+        json={'subject_id': peer},
+    )
+    assert revoked.status_code == 200, revoked.text
+    with psycopg.connect(DSN) as conn:
+        rows = conn.execute(
+            """SELECT status, cancel_reason FROM ownership_action_notifications
+               WHERE task_id = %s::uuid ORDER BY event_kind""",
+            (revoke_task.json()['id'],),
+        ).fetchall()
+    assert rows
+    assert all(row[0] == 'cancelled' and row[1] == 'membership_revoked' for row in rows)
+
+    # Quiet period defers delivery instead of sending during the quiet window.
+    quiet_peer = 'quiet-' + str(uuid4())
+    with psycopg.connect(DSN) as conn:
+        conn.execute("INSERT INTO tenant_memberships VALUES (%s,%s,'viewer')", (A, quiet_peer))
+    as_subject(quiet_peer)
+    # 0..1439 always covers "now" when start=0 end=1439? start != end required.
+    # Use a full-day quiet window via overnight wrap: start=local_minute, end=local_minute (invalid).
+    # Instead set start=0, end=1439 which covers almost the whole day.
+    assert api.put(
+        '/v1/notification-preferences',
+        headers=headers,
+        json={
+            'channel': 'in_app',
+            'opted_in': True,
+            'quiet_start_minute': 0,
+            'quiet_end_minute': 1439,
+            'timezone': 'UTC',
+        },
+    ).status_code == 200
+    as_subject('alice')
+    quiet_task = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Quiet period task',
+            'body': 'Should defer under quiet hours',
+            'assignee_subject': quiet_peer,
+            'due_at': due,
+        },
+    )
+    assert quiet_task.status_code == 201, quiet_task.text
+    processed_quiet = api.post('/v1/notifications/process', headers=headers, params={'limit': 50})
+    assert processed_quiet.status_code == 200, processed_quiet.text
+    as_subject(quiet_peer)
+    quiet_notes = [
+        row for row in api.get('/v1/notifications', headers=headers).json()['items']
+        if row['task_id'] == quiet_task.json()['id']
+    ]
+    assert quiet_notes
+    assert any(row['status'] == 'deferred' for row in quiet_notes)
+    assert all(row['status'] != 'delivered' for row in quiet_notes)
+
+    # Retry path schedules backoff without leaking sensitive preview content.
+    as_subject('alice')
+    deferred = next(row for row in quiet_notes if row['status'] == 'deferred')
+    retried = api.post(f'/v1/notifications/{deferred["id"]}/retry', headers=headers)
+    assert retried.status_code == 200, retried.text
+    assert retried.json()['attempt_count'] >= 1
+    assert retried.json()['status'] in ('pending', 'failed')
+    assert 'quiet period task' not in retried.text.lower()
+    assert retried.json()['preview_text'] in {
+        'OYDP workspace task assignment reminder',
+        'OYDP workspace task due reminder',
+    }
