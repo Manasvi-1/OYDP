@@ -1,4 +1,4 @@
-"""Deliver opted-in email notification previews to the local JSONL sink.
+"""Process due notifications and deliver opted-in email previews to the local JSONL sink.
 
 Use the migration/owner connection and run only against a database you operate.
 The notification ID is the sink's deduplication key if a write survives a crash
@@ -23,7 +23,7 @@ def deliver(dsn, sink, limit=100, tenant_id=None):
             """SELECT n.id, n.tenant_id, n.recipient_subject
                  FROM public.ownership_action_notifications n
                 WHERE (%(tenant)s::uuid IS NULL OR n.tenant_id = %(tenant)s)
-                  AND n.channel = 'email' AND n.status IN ('pending', 'deferred')
+                  AND n.status IN ('pending', 'deferred')
                   AND n.scheduled_for <= clock_timestamp()
                 ORDER BY n.scheduled_for, n.id
                 LIMIT %(limit)s
@@ -39,7 +39,10 @@ def deliver(dsn, sink, limit=100, tenant_id=None):
                 'SELECT * FROM public.process_ownership_action_notification(%s, %s)',
                 (row['tenant_id'], row['id']),
             ).fetchone()
-            if note['status'] != 'pending':
+            if note['channel'] == 'in_app' and note['status'] == 'delivered':
+                delivered += 1
+                continue
+            if note['channel'] != 'email' or note['status'] != 'pending':
                 continue
 
             delivered_at = datetime.now(timezone.utc)

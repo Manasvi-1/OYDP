@@ -22,6 +22,7 @@ from app.documents import (
 )
 from app.pagination import decode_cursor, page_scope, page_result
 from app.rate_limit import enforce_rate_limit
+from app.academy_routes import register_academy_routes
 
 
 def api_docs_enabled() -> bool:
@@ -43,7 +44,7 @@ async def lifespan(_app: FastAPI):
 _DOCS = api_docs_enabled()
 app = FastAPI(
     title='OYDP Property Identity API',
-    version='0.23.0',
+    version='0.25.0',
     lifespan=lifespan,
     docs_url='/docs' if _DOCS else None,
     redoc_url='/redoc' if _DOCS else None,
@@ -779,6 +780,16 @@ _TRUSTED_SQL = {
     'Invalid evidence request': (422, 'Invalid evidence request'),
     'Invalid evidence submission': (422, 'Invalid evidence submission'),
     'Invalid evidence review': (422, 'Invalid evidence review'),
+    'Invalid academy lesson': (422, 'Invalid academy lesson'),
+    'Invalid academy quiz': (422, 'Invalid academy quiz'),
+    'Invalid academy exercise': (422, 'Invalid academy exercise'),
+    'Invalid academy completion': (422, 'Invalid academy completion'),
+    'Invalid academy certificate': (422, 'Invalid academy certificate'),
+    'Academy track incomplete': (409, 'Academy track incomplete'),
+    'Academy prerequisites incomplete': (409, 'Academy prerequisites incomplete'),
+    'Academy completion already issued': (409, 'Academy completion already issued'),
+    'Academy certificate already active': (409, 'Academy certificate already active'),
+    'Academy quiz attempts exhausted': (429, 'Academy quiz attempts exhausted'),
     'Invalid transaction case': (422, 'Invalid transaction case'),
     'Invalid case participant': (422, 'Invalid case participant'),
     'Invalid case comment': (422, 'Invalid case comment'),
@@ -3791,3 +3802,11 @@ def export_case_history(property_id: UUID, case_id: UUID,
         'events': rows,
         'notice': CASE_HISTORY_NOTICE,
     }
+
+register_academy_routes(
+    app,
+    authorized_db=authorized_db,
+    require_mfa=require_mfa,
+    call_trusted=call_trusted,
+    tenant_placeholder=_TENANT,
+)

@@ -9,7 +9,7 @@ All 13 remain GA commitments. Only the domain foundations listed below exist in 
 | E03 | Transaction & Legal Workspace | Partial (integration-tested slice). Bounded transaction cases with visibility-scoped participants, threaded comments, professional review requests, versioned workspace-intent-only offers with advisory-lock concurrency, case-history export gated on `case_history_export` consent, plus diligence and collaboration from 025. Not binding contracts, payments, title, or legal verification |
 | E04 | Living Property Passport | Partial. Consent-gated append-only evidence snapshots (`passport_export`). Not a title certificate and `legal_ownership_asserted` is forced false |
 | E05 | Ownership Action Engine | Partial. User-defined workspace tasks with complete/cancel, plus E05.2 published versioned rule suggestions keyed to jurisdiction/effective dates. Suggested tasks require exact acknowledgment and retain source-context snapshots. Opted-in ownership-action notifications use privacy-safe previews, quiet periods and delivery states. `ownership_changed` is forced false, `legal_effect` stays `none`, and `mandatory_claim` stays false. No ownership transfer |
-| E06 | Real Estate Academy | Planned |
+| E06 | Real Estate Academy | Partial. Lifecycle-intro track with reviewed lessons, synthetic exercise, quiz, completion, and non-accredited course-completion certificates with verify/reissue |
 | E07 | SpatialLedger GIS Intelligence | Planned |
 | E08 | Property Valuation & Market Intelligence | Planned |
 | E09 | Layout & Architecture Concept Studio | Planned |

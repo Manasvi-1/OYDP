@@ -53,3 +53,9 @@ export function myInvitationsQuery(cursor?: string): string
 export function evidenceRequestsQuery(propertyId: string, cursor?: string): string
 export function evidenceRequestHistoryQuery(propertyId: string, requestId: string): string
 export function transactionCasesQuery(propertyId: string, cursor?: string): string
+export function academyTracksQuery(): string
+export function academyProgressQuery(trackId: string): string
+export function academyLessonsQuery(trackId: string): string
+export function academyLessonQuery(trackId: string, lessonId: string): string
+export function academyQuizQuery(trackId: string): string
+export function academyExerciseQuery(trackId: string): string
