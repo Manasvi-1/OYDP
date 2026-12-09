@@ -41,7 +41,6 @@ export default async function SearchPage({
 
   let items: CandidateHit[] = []
   let notice = ''
-  let pageNotice = ''
   let searchError = ''
 
   if (value.trim() && jurisdiction.trim()) {
@@ -56,10 +55,6 @@ export default async function SearchPage({
       }
       items = page.items
       notice = page.notice ?? ''
-      pageNotice =
-        page.automatic_geo_scope === 'blocked_pending_bb06'
-          ? 'Automatic geographic scope stays blocked pending BB-06. Supply the jurisdiction tag explicitly.'
-          : ''
     } catch (caught) {
       searchError = caught instanceof Error ? caught.message.slice(0, 300) : 'Search unavailable'
     }
@@ -71,12 +66,12 @@ export default async function SearchPage({
         <h1>Property candidate search</h1>
         <p className="muted">
           Search same-tenant records by jurisdiction-tagged identifiers. Results are not title verification.
+          Automatic geographic scope is blocked pending BB-06; supply the jurisdiction tag on every search.
         </p>
       </header>
       {error ? <p className="banner">{error}</p> : null}
       {searchError ? <p className="banner">{searchError}</p> : null}
       {notice ? <p className="muted">{notice}</p> : null}
-      {pageNotice ? <p className="muted">{pageNotice}</p> : null}
       <form className="panel stack" method="get" action="/search">
         <h2>Search by identifier</h2>
         <label>
