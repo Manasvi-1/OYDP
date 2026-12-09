@@ -26,12 +26,12 @@ Evidence-backed audit of `Manasvi-1/OYDP`. Labels use only: planned, UI prototyp
 
 | ID | Area | Classification | Evidence summary |
 | --- | --- | --- | --- |
-| A | Active Property Identity API (`apps/api` 0.19.0) | **real** / integration-tested (partial) | Private create/read/share, claims, corrections, write grants, documents quarantine, trusted evidence, attribution edges, evidence graph/conflicts (incl. withdrawn doc/review cites), non-title conflict dispositions, consents/export, audit outbox, diligence, owner membership revoke and application session not-before checks; audit append gated; OpenAPI check matches; portable PG suite executed this session |
+| A | Active Property Identity API (`apps/api` 0.22.0) | **real** / integration-tested (partial) | Private create/read/share, claims, corrections, write grants, documents quarantine, trusted evidence, attribution edges, evidence graph/conflicts (incl. withdrawn doc/review cites), non-title conflict dispositions, dedup candidates, consents/export, audit outbox, diligence + collaboration invitations/evidence requests, passport versions, ownership-action tasks, owner membership revoke and application session not-before checks; OpenAPI **0.22.0**; schema through **025** |
 | B | AuthN (OIDC JWKS RS256 `at+jwt`) | **real** (unit); live IdP **not independently verified** | `apps/api/app/auth.py`; loopback HTTP gated by `OYDP_OIDC_DEV_HTTP=1`; MFA `amr` + `auth_time`; SF-008 rejects `OYDP_MFA_MAX_AGE_SECONDS=0` outside loopback |
 | C | AuthZ / tenant isolation / RLS | **real** / integration-tested in CI history | `infra/db` RLS + membership; IDOR matrix on main/CI (`test_z_cross_tenant_idor.py`); local native PG **blocked** this machine (no Docker / no `TEST_DATABASE_URL`) |
 | D | Document ACL / quarantine | **real** fail-closed; scanner **placeholder/BLOCKED** | AES-GCM seal, quarantined insert, download only `scan_state=pass`; `get_document_scanner()` returns `None` |
 | E | `apps/web` Property Intelligence Workspace | **real** / partial | Next.js OIDC loopback, httpOnly session cookies, property/evidence/diligence/audit UI; CSP; Playwright e2e scripts present; live Keycloak enrollment **BLOCKED** without Docker |
-| F | Engines E02, E04–E13 | **planned** / missing product workflows | `docs/ENGINE_REGISTER.md`; web Engines page discloses Planned |
+| F | Engines E02, E06–E13 planned; E03–E05 partial | **planned** / **partial** | `docs/ENGINE_REGISTER.md`; BB-01 decision 2026-12-09 |
 | G | Root `oydp/` + `migrations/` | **frozen reference** (PR #1) | `scripts/migrate.py` rejects root path; separately tested; not interchangeable with `apps/api` |
 
 ## Claim verification matrix

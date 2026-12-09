@@ -5,23 +5,26 @@ Controlling product scope: `docs/reference/06-25_OYDP_Master_Consolidated_Bluepr
 Status labels: `NOT_STARTED` | `IN_PROGRESS` | `IMPLEMENTED` | `TESTED` | `VERIFIED` | `BLOCKED` | `DEFERRED`.  
 Evidence labels for surfaces: planned / UI prototype / static mockup / placeholder / generated source / executable implementation / integration-tested / production-hardened / independently reviewed.
 
-Updated: 2026-12-04. Evidence SHA: `origin/main` `078e5a605955cb2c2a3ac7675819d63bc96db6a6` (PR #46). Dedup merge: `3d1e97af010a3b34cd7f803a9769b5e429044806` (PR #45). This refresh did not re-run tests.
+Updated: 2026-12-09 (BB-01). Evidence tip: `origin/main` `2d0d2b0` (post-#63). Active OpenAPI **0.22.0**; schema **001–025**. Docs refresh; tests not re-run in this session.
 
 ## Surface status
 
 | Surface | Evidence label | Task status | Notes |
 | --- | --- | --- | --- |
-| E01 Property Identity API | executable implementation / integration-tested (partial) | VERIFIED (CI on #45/#46; jobs passed, counts not re-read) | API 0.20.0 on this SHA. Local 161/118 counts are the 2026-11-26 session, not re-run 2026-12-04 |
-| Tenant RLS + membership | integration-tested (CI `postgres:16`) | VERIFIED in active DB CI on #45/#46 | Not re-run here. PostGIS IDOR remains T-NEXT-009 BLOCKED |
+| E01 Property Identity API | executable implementation / integration-tested (partial) | VERIFIED (CI history through #63/#64; counts not re-read this session) | API **0.22.0** on main. Local historical counts not re-run for BB-01 |
+| Tenant RLS + membership | integration-tested (PostGIS CI-proving #48) | VERIFIED in active DB CI history | Production PostGIS acceptance still open |
 | OIDC JWKS validation | executable implementation | TESTED (units, historical) | Live IdP BLOCKED |
 | MFA freshness + SF-008 | executable implementation | TESTED (units + route gates, historical) | Live emission BLOCKED |
-| Cross-tenant IDOR matrix | integration-tested (active CI `postgres:16`; earlier native PG @ fc25eed) | VERIFIED in CI history | T-NEXT-009 PostGIS path still BLOCKED. Not re-run here |
+| Cross-tenant IDOR matrix | integration-tested (active PostGIS CI #48; earlier native PG @ fc25eed) | VERIFIED in CI history | Production PostGIS acceptance still open. Not re-run for BB-01 |
 | Documents quarantine/encryption | executable implementation | TESTED (units); CI history for ACL | Scanner BLOCKED |
 | Audit outbox/ledger | executable implementation | VERIFIED in CI history | External WORM DEFERRED |
-| E03 diligence (bounded) | executable implementation (partial) | TESTED in CI history | Not offers/legal conclusions |
-| `apps/web` authenticated workspace | executable implementation (partial) | TESTED (web CI on #45/#46; local history) | PR #5 merged workspace heritage. Not re-run here |
+| E03 diligence + collaboration (bounded) | executable implementation (partial) | TESTED in CI history (#62) | Diligence + hashed invitations/evidence requests. Not offers/legal conclusions |
+| E04 passport versions (bounded) | executable implementation (partial) | TESTED in CI history (#60) | Non-title; migration 024 |
+| E05 ownership-action tasks (bounded) | executable implementation (partial) | TESTED in CI history (#60) | Non-transfer; `legal_effect=none` |
+| `apps/web` authenticated workspace | executable implementation (partial) | TESTED (web CI history; Playwright #49) | Not a finished product UI |
 | `/showcase` | static mockup | IMPLEMENTED | PR #46 standalone HTML. No API client. Not an engine |
-| E02, E04–E13 | planned | NOT_STARTED | E04 and E05 stay Planned on this SHA. No passport or collaboration migration in `infra/db` |
+| Phase 1 synthetic engineering | integration-tested (synthetic) | CLOSED (engineering only) | BB-01 / [`PHASE1_EXIT.md`](PHASE1_EXIT.md). Release gates open |
+| E02, E06–E13 | planned | NOT_STARTED | Launch commitments only |
 | Root reference backend | frozen | DEFERRED (do not evolve) | Green reference CI is not active-API acceptance |
 
 ## Task register
@@ -57,4 +60,4 @@ Updated: 2026-12-04. Evidence SHA: `origin/main` `078e5a605955cb2c2a3ac7675819d6
 
 ## Next eligible task after this session
 
-See `BUILD_LEDGER.md`. **T-NEXT-009** is **CI-proving** on `3c6ec76` via Active database security run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) (294 cases, 0 skipped, 0 failed). That is not production acceptance, independent review, or E07. **T-E01-DEDUP-1** is on main. **`/showcase` is a static mockup**. **E04 and E05 remain Planned.** **T-SEC-006** remains BLOCKED (live IdP). PR **#42** stays a separate dependency. Do not fake scanner pass or GA. Automatic property merge remains out of scope.
+See `BUILD_LEDGER.md` and BB-01 decision (2026-12-09). **T-NEXT-009** is **CI-proving** (not production acceptance). Synthetic Phase 1 engineering is **closed** on schema 025. **E03–E05** are partial on main. **E02 / E06–E13** remain planned. **T-SEC-006** remains BLOCKED (live IdP). Target remaining browser, authority, and operational gaps in `RELEASE_READINESS.md`. Do not fake scanner pass or GA. Automatic property merge remains out of scope.

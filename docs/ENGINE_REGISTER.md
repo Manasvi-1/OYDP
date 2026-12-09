@@ -20,8 +20,10 @@ All 13 remain GA commitments. Only the domain foundations listed below exist in 
 
 Shared authorization includes authenticated API context, tenant RLS, property grants, creator-managed sharing/revocation, and atomic audit outbox records. Document delivery remains a domain policy only. No engine is declared complete. No public deployment, official integration, legal title certification or paid pilot is implied.
 
-Truth for this branch (E03 collaboration stacked on the passport/ownership slice; not a description of untouched `origin/main`):
+Truth for current `main` (merge history through PRs #60–#64; schema through migration **025**; active OpenAPI **0.22.0**):
 
-- **E04** and **E05** on this branch are partial via additive `infra/db/024_passport_and_ownership_actions.sql`. Passport versions snapshot evidence ids after live export consent and never assert title or legal ownership. Ownership-action tasks are workspace tracking only. E03 collaboration is additive `infra/db/025_collaboration_invitations_evidence_requests.sql`: hashed invitation tokens, scoped grant on accept, and evidence-request workflow that cannot claim legal verification. No jurisdiction rule pack and no ownership-transfer helper.
+- **E04** and **E05** are partial via `infra/db/024_passport_and_ownership_actions.sql` (PR #60). Passport versions snapshot evidence ids after live export consent and never assert title or legal ownership. Ownership-action tasks are workspace tracking only.
+- **E03** collaboration is partial via `infra/db/025_collaboration_invitations_evidence_requests.sql` (PR #62): hashed invitation tokens, scoped grant on accept, and evidence-request workflow that cannot claim legal verification. No jurisdiction rule pack and no ownership-transfer helper.
 - `/showcase` (`apps/web/public/showcase/index.html`, PR #46) is a **static mockup**. It has no Property Identity API client. It does not move any engine out of Planned or Partial.
 - Coverage commitments remain Bengaluru Urban, Bengaluru Rural, other Karnataka districts, and Hyderabad. All 13 engines stay bounded launch commitments.
+- Synthetic Phase 1 engineering milestone vs open release gates: [`docs/engineering/DECISION_LOG.md`](engineering/DECISION_LOG.md) (2026-12-09 BB-01).

@@ -2,6 +2,34 @@
 
 Architecture and delivery decisions with rationale. Newest first.
 
+## 2026-12-09 — BB-01: Phase 1 synthetic engineering milestone vs release gates
+
+**Decision:** Treat the **Phase 1 synthetic engineering milestone** as **closed** on `main` after PR **#63** (schema through migration **025**, active API OpenAPI **0.22.0**, walkthrough/guards refreshed for the 025 baseline). Keep **release / pilot qualification gates** explicitly **open**.
+
+**What closed (synthetic engineering only):**
+
+- Disposable-database synthetic Bengaluru Urban walkthrough and guard/integration path on active `apps/api` + `infra/db` through migration **025** ([`PHASE1_EXIT.md`](PHASE1_EXIT.md), [`PHASE1_PR4_SYNTHETIC_WALKTHROUGH.md`](PHASE1_PR4_SYNTHETIC_WALKTHROUGH.md)).
+- Bounded evidence-graph projection, conflict/disposition workspace signals, MFA negatives on correction/export/scan for a valid non-MFA token, PostGIS **CI-proving** (#48), and Playwright browser CI (#49) as adjacent engineering lanes — not as production acceptance.
+- Documented engine availability from merge history: E01 partial; E03 partial (diligence + hashed invitations + evidence requests, #62 / migration **025**); E04/E05 partial (passport versions + non-title ownership tasks, #60 / migration **024**).
+
+**What remains open (release / pilot):**
+
+- Live IdP enrollment, factor enrollment, and provider token revocation.
+- Production malware scanner, production PostGIS acceptance, external immutable audit archive, privacy deletion/retention/restore, and independent security review.
+- Broader evidence-graph depth, high-risk route/browser coverage beyond the synthetic journey, and full E03 case/offer/threaded-review/export workflows.
+- Engines E02 and E06–E13 product workflows; E03–E05 remain non-title, non-transfer, non-legal-ownership commitments.
+
+**Truth sources (prefer over narrative docs):**
+
+1. `apps/api/openapi.json` / `apps/api/app/main.py` for API version.
+2. `infra/db/` migration tree for schema ceiling.
+3. GitHub merge history on `main` for engine availability.
+4. [`ENGINE_REGISTER.md`](../ENGINE_REGISTER.md) for engine maturity wording.
+
+**Rejected alternative:** Leave walkthrough “Not closed” wording as the only Phase 1 status — that conflates the synthetic engineering exit with unclosed release gates and recreates the documentation drift BB-01 fixes.
+
+**Status:** Accepted for documentation and planning. Does **not** approve GA, production, title verification, or independent audit.
+
 ## 2026-11-11 — Merge main into interview branch before expanding scope
 
 **Decision:** Reconcile `feat/interview-demo-workspace` with `origin/main` before further feature work and before treating PR #22 as security-complete on its tip.  

@@ -58,20 +58,20 @@ Guard tests do not need a database. The integration test skips when `TEST_DATABA
 
 ## Phase 1 milestone exit
 
-**Not closed.**
+**Synthetic engineering milestone: closed (2026-12-09, BB-01).**
 
-The walkthrough covers the synthetic E01 journey and bounded diligence. The Phase 1 exit gates are still open.
+The walkthrough covers the synthetic E01 journey and bounded diligence on schema **025**. That closes the Phase 1 **synthetic engineering** exit described in [`PHASE1_EXIT.md`](PHASE1_EXIT.md). It does **not** close release or pilot qualification. Dated decision: [`DECISION_LOG.md`](DECISION_LOG.md) (2026-12-09 BB-01).
 
-Still open:
+**Still open (track separately from the synthetic milestone):**
 
-- P1-1 incremental evidence-graph depth beyond the current read-only projection
-- P1-2 conflict UX depth
-- P1-3 broader database-backed MFA negatives (this journey does use real DevOidc MFA, without overriding `require_mfa`)
-- P1-4 remaining web surfaces
-- P1-5 / T-NEXT-009 production PostGIS acceptance. Main is **CI-proving** via PR #48 (run 47291868961, 294 cases, 0 skipped). That is not production acceptance.
-- Playwright browser CI from PR #49 is an adjacent lane. It is not this walkthrough.
+- Broader evidence-graph depth beyond the current read-only projection
+- Broader conflict UX and high-risk browser/route coverage beyond this journey
+- Broader database-backed MFA negatives (this journey does use real DevOidc MFA, without overriding `require_mfa`)
+- Remaining web surfaces outside the walkthrough and Playwright CI harness
+- Production PostGIS acceptance. Main is **CI-proving** via PR #48 (run 47291868961, 294 cases, 0 skipped). That is not production acceptance.
+- Playwright browser CI from PR #49 is an adjacent lane. It is not this walkthrough and not production acceptance.
 - Live identity provider, production malware scanner, external audit archive, deletion/retention, and independent human review
-- Remaining engine work in the engine register
+- Remaining engine work in the engine register (E02, E06–E13; E03–E05 stay partial and non-title)
 
 A passing run means these API calls returned the expected statuses on a disposable database. It is not production approval and it is not an independent security review.
 
@@ -88,4 +88,4 @@ Recorded before this documentation edit, against the script still hashed below. 
 | OpenAPI `--check` | match |
 | `secret_scan_light.py` | `SECRET_SCAN_HITS 0` |
 
-Phase 1 milestone exit: **not closed**. Playwright on main is adjacent browser CI, not this walkthrough.
+Historical note: at the 023 evidence date the synthetic milestone was still open. BB-01 (2026-12-09) closes the synthetic engineering milestone on the 025 baseline while leaving release gates open. Playwright on main remains adjacent browser CI, not this walkthrough.

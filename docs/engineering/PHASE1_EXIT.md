@@ -2,6 +2,8 @@
 
 Phase 1 covers the synthetic private Property Identity and Evidence Graph journey on the active API and schema through migration 025. Production qualification and real-record pilot acceptance have separate evidence requirements.
 
+**Status (2026-12-09, BB-01):** The **synthetic engineering milestone is closed** on `main` after PR #63. **Release / pilot gates remain open.** See [`DECISION_LOG.md`](DECISION_LOG.md) (2026-12-09 BB-01).
+
 ## Engineering scope
 
 - **P1-1 Evidence lineage.** The read-only graph includes existing claim, document, and review citations, identifier replacements and conflicts, and property correction links. It uses the existing property read policy and tenant-scoped queries. The response projects IDs and relationship types and keeps title verification false.
