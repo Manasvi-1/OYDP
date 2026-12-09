@@ -22,6 +22,7 @@ from app.documents import (
 )
 from app.pagination import decode_cursor, page_scope, page_result
 from app.rate_limit import enforce_rate_limit
+from app.academy_routes import register_academy_routes
 
 
 def api_docs_enabled() -> bool:
@@ -43,7 +44,7 @@ async def lifespan(_app: FastAPI):
 _DOCS = api_docs_enabled()
 app = FastAPI(
     title='OYDP Property Identity API',
-    version='0.23.0',
+    version='0.25.0',
     lifespan=lifespan,
     docs_url='/docs' if _DOCS else None,
     redoc_url='/redoc' if _DOCS else None,
@@ -724,6 +725,10 @@ OWNERSHIP_ACTION_SUGGESTION_NOTICE = (
     'Rule-driven ownership-action suggestion only. Acknowledge source context before creating a task; '
     'suggestions are advisory and do not change legal ownership or title.'
 )
+NOTIFICATION_NOTICE = (
+    'Opted-in ownership-action notification only. Previews omit task title, body, property '
+    'label, and evidence. Delivery does not change legal ownership or title.'
+)
 INVITATION_NOTICE = (
     'Participant invitation only. Acceptance grants scoped workspace access via existing '
     'read/write grants; not membership discovery for other tenants; not legal authority.'
@@ -770,10 +775,21 @@ _TRUSTED_SQL = {
     'Ownership action rule not applicable': (422, 'Ownership action rule not applicable'),
     'Acknowledgment required': (422, 'Acknowledgment required'),
     'Ownership action suggestion already open': (409, 'Ownership action suggestion already open'),
+    'Invalid notification preference': (422, 'Invalid notification preference'),
     'Invalid invitation': (422, 'Invalid invitation'),
     'Invalid evidence request': (422, 'Invalid evidence request'),
     'Invalid evidence submission': (422, 'Invalid evidence submission'),
     'Invalid evidence review': (422, 'Invalid evidence review'),
+    'Invalid academy lesson': (422, 'Invalid academy lesson'),
+    'Invalid academy quiz': (422, 'Invalid academy quiz'),
+    'Invalid academy exercise': (422, 'Invalid academy exercise'),
+    'Invalid academy completion': (422, 'Invalid academy completion'),
+    'Invalid academy certificate': (422, 'Invalid academy certificate'),
+    'Academy track incomplete': (409, 'Academy track incomplete'),
+    'Academy prerequisites incomplete': (409, 'Academy prerequisites incomplete'),
+    'Academy completion already issued': (409, 'Academy completion already issued'),
+    'Academy certificate already active': (409, 'Academy certificate already active'),
+    'Academy quiz attempts exhausted': (429, 'Academy quiz attempts exhausted'),
     'Invalid transaction case': (422, 'Invalid transaction case'),
     'Invalid case participant': (422, 'Invalid case participant'),
     'Invalid case comment': (422, 'Invalid case comment'),
@@ -1311,6 +1327,88 @@ class OwnershipActionSuggestionAccept(BaseModel):
     acknowledgment_text: str = Field(min_length=1, max_length=1000)
     assignee_subject: str | None = Field(default=None, min_length=1, max_length=255)
     due_at: AwareDatetime | None = None
+
+
+class NotificationPreferenceUpsert(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    channel: Literal['email', 'in_app']
+    opted_in: bool
+    quiet_start_minute: int | None = Field(default=None, ge=0, le=1439)
+    quiet_end_minute: int | None = Field(default=None, ge=0, le=1439)
+    timezone: Literal['UTC', 'Asia/Kolkata'] = 'Asia/Kolkata'
+
+
+class NotificationPreferenceRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    subject_id: str
+    channel: Literal['email', 'in_app']
+    opted_in: bool
+    quiet_start_minute: int | None
+    quiet_end_minute: int | None
+    timezone: Literal['UTC', 'Asia/Kolkata']
+    updated_at: datetime
+    notice: Literal[NOTIFICATION_NOTICE] = NOTIFICATION_NOTICE
+
+
+class NotificationPreferencePage(BaseModel):
+    items: list[NotificationPreferenceRecord]
+    notice: Literal[NOTIFICATION_NOTICE] = NOTIFICATION_NOTICE
+
+
+class OwnershipActionNotificationRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    task_id: UUID
+    rule_id: UUID
+    recipient_subject: str
+    channel: Literal['email', 'in_app']
+    event_kind: Literal['assignment', 'due_reminder']
+    dedupe_key: str
+    preview_text: Literal[
+        'OYDP workspace task assignment reminder',
+        'OYDP workspace task due reminder',
+    ]
+    status: Literal['pending', 'deferred', 'delivered', 'failed', 'cancelled']
+    scheduled_for: datetime
+    attempt_count: int
+    max_attempts: int
+    last_attempt_at: datetime | None
+    delivered_at: datetime | None
+    cancelled_at: datetime | None
+    cancel_reason: Literal[
+        'opt_out', 'task_cancelled', 'task_completed', 'assignee_revoked',
+        'membership_revoked', 'stale_rule', 'withdrawn_rule', 'duplicate', 'region_unsupported',
+    ] | None
+    created_at: datetime
+    notice: Literal[NOTIFICATION_NOTICE] = NOTIFICATION_NOTICE
+
+
+class OwnershipActionNotificationPage(BaseModel):
+    items: list[OwnershipActionNotificationRecord]
+    next_cursor: str | None
+    notice: Literal[NOTIFICATION_NOTICE] = NOTIFICATION_NOTICE
+
+
+class NotificationProcessResult(BaseModel):
+    processed: int
+    notice: Literal[NOTIFICATION_NOTICE] = NOTIFICATION_NOTICE
+
+
+class ReminderRuleRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    task_id: UUID
+    rule_kind: Literal['assignment', 'due_reminder']
+    channel: Literal['email', 'in_app']
+    recipient_subject: str
+    status: Literal['active', 'withdrawn', 'stale']
+    effective_at: datetime
+    withdrawn_at: datetime | None
+    stale_at: datetime | None
+    notice: Literal[NOTIFICATION_NOTICE] = NOTIFICATION_NOTICE
 
 
 class AuditPage(BaseModel):
@@ -2098,6 +2196,18 @@ def present_ownership_action_suggestion(row):
     }
 
 
+def present_notification_preference(row):
+    return {**row, 'notice': NOTIFICATION_NOTICE}
+
+
+def present_ownership_notification(row):
+    return {**row, 'notice': NOTIFICATION_NOTICE}
+
+
+def present_reminder_rule(row):
+    return {**row, 'notice': NOTIFICATION_NOTICE}
+
+
 @app.post('/v1/properties/{property_id}/passport-versions', status_code=201, response_model=PassportVersionRecord)
 def create_passport_version(property_id: UUID, access=Depends(authorized_db, scope='function'),
                             mfa=Depends(require_mfa)):
@@ -2149,6 +2259,14 @@ def get_passport_version(property_id: UUID, version_id: UUID, access=Depends(aut
     return present_passport_version(row)
 
 
+def enqueue_task_notifications(conn, property_id: UUID, task_id: UUID) -> None:
+    call_trusted(
+        conn,
+        f"""SELECT public.enqueue_ownership_action_notifications({_TENANT}, %s, %s) AS enqueued""",
+        (property_id, task_id),
+    )
+
+
 @app.post('/v1/properties/{property_id}/ownership-actions', status_code=201, response_model=OwnershipActionRecord)
 def open_ownership_action(property_id: UUID, payload: OwnershipActionCreate,
                           access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
@@ -2161,6 +2279,7 @@ def open_ownership_action(property_id: UUID, payload: OwnershipActionCreate,
         f"""SELECT * FROM public.open_ownership_action_task({_TENANT}, %s, %s, %s, %s, %s)""",
         (property_id, payload.title, payload.body, payload.assignee_subject, payload.due_at),
     )
+    enqueue_task_notifications(conn, property_id, row['id'])
     return present_ownership_action(row)
 
 
@@ -2371,7 +2490,131 @@ def accept_ownership_action_suggestion(
             payload.due_at,
         ),
     )
+    enqueue_task_notifications(conn, property_id, row['id'])
     return present_ownership_action(row)
+
+
+@app.put('/v1/notification-preferences', response_model=NotificationPreferenceRecord)
+def upsert_notification_preference(payload: NotificationPreferenceUpsert,
+                                   access=Depends(authorized_db, scope='function'),
+                                   mfa=Depends(require_mfa)):
+    """Explicit channel opt-in/out with optional quiet period. Opt-out cancels undelivered rows."""
+    conn, _role = access
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.upsert_notification_channel_preference(
+              {_TENANT}, %s, %s, %s, %s, %s)""",
+        (payload.channel, payload.opted_in, payload.quiet_start_minute,
+         payload.quiet_end_minute, payload.timezone),
+    )
+    return present_notification_preference(row)
+
+
+@app.get('/v1/notification-preferences', response_model=NotificationPreferencePage)
+def list_notification_preferences(access=Depends(authorized_db, scope='function')):
+    conn, _role = access
+    rows = conn.execute(
+        f"""SELECT id, tenant_id, subject_id, channel, opted_in, quiet_start_minute,
+                  quiet_end_minute, timezone, updated_at
+             FROM notification_channel_preferences
+            WHERE tenant_id={_TENANT}
+              AND subject_id = nullif(current_setting('app.subject_id', true), '')
+            ORDER BY channel"""
+    ).fetchall()
+    return {
+        'items': [present_notification_preference(row) for row in rows],
+        'notice': NOTIFICATION_NOTICE,
+    }
+
+
+@app.get('/v1/notifications', response_model=OwnershipActionNotificationPage)
+def list_my_notifications(
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    """Recipient-scoped notification inbox. Responses expose privacy-safe preview_text only."""
+    conn, _role = access
+    scope, at, record_id = cursor_context(conn, 'ownership_notifications', cursor)
+    rows = conn.execute(
+        f"""SELECT id, tenant_id, property_id, task_id, rule_id, recipient_subject, channel,
+                  event_kind, dedupe_key, preview_text, status, scheduled_for, attempt_count,
+                  max_attempts, last_attempt_at, delivered_at, cancelled_at, cancel_reason, created_at
+             FROM ownership_action_notifications
+            WHERE tenant_id={_TENANT}
+              AND recipient_subject = nullif(current_setting('app.subject_id', true), '')
+              AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+            ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_ownership_notification(row) for row in page['items']]
+    page['notice'] = NOTIFICATION_NOTICE
+    return page
+
+
+@app.post('/v1/notifications/process', response_model=NotificationProcessResult)
+def process_due_notifications(
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+    limit: int = Query(50, ge=1, le=500),
+):
+    """Process due opted-in notifications for the caller (quiet-period deferral and cancellation)."""
+    conn, _role = access
+    row = call_trusted(
+        conn,
+        f"""SELECT public.process_due_ownership_action_notifications({_TENANT}, %s) AS processed""",
+        (limit,),
+    )
+    return {'processed': int(row['processed']), 'notice': NOTIFICATION_NOTICE}
+
+
+@app.post('/v1/notifications/{notification_id}/process', response_model=OwnershipActionNotificationRecord)
+def process_one_notification(notification_id: UUID,
+                             access=Depends(authorized_db, scope='function'),
+                             mfa=Depends(require_mfa)):
+    conn, _role = access
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.process_ownership_action_notification({_TENANT}, %s)""",
+        (notification_id,),
+    )
+    return present_ownership_notification(row)
+
+
+@app.post('/v1/notifications/{notification_id}/retry', response_model=OwnershipActionNotificationRecord)
+def retry_notification(notification_id: UUID,
+                       access=Depends(authorized_db, scope='function'),
+                       mfa=Depends(require_mfa)):
+    """Schedule a retry of a failed delivery when attempts remain."""
+    conn, _role = access
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.retry_failed_ownership_action_notification({_TENANT}, %s)""",
+        (notification_id,),
+    )
+    return present_ownership_notification(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/ownership-actions/{action_id}/reminder-rules/{rule_id}/withdraw',
+    response_model=ReminderRuleRecord,
+)
+def withdraw_reminder_rule(property_id: UUID, action_id: UUID, rule_id: UUID,
+                           access=Depends(authorized_db, scope='function'),
+                           mfa=Depends(require_mfa)):
+    """Withdraw a reminder rule (stale-rule path). Cancels undelivered notifications for the rule."""
+    conn, role = access
+    writable_property(conn, property_id)
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.withdraw_ownership_action_reminder_rule({_TENANT}, %s)""",
+        (rule_id,),
+    )
+    if row['property_id'] != property_id or row['task_id'] != action_id:
+        raise HTTPException(404, 'Not found')
+    return present_reminder_rule(row)
 
 
 class InvitationCreate(BaseModel):
@@ -3563,3 +3806,11 @@ def export_case_history(property_id: UUID, case_id: UUID,
         'events': rows,
         'notice': CASE_HISTORY_NOTICE,
     }
+
+register_academy_routes(
+    app,
+    authorized_db=authorized_db,
+    require_mfa=require_mfa,
+    call_trusted=call_trusted,
+    tenant_placeholder=_TENANT,
+)

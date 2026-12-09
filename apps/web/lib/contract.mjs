@@ -222,3 +222,31 @@ export function transactionCasesQuery(propertyId, cursor) {
 }
 
 export { SESSION_COOKIE, UUID }
+
+export function academyTracksQuery() {
+  return '/v1/academy/tracks'
+}
+
+export function academyProgressQuery(trackId) {
+  return `/v1/academy/tracks/${trackId}/progress`
+}
+
+export function academyLessonsQuery(trackId) {
+  return `/v1/academy/tracks/${trackId}/lessons`
+}
+
+export function academyLessonQuery(trackId, lessonId) {
+  return `/v1/academy/tracks/${trackId}/lessons/${lessonId}`
+}
+
+export function academyQuizQuery(trackId) {
+  return `/v1/academy/tracks/${trackId}/quiz`
+}
+
+export function academyExerciseQuery(trackId) {
+  return `/v1/academy/tracks/${trackId}/exercise`
+}
+
+export function academyCertificatesQuery(trackId) {
+  return `/v1/academy/tracks/${trackId}/certificates`
+}
