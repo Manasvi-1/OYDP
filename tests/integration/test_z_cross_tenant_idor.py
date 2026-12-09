@@ -128,7 +128,7 @@ class _GateScanner:
 
 
 def test_uuid_swap_get_patch_delete_and_list_enumeration(api, tenants):
-    """UUID swap reads/writes + list must not leak tenant A (scenarios 1–4, 16)."""
+    """UUID swap reads/writes + list must not leak tenant A (scenarios 1â€“4, 16)."""
     t = tenants
     pid = t['property_a']
     secret = t['secret_claim']
@@ -455,7 +455,7 @@ def test_transaction_cases_cross_tenant(api, tenants):
         },
     )
     assert invited.status_code == 201, invited.text
-    participant_id = invited.json()['participant_id']
+    participant_id = invited.json()['id']
 
     t['as_subject'](t['subjects']['b_owner'])
     hb = t['headers_b']
