@@ -17,12 +17,12 @@ Source hierarchy: controlled OYDP master blueprint, 13-engine specification, arc
 | E04 property passport | Partial | Consent-gated passport versions (`024`); not a title certificate |
 | E05 ownership actions | Partial | Manual tasks (`024`) plus E05.2 published rule suggestions with acknowledgment (`026`); not ownership transfer |
 | E06 academy | Not implemented | Pending |
-| E07 GIS | Not implemented | Pending |
+| E07 GIS | Not implemented | Pending. Active PostGIS 16 CI is CI-proving for migrations and tenant denial, not a GIS workflow |
 | E08 valuation | Not implemented | Pending |
 | E09 concept studio | Not implemented | Pending |
-| E10 feasibility | Not implemented | Pending |
+| E10 feasibility | `apps/api/app/feasibility.py` pure functions only | Planned workflow. No route, no stored scenario, no market data. Unit tests do not raise the engine label |
 | E11 marketplace | Not implemented | Pending |
-| E12 spatial twin | Not implemented | Pending |
+| E12 spatial twin | Not implemented | Pending. Depends on E07 geometry, which is not in `infra/db` |
 | E13 institutional API | Not implemented | Pending |
 
 See CANONICAL_PROPERTY_ACCESS.md for active contracts, upgrade limits and current access behavior; VERIFICATION_REGISTER.md and the latest PR checks for actual executed results. No placeholders count as completed engines. Main commits are authoritative; records in chat alone are not proof.

@@ -13,7 +13,7 @@ All 13 remain GA commitments. Only the domain foundations listed below exist in 
 | E07 | SpatialLedger GIS Intelligence | Planned |
 | E08 | Property Valuation & Market Intelligence | Planned |
 | E09 | Layout & Architecture Concept Studio | Planned |
-| E10 | Development & Business Feasibility | Planned |
+| E10 | Development & Business Feasibility | Planned. `apps/api/app/feasibility.py` evaluates caller-supplied capex, opex, revenue, break-even, NPV, IRR, and shocks. It is not mounted, stores nothing, and is not a feasibility workflow |
 | E11 | Marketplace & Professional Network | Planned |
 | E12 | Time-Versioned Spatial Digital Twin | Planned |
 | E13 | Institutional API & Evidence Attestations | Planned |
@@ -26,3 +26,5 @@ Truth for current `main` (E03/E04/E05 partial slices):
 - **E03** collaboration remains in `025`; the transaction legal workspace launch slice is `027_transaction_legal_workspace.sql` (cases, participants, versioned workspace-intent offers). Not binding contracts, payments, title, or legal verification. No ownership-transfer helper.
 - `/showcase` (`apps/web/public/showcase/index.html`, PR #46) is a **static mockup**. It has no Property Identity API client. It does not move any engine out of Planned or Partial.
 - Coverage commitments remain Bengaluru Urban, Bengaluru Rural, other Karnataka districts, and Hyderabad. All 13 engines stay bounded launch commitments.
+
+Phase 4 refresh against `origin/main` `afb5aef2e798155e0472222972ad10a038118d49`: **E07, E08, E09, E10, and E12 stay Planned.** `T-NEXT-009` on that main is CI-proving (PR #48, PostGIS 16 image, tenant and checksum proof). It is not SpatialLedger. The E10 row names an unmounted arithmetic module only.
