@@ -7,7 +7,7 @@ function refreshProperty(propertyId: string) {
   revalidatePath(`/properties/${propertyId}`)
 }
 import { ApiError, callPropertyApi, callPropertyUpload, MAX_DOCUMENT_BYTES } from '../lib/api'
-import { parseSessionInput, UUID } from '../lib/contract.mjs'
+import { academyCertificatesQuery, parseSessionInput, UUID } from '../lib/contract.mjs'
 import { parseDedupReviewInput } from '../lib/dedup.mjs'
 import { parseDispositionInput } from '../lib/disposition.mjs'
 import { clearPendingAuth, readPendingAuth } from '../lib/pending-auth'
@@ -855,4 +855,17 @@ export async function issueAcademyCompletion(trackId: string) {
   }
   refreshAcademy()
   redirect('/academy?info=' + encodeURIComponent('Non-accredited completion recorded.'))
+}
+
+export async function issueAcademyCertificate(trackId: string) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!/^[a-z0-9-]{1,64}$/.test(trackId)) redirect('/academy')
+  try {
+    await callPropertyApi(session, academyCertificatesQuery(trackId), { method: 'POST' })
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  redirect('/academy')
 }
