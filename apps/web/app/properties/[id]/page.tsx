@@ -12,7 +12,9 @@ import {
   closeDiligenceRequest,
   completeOwnershipAction,
   correctProperty,
+  decidePropertyCorrection,
   createPassportVersion,
+  requestPropertyCorrection,
   grantExportConsent,
   openDiligenceRequest,
   openEvidenceRequest,
@@ -45,6 +47,7 @@ import {
   auditQuery,
   claimsQuery,
   correctionsQuery,
+  correctionRequestsQuery,
   documentsQuery,
   evidenceConflictDispositionsQuery,
   evidenceConflictsQuery,
@@ -107,10 +110,26 @@ interface CorrectionItem {
   recorded_at: string
 }
 
+interface CorrectionRequestItem {
+  id: string
+  requested_label: string
+  requested_jurisdiction: string
+  request_reason: string
+  status: string
+  requested_by: string
+  requested_at: string
+  decided_by: string | null
+  decided_at: string | null
+  decision_reason: string | null
+  applied_correction_id: string | null
+  notice?: string
+}
+
 interface IdentifierItem {
   id: string
   scheme: string
   identifier_value: string
+  jurisdiction_tag: string
   version: number
   status: string
   recorded_by: string
@@ -309,6 +328,9 @@ export default async function PropertyPage({ params, searchParams }: {
 
   const claims = await loadPage<PageResult<ClaimItem>>(session, claimsQuery(id, query.cursor))
   const corrections = await loadPage<PageResult<CorrectionItem>>(session, correctionsQuery(id, undefined))
+  const correctionRequests = tab === 'identity'
+    ? await loadPage<PageResult<CorrectionRequestItem>>(session, correctionRequestsQuery(id, undefined))
+    : { value: null, error: '' }
   const identifiers = await loadPage<PageResult<IdentifierItem>>(session, identifiersQuery(id, undefined))
   const reviews = await loadPage<PageResult<ReviewItem>>(session, reviewsQuery(id, undefined))
   const sources = await loadPage<PageResult<SourceItem>>(session, sourcesQuery(undefined))
@@ -344,6 +366,9 @@ export default async function PropertyPage({ params, searchParams }: {
     'read-access-updated': 'Read access was updated.',
     'read-access-revoked': 'Read access revocation was submitted.',
     'property-corrected': 'The correction was submitted. The previous label stays in the correction history.',
+    'correction-requested': 'Correction request submitted. Only the property creator can approve or reject it.',
+    'correction-approved': 'Correction request approved. Prior values remain in correction history.',
+    'correction-rejected': 'Correction request rejected. The current label and jurisdiction stay unchanged.',
     'write-access-updated': 'Write delegation was updated.',
     'write-access-revoked': 'Write delegation revocation was submitted.',
     'claim-recorded': 'The claim was recorded as unverified. It is not ownership evidence.',
@@ -404,7 +429,14 @@ export default async function PropertyPage({ params, searchParams }: {
           openRequests={(requests.value?.items ?? []).filter((item) => item.status === 'open').length}
         />
       ) : null}
-      {tab === 'identity' ? <IdentityTab propertyId={id} property={property} corrections={corrections} /> : null}
+      {tab === 'identity' ? (
+        <IdentityTab
+          propertyId={id}
+          property={property}
+          corrections={corrections}
+          correctionRequests={correctionRequests}
+        />
+      ) : null}
       {tab === 'identifiers' ? <IdentifiersTab propertyId={id} identifiers={identifiers} /> : null}
       {tab === 'claims' ? (
         <ClaimsTab
@@ -484,11 +516,13 @@ function OverviewTab({ property, claimsCount, documentsCount, openRequests }: {
   )
 }
 
-function IdentityTab({ propertyId, property, corrections }: {
+function IdentityTab({ propertyId, property, corrections, correctionRequests }: {
   propertyId: string
   property: PropertyRecord
   corrections: LoadedPage<PageResult<CorrectionItem>>
+  correctionRequests: LoadedPage<PageResult<CorrectionRequestItem>>
 }) {
+  const openRequests = (correctionRequests.value?.items ?? []).filter((item) => item.status === 'requested')
   return (
     <div className="workspace">
       <div className="stack">
@@ -499,6 +533,55 @@ function IdentityTab({ propertyId, property, corrections }: {
             <span>Label: {property.label}</span>
             <span>Jurisdiction: {property.jurisdiction}</span>
             <span>Created {formatWhen(property.created_at)}</span>
+          </div>
+        </article>
+        <article className="panel stack">
+          <h2>Correction requests</h2>
+          <p className="muted">
+            Delegates can request changes. Only the property creator approves or rejects. Not title verification.
+          </p>
+          {correctionRequests.error ? <p className="banner">{correctionRequests.error}</p> : null}
+          <div className="grid">
+            {(correctionRequests.value?.items ?? []).length ? (
+              correctionRequests.value!.items.map((request) => (
+                <article key={request.id} className="card stack">
+                  <p>
+                    {request.requested_label} · {request.requested_jurisdiction}
+                  </p>
+                  <p className="muted">{request.request_reason}</p>
+                  <div className="meta">
+                    <StatusPill label={request.status} />
+                    <span>{request.requested_by}</span>
+                    <span>{formatWhen(request.requested_at)}</span>
+                  </div>
+                  {request.status !== 'requested' && request.decision_reason ? (
+                    <p className="muted">
+                      Decision: {request.decision_reason}
+                      {request.decided_by ? ` · ${request.decided_by}` : ''}
+                    </p>
+                  ) : null}
+                  {request.status === 'requested' ? (
+                    <form className="stack" action={decidePropertyCorrection.bind(null, propertyId, request.id)}>
+                      <label>
+                        Decision reason
+                        <textarea name="reason" required maxLength={500} rows={2} />
+                      </label>
+                      <div className="form-actions">
+                        <button className="primary" type="submit" name="outcome" value="approve">
+                          Approve request
+                        </button>
+                        <button type="submit" name="outcome" value="reject">
+                          Reject request
+                        </button>
+                      </div>
+                      <p className="muted">Only the property creator can decide. Others receive a not-found denial.</p>
+                    </form>
+                  ) : null}
+                </article>
+              ))
+            ) : (
+              <p className="muted">No correction requests on this page.</p>
+            )}
           </div>
         </article>
         {corrections.value?.items?.length ? (
@@ -519,19 +602,45 @@ function IdentityTab({ propertyId, property, corrections }: {
           </article>
         ) : null}
       </div>
-      <form className="panel stack" action={correctProperty.bind(null, propertyId)}>
-        <h2>Correct this record</h2>
-        <p className="muted">Only the owner, or an editor the owner delegated, can change the label and jurisdiction.</p>
-        <label>
-          Label
-          <input name="label" required maxLength={200} defaultValue={property.label} autoComplete="off" />
-        </label>
-        <label>
-          Jurisdiction
-          <input name="jurisdiction" required maxLength={100} defaultValue={property.jurisdiction} autoComplete="off" />
-        </label>
-        <button className="primary" type="submit">Save correction</button>
-      </form>
+      <div className="stack">
+        <form className="panel stack" action={requestPropertyCorrection.bind(null, propertyId)}>
+          <h2>Request correction</h2>
+          <p className="muted">
+            Editors request creator approval. Only one open request is allowed per property.
+          </p>
+          <label>
+            Requested label
+            <input name="label" required maxLength={200} defaultValue={property.label} autoComplete="off" />
+          </label>
+          <label>
+            Requested jurisdiction
+            <input name="jurisdiction" required maxLength={100} defaultValue={property.jurisdiction} autoComplete="off" />
+          </label>
+          <label>
+            Reason
+            <textarea name="reason" required maxLength={500} rows={3} />
+          </label>
+          <button className="primary" type="submit" disabled={openRequests.length > 0}>
+            Submit correction request
+          </button>
+          {openRequests.length > 0 ? (
+            <p className="muted">Resolve the open request before submitting another.</p>
+          ) : null}
+        </form>
+        <form className="panel stack" action={correctProperty.bind(null, propertyId)}>
+          <h2>Correct this record</h2>
+          <p className="muted">Only the owner, or an editor the owner delegated, can change the label and jurisdiction.</p>
+          <label>
+            Label
+            <input name="label" required maxLength={200} defaultValue={property.label} autoComplete="off" />
+          </label>
+          <label>
+            Jurisdiction
+            <input name="jurisdiction" required maxLength={100} defaultValue={property.jurisdiction} autoComplete="off" />
+          </label>
+          <button className="primary" type="submit">Save correction</button>
+        </form>
+      </div>
     </div>
   )
 }
@@ -549,6 +658,7 @@ function IdentifiersTab({ propertyId, identifiers }: { propertyId: string; ident
               <p>{item.scheme}: {item.identifier_value}</p>
               <div className="meta">
                 <StatusPill label={item.status} />
+                <span>tag {item.jurisdiction_tag}</span>
                 <span>v{item.version}</span>
                 <span>{item.recorded_by}</span>
                 <span>{formatWhen(item.recorded_at)}</span>

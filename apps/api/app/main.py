@@ -43,7 +43,7 @@ async def lifespan(_app: FastAPI):
 _DOCS = api_docs_enabled()
 app = FastAPI(
     title='OYDP Property Identity API',
-    version='0.22.0',
+    version='0.23.0',
     lifespan=lifespan,
     docs_url='/docs' if _DOCS else None,
     redoc_url='/redoc' if _DOCS else None,
@@ -726,6 +726,26 @@ EVIDENCE_REQUEST_NOTICE = (
 EVIDENCE_REQUEST_REVIEW_NOTICE = (
     'Workspace evidence-request review only. Not legal certification or a title conclusion.'
 )
+CANDIDATE_SEARCH_NOTICE = (
+    'Bounded property-candidate search only. Caller-supplied jurisdiction tags required; '
+    'automatic geographic scope depends on BB-06. Not title proof; same-looking identifiers '
+    'from different authorities stay distinct. Reuse /v1/dedup-candidates for permitted pair review.'
+)
+CORRECTION_REQUEST_NOTICE = (
+    'Correction request/decision lifecycle only. Approved decisions keep original values in '
+    'property_corrections history. Not title verification.'
+)
+EVIDENCE_STATE_NOTICE = (
+    'Evidence state projection only. Missing, withdrawn, or disputed signals are not expiry '
+    'proof; source effective/expiry dates require BB-06. Claims remain unverified assertions.'
+)
+RULE_NOTICE = (
+    'Advisor rule pack draft only. Procedural guidance is not legal advice and not a title opinion.'
+)
+ADVISOR_NOTICE = (
+    'AI property advisor output only. Answers must cite approved rule packs; abstains on unknowns. '
+    'Not legal advice, not a title opinion, and not government affiliation.'
+)
 _PACKET_CAP = 100
 _GRAPH_EDGE_CAP = 500
 _CONFLICT_CLAIM_CAP = 100
@@ -739,6 +759,9 @@ _TRUSTED_SQL = {
     'Invalid claim': (422, 'Invalid claim'),
     'Invalid attribution': (422, 'Invalid attribution'),
     'Invalid conflict disposition': (422, 'Invalid conflict disposition'),
+    'Invalid correction request': (422, 'Invalid correction request'),
+    'Invalid correction decision': (422, 'Invalid correction decision'),
+    'Open correction request exists': (409, 'Open correction request exists'),
     'Invalid dedup review': (422, 'Invalid dedup review'),
     'Invalid passport version': (422, 'Invalid passport version'),
     'Invalid ownership action': (422, 'Invalid ownership action'),
@@ -799,6 +822,7 @@ class IdentifierRecord(BaseModel):
     property_id: UUID
     scheme: Literal['internal', 'survey', 'municipal', 'khata']
     identifier_value: str
+    jurisdiction_tag: str
     version: int
     status: Literal['current', 'superseded', 'conflict']
     recorded_by: str
@@ -916,9 +940,9 @@ class EvidencePacket(BaseModel):
 
 
 class EvidenceGraphEdge(BaseModel):
-    from_kind: Literal['claim', 'document', 'review', 'identifier', 'correction']
+    from_kind: Literal['claim', 'document', 'review', 'identifier', 'correction', 'correction_request']
     from_id: UUID
-    to_kind: Literal['source', 'claim', 'document', 'identifier', 'property']
+    to_kind: Literal['source', 'claim', 'document', 'identifier', 'property', 'correction']
     to_id: UUID
     relation: Literal[
         'cites_source',
@@ -931,6 +955,8 @@ class EvidenceGraphEdge(BaseModel):
         'supersedes_identifier',
         'conflicts_with_identifier',
         'corrects_property',
+        'requests_correction',
+        'applies_correction',
     ]
 
 
@@ -992,10 +1018,26 @@ class EvidenceConflictDispositionAnnotation(BaseModel):
     recorded_at: datetime
 
 
+class EvidenceState(BaseModel):
+    code: Literal[
+        'unverified_assertion',
+        'missing_identifier_scheme',
+        'identifier_conflict',
+        'withdrawn_source_citation',
+        'no_source_citation',
+        'open_correction_request',
+        'source_expiry_unknown',
+    ]
+    message: str
+    related_kind: Literal['claim', 'identifier', 'document', 'review', 'correction_request', 'property'] | None = None
+    related_id: UUID | None = None
+
+
 class EvidenceConflicts(BaseModel):
     property_id: UUID
     title_verified: Literal[False]
     notice: Literal[CONFLICT_NOTICE]
+    evidence_state_notice: Literal[EVIDENCE_STATE_NOTICE] = EVIDENCE_STATE_NOTICE
     unresolved: bool
     open_unverified_claim_count: int
     open_unverified_claim_ids: list[UUID]
@@ -1005,6 +1047,7 @@ class EvidenceConflicts(BaseModel):
     documents_citing_withdrawn_sources: list[UUID]
     reviews_citing_withdrawn_sources: list[UUID]
     dispositions: list[EvidenceConflictDispositionAnnotation]
+    evidence_states: list[EvidenceState]
 
 
 class DedupGenerateResult(BaseModel):
@@ -1091,6 +1134,71 @@ class DedupReviewPage(BaseModel):
     next_cursor: str | None
 
 
+class PropertyCandidateHit(BaseModel):
+    property_id: UUID
+    label: str
+    jurisdiction: str
+    identifier_id: UUID
+    scheme: Literal['internal', 'survey', 'municipal', 'khata']
+    identifier_value: str
+    jurisdiction_tag: str
+    identifier_status: Literal['current', 'conflict']
+    identifier_version: int
+    identifier_recorded_at: datetime
+    peer_property_count: int
+    ambiguous: bool
+    missing_current_identifier: bool
+    open_dedup_candidate_id: UUID | None
+    title_verified: Literal[False] = False
+
+
+class PropertyCandidatePage(BaseModel):
+    items: list[PropertyCandidateHit]
+    next_cursor: str | None
+    scheme: Literal['internal', 'survey', 'municipal', 'khata']
+    value_normalized: str
+    jurisdiction_tag: str
+    geographic_scope: Literal['caller_supplied']
+    automatic_geo_scope: Literal['blocked_pending_bb06']
+    notice: Literal[CANDIDATE_SEARCH_NOTICE] = CANDIDATE_SEARCH_NOTICE
+
+
+class CorrectionRequestCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    label: str = Field(min_length=1, max_length=200)
+    jurisdiction: str = Field(min_length=1, max_length=100)
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class CorrectionDecisionCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    outcome: Literal['approve', 'reject']
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class CorrectionRequestRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    requested_label: str
+    requested_jurisdiction: str
+    request_reason: str
+    status: Literal['requested', 'approved', 'rejected']
+    requested_by: str
+    requested_at: datetime
+    decided_by: str | None
+    decided_at: datetime | None
+    decision_reason: str | None
+    applied_correction_id: UUID | None
+    notice: Literal[CORRECTION_REQUEST_NOTICE] = CORRECTION_REQUEST_NOTICE
+
+
+class CorrectionRequestPage(BaseModel):
+    items: list[CorrectionRequestRecord]
+    next_cursor: str | None
+    notice: Literal[CORRECTION_REQUEST_NOTICE] = CORRECTION_REQUEST_NOTICE
+
+
 class AuditRecord(BaseModel):
     event_type: Literal[
         'property.created', 'access.granted', 'access.revoked', 'claim.recorded', 'property.corrected',
@@ -1105,6 +1213,7 @@ class AuditRecord(BaseModel):
         'invitation.created', 'invitation.accepted', 'invitation.rejected', 'invitation.revoked',
         'evidence_request.opened', 'evidence_request.submitted', 'evidence_request.reviewed',
         'evidence_request.closed', 'evidence_request.cancelled',
+        'correction.requested', 'correction.approved', 'correction.rejected',
     ]
     actor_subject: str
     recorded_at: datetime
@@ -1216,7 +1325,8 @@ def list_identifiers(property_id: UUID, access=Depends(authorized_db, scope='fun
     conn, _role = access
     readable_property(conn, property_id)
     scope, at, record_id = cursor_context(conn, 'identifiers', cursor, property_id)
-    rows = conn.execute(f"""SELECT id, tenant_id, property_id, scheme, identifier_value, version, status, recorded_by, recorded_at
+    rows = conn.execute(f"""SELECT id, tenant_id, property_id, scheme, identifier_value, jurisdiction_tag,
+        version, status, recorded_by, recorded_at
       FROM property_identifiers
       WHERE property_id=%s AND tenant_id={_TENANT}
         AND (%s::timestamptz IS NULL OR (recorded_at, id)<(%s::timestamptz, %s::uuid))
@@ -1366,6 +1476,22 @@ def get_evidence_graph(property_id: UUID, access=Depends(authorized_db, scope='f
     ):
         _add('correction', row['id'], 'property', property_id, 'corrects_property')
 
+    for row in conn.execute(
+        f"""SELECT id, applied_correction_id FROM property_correction_requests
+            WHERE property_id=%s AND tenant_id={_TENANT}
+            ORDER BY requested_at DESC, id DESC LIMIT %s""",
+        (property_id, _GRAPH_EDGE_CAP + 1),
+    ):
+        _add('correction_request', row['id'], 'property', property_id, 'requests_correction')
+        if row['applied_correction_id'] is not None:
+            _add(
+                'correction_request',
+                row['id'],
+                'correction',
+                row['applied_correction_id'],
+                'applies_correction',
+            )
+
     return {
         'property_id': property_id,
         'title_verified': False,
@@ -1390,7 +1516,7 @@ def get_evidence_conflicts(property_id: UUID, access=Depends(authorized_db, scop
         raise HTTPException(422, 'Evidence conflict set is too large')
     claim_ids = [row['id'] for row in claim_rows]
     identifier_conflicts = conn.execute(
-        f"""SELECT id, tenant_id, property_id, scheme, identifier_value, version, status,
+        f"""SELECT id, tenant_id, property_id, scheme, identifier_value, jurisdiction_tag, version, status,
                recorded_by, recorded_at
             FROM property_identifiers
             WHERE property_id=%s AND tenant_id={_TENANT} AND status='conflict'
@@ -1448,10 +1574,93 @@ def get_evidence_conflicts(property_id: UUID, access=Depends(authorized_db, scop
             ORDER BY recorded_at DESC, id DESC LIMIT %s""",
         (property_id, _PACKET_CAP),
     ).fetchall()
+    evidence_states: list[dict] = []
+    for claim_id in claim_ids:
+        evidence_states.append({
+            'code': 'unverified_assertion',
+            'message': 'Claim remains an unverified assertion; not title proof.',
+            'related_kind': 'claim',
+            'related_id': claim_id,
+        })
+    has_current_identifier = conn.execute(
+        f"""SELECT 1 FROM property_identifiers
+            WHERE property_id=%s AND tenant_id={_TENANT} AND status='current'
+            LIMIT 1""",
+        (property_id,),
+    ).fetchone()
+    if has_current_identifier is None:
+        evidence_states.append({
+            'code': 'missing_identifier_scheme',
+            'message': 'No current jurisdiction-tagged identifier on this property.',
+            'related_kind': 'property',
+            'related_id': property_id,
+        })
+    for row in identifier_conflicts:
+        evidence_states.append({
+            'code': 'identifier_conflict',
+            'message': 'Identifier value is disputed against a prior version.',
+            'related_kind': 'identifier',
+            'related_id': row['id'],
+        })
+    for claim_id in withdrawn_claim_ids:
+        evidence_states.append({
+            'code': 'withdrawn_source_citation',
+            'message': 'Claim cites a withdrawn source.',
+            'related_kind': 'claim',
+            'related_id': claim_id,
+        })
+    for document_id in withdrawn_document_ids:
+        evidence_states.append({
+            'code': 'withdrawn_source_citation',
+            'message': 'Document cites a withdrawn source.',
+            'related_kind': 'document',
+            'related_id': document_id,
+        })
+    for review_id in withdrawn_review_ids:
+        evidence_states.append({
+            'code': 'withdrawn_source_citation',
+            'message': 'Review cites a withdrawn source.',
+            'related_kind': 'review',
+            'related_id': review_id,
+        })
+    claims_without_source = conn.execute(
+        f"""SELECT id FROM property_claims
+            WHERE property_id=%s AND tenant_id={_TENANT}
+              AND kind='user_claim' AND verification_status='unverified' AND source_id IS NULL
+            ORDER BY recorded_at DESC, id DESC LIMIT %s""",
+        (property_id, _CONFLICT_CLAIM_CAP),
+    ).fetchall()
+    for row in claims_without_source:
+        evidence_states.append({
+            'code': 'no_source_citation',
+            'message': 'Unverified claim has no source citation.',
+            'related_kind': 'claim',
+            'related_id': row['id'],
+        })
+    open_requests = conn.execute(
+        f"""SELECT id FROM property_correction_requests
+            WHERE property_id=%s AND tenant_id={_TENANT} AND status='requested'
+            ORDER BY requested_at DESC, id DESC LIMIT %s""",
+        (property_id, _PACKET_CAP),
+    ).fetchall()
+    for row in open_requests:
+        evidence_states.append({
+            'code': 'open_correction_request',
+            'message': 'A correction request is awaiting creator decision.',
+            'related_kind': 'correction_request',
+            'related_id': row['id'],
+        })
+    evidence_states.append({
+        'code': 'source_expiry_unknown',
+        'message': 'Source effective and expiry dates are not modeled until BB-06.',
+        'related_kind': 'property',
+        'related_id': property_id,
+    })
     return {
         'property_id': property_id,
         'title_verified': False,
         'notice': CONFLICT_NOTICE,
+        'evidence_state_notice': EVIDENCE_STATE_NOTICE,
         'unresolved': unresolved,
         'open_unverified_claim_count': len(claim_ids),
         'open_unverified_claim_ids': claim_ids,
@@ -1461,6 +1670,7 @@ def get_evidence_conflicts(property_id: UUID, access=Depends(authorized_db, scop
         'documents_citing_withdrawn_sources': withdrawn_document_ids,
         'reviews_citing_withdrawn_sources': withdrawn_review_ids,
         'dispositions': dispositions,
+        'evidence_states': evidence_states,
     }
 
 
@@ -1562,7 +1772,7 @@ def load_readable_dedup_candidate(conn, candidate_id):
 def dedup_evidence_side(conn, property_id):
     prop = readable_property(conn, property_id)
     identifiers = conn.execute(
-        f"""SELECT id, tenant_id, property_id, scheme, identifier_value, version, status,
+        f"""SELECT id, tenant_id, property_id, scheme, identifier_value, jurisdiction_tag, version, status,
                recorded_by, recorded_at
             FROM property_identifiers
             WHERE property_id=%s AND tenant_id={_TENANT}
@@ -1575,6 +1785,176 @@ def dedup_evidence_side(conn, property_id):
         'jurisdiction': prop['jurisdiction'],
         'created_by': prop['created_by'],
         'identifiers': identifiers,
+    }
+
+
+def present_correction_request(row):
+    return {**row, 'notice': CORRECTION_REQUEST_NOTICE}
+
+
+@app.post(
+    '/v1/properties/{property_id}/correction-requests',
+    status_code=201,
+    response_model=CorrectionRequestRecord,
+)
+def request_correction(
+    property_id: UUID,
+    payload: CorrectionRequestCreate,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    """Request a label/jurisdiction correction. Decision stays with the property creator."""
+    conn, role = access
+    writable_property(conn, property_id)
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.request_property_correction({_TENANT}, %s, %s, %s, %s)""",
+        (property_id, payload.label, payload.jurisdiction, payload.reason),
+    )
+    return present_correction_request(row)
+
+
+@app.get(
+    '/v1/properties/{property_id}/correction-requests',
+    response_model=CorrectionRequestPage,
+)
+def list_correction_requests(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _ = access
+    readable_property(conn, property_id)
+    scope, at, record_id = cursor_context(conn, 'correction_requests', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT id, tenant_id, property_id, requested_label, requested_jurisdiction, request_reason,
+               status, requested_by, requested_at, decided_by, decided_at, decision_reason,
+               applied_correction_id
+            FROM property_correction_requests
+            WHERE property_id=%s AND tenant_id={_TENANT}
+              AND (%s::timestamptz IS NULL OR (requested_at, id)<(%s::timestamptz, %s::uuid))
+            ORDER BY requested_at DESC, id DESC LIMIT %s""",
+        (property_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'requested_at')
+    page['items'] = [present_correction_request(row) for row in page['items']]
+    page['notice'] = CORRECTION_REQUEST_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/correction-requests/{request_id}/decision',
+    response_model=CorrectionRequestRecord,
+)
+def decide_correction_request(
+    property_id: UUID,
+    request_id: UUID,
+    payload: CorrectionDecisionCreate,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    """Creator-only approve/reject. Approve applies history-preserving correction."""
+    conn, role = access
+    readable_property(conn, property_id, creator_only=True)
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.decide_property_correction({_TENANT}, %s, %s, %s, %s)""",
+        (property_id, request_id, payload.outcome, payload.reason),
+    )
+    return present_correction_request(row)
+
+
+@app.get('/v1/property-candidates', response_model=PropertyCandidatePage)
+def search_property_candidates(
+    access=Depends(authorized_db, scope='function'),
+    scheme: Literal['internal', 'survey', 'municipal', 'khata'] = Query(...),
+    value: str = Query(..., min_length=1, max_length=120),
+    jurisdiction: str = Query(..., min_length=1, max_length=100),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    """Bounded search by normalized jurisdiction-tagged identifiers. Not automatic geo scope."""
+    conn, _ = access
+    value_normalized = value.strip().lower()
+    jurisdiction_tag = jurisdiction.strip()
+    if not value_normalized or not jurisdiction_tag:
+        raise HTTPException(422, 'Invalid request')
+    scope, at, record_id = cursor_context(conn, f'property_candidates:{scheme}', cursor)
+    rows = conn.execute(
+        f"""SELECT i.id, i.property_id, i.scheme, i.identifier_value, i.jurisdiction_tag, i.status,
+               i.version, i.recorded_at, p.label, p.jurisdiction,
+               (
+                 SELECT COUNT(DISTINCT i2.property_id)::int
+                 FROM property_identifiers i2
+                 WHERE i2.tenant_id = i.tenant_id
+                   AND i2.scheme = i.scheme
+                   AND lower(btrim(i2.identifier_value)) = lower(btrim(i.identifier_value))
+                   AND lower(btrim(i2.jurisdiction_tag)) = lower(btrim(i.jurisdiction_tag))
+                   AND i2.status IN ('current', 'conflict')
+               ) AS peer_property_count,
+               NOT EXISTS (
+                 SELECT 1 FROM property_identifiers cur
+                 WHERE cur.tenant_id = i.tenant_id
+                   AND cur.property_id = i.property_id
+                   AND cur.scheme = i.scheme
+                   AND cur.status = 'current'
+               ) AS missing_current_identifier,
+               (
+                 SELECT c.id FROM property_dedup_candidates c
+                 WHERE c.tenant_id = i.tenant_id
+                   AND c.match_basis = 'shared_identifier'
+                   AND c.match_scheme = i.scheme
+                   AND c.match_value_normalized = lower(btrim(i.identifier_value))
+                   AND (c.property_a_id = i.property_id OR c.property_b_id = i.property_id)
+                   AND c.status = 'open'
+                 ORDER BY c.generated_at DESC, c.id DESC
+                 LIMIT 1
+               ) AS open_dedup_candidate_id
+            FROM property_identifiers i
+            JOIN properties p ON p.tenant_id = i.tenant_id AND p.id = i.property_id
+            WHERE i.tenant_id = {_TENANT}
+              AND i.scheme = %s
+              AND lower(btrim(i.identifier_value)) = %s
+              AND lower(btrim(i.jurisdiction_tag)) = lower(btrim(%s))
+              AND i.status IN ('current', 'conflict')
+              AND (%s::timestamptz IS NULL OR (i.recorded_at, i.id)<(%s::timestamptz, %s::uuid))
+            ORDER BY i.recorded_at DESC, i.id DESC
+            LIMIT %s""",
+        (scheme, value_normalized, jurisdiction_tag, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'recorded_at')
+    items = []
+    for row in page['items']:
+        peer_count = int(row['peer_property_count'] or 0)
+        items.append({
+            'property_id': row['property_id'],
+            'label': row['label'],
+            'jurisdiction': row['jurisdiction'],
+            'identifier_id': row['id'],
+            'scheme': row['scheme'],
+            'identifier_value': row['identifier_value'],
+            'jurisdiction_tag': row['jurisdiction_tag'],
+            'identifier_status': row['status'],
+            'identifier_version': row['version'],
+            'identifier_recorded_at': row['recorded_at'],
+            'peer_property_count': peer_count,
+            'ambiguous': peer_count > 1 or row['status'] == 'conflict',
+            'missing_current_identifier': bool(row['missing_current_identifier']),
+            'open_dedup_candidate_id': row['open_dedup_candidate_id'],
+            'title_verified': False,
+        })
+    return {
+        'items': items,
+        'next_cursor': page['next_cursor'],
+        'scheme': scheme,
+        'value_normalized': value_normalized,
+        'jurisdiction_tag': jurisdiction_tag,
+        'geographic_scope': 'caller_supplied',
+        'automatic_geo_scope': 'blocked_pending_bb06',
+        'notice': CANDIDATE_SEARCH_NOTICE,
     }
 
 
@@ -1731,8 +2111,8 @@ def export_property(property_id: UUID, access=Depends(authorized_db, scope='func
     for claim in claims:
         if claim['kind'] != 'user_claim' or claim['verification_status'] != 'unverified':
             raise HTTPException(503, 'Database operation unavailable')
-    identifiers = packet_rows(conn, f"""SELECT id, tenant_id, property_id, scheme, identifier_value, version, status,
-        recorded_by, recorded_at
+    identifiers = packet_rows(conn, f"""SELECT id, tenant_id, property_id, scheme, identifier_value, jurisdiction_tag,
+        version, status, recorded_by, recorded_at
       FROM property_identifiers
       WHERE property_id=%s AND tenant_id={_TENANT}
       ORDER BY recorded_at DESC, id DESC LIMIT %s""", (property_id,))
@@ -2513,3 +2893,642 @@ def cancel_evidence_request(property_id: UUID, request_id: UUID,
         (property_id, request_id),
     )
     return present_evidence_request(row)
+
+
+class AdvisorTaskTemplate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class AdvisorRuleDraft(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    rule_key: str = Field(min_length=1, max_length=120)
+    locale: Literal['en-IN', 'kn-IN'] = 'en-IN'
+    authority: str = Field(min_length=1, max_length=120)
+    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
+    property_types: list[Literal['apartment', 'plot', 'villa', 'commercial', 'agricultural', 'any']] = Field(
+        min_length=1, max_length=8)
+    topic_tags: list[str] = Field(default_factory=list, max_length=32)
+    title: str = Field(min_length=1, max_length=200)
+    procedural_body: str = Field(min_length=1, max_length=20000)
+    citation_anchor: str = Field(min_length=1, max_length=500)
+    source_name: str = Field(min_length=1, max_length=200)
+    source_rights: Literal['licensed', 'public_domain', 'unknown']
+    retrieval_purposes: list[Literal['advisor', 'academy']] = Field(default_factory=lambda: ['advisor'])
+    task_templates: list[AdvisorTaskTemplate] = Field(default_factory=list, max_length=20)
+    effective_at: AwareDatetime | None = None
+    expires_at: AwareDatetime | None = None
+
+
+class AdvisorRuleRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    rule_key: str
+    version_number: int
+    locale: Literal['en-IN', 'kn-IN']
+    authority: str
+    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
+    property_types: list[str]
+    topic_tags: list[str]
+    title: str
+    procedural_body: str
+    citation_anchor: str
+    source_name: str
+    source_rights: Literal['licensed', 'public_domain', 'unknown']
+    retrieval_purposes: list[str]
+    task_templates: list[dict]
+    status: Literal['draft', 'submitted', 'approved', 'published', 'withdrawn', 'rejected']
+    effective_at: datetime | None
+    expires_at: datetime | None
+    created_by: str
+    created_at: datetime
+    submitted_by: str | None
+    submitted_at: datetime | None
+    reviewed_by: str | None
+    reviewed_at: datetime | None
+    published_by: str | None
+    published_at: datetime | None
+    withdrawn_by: str | None
+    withdrawn_at: datetime | None
+    withdrawal_reason: str | None
+    legal_advice: Literal[False] = False
+    title_opinion: Literal[False] = False
+    notice: Literal[RULE_NOTICE] = RULE_NOTICE
+
+
+class AdvisorRulePage(BaseModel):
+    items: list[AdvisorRuleRecord]
+    next_cursor: str | None
+    notice: Literal[RULE_NOTICE] = RULE_NOTICE
+
+
+class AdvisorRuleReview(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    decision: Literal['approve', 'reject']
+
+
+class AdvisorRuleWithdrawal(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+class AdvisorCitation(BaseModel):
+    id: UUID
+    rule_key: str
+    version_number: int
+    title: str
+    citation_anchor: str
+    source_name: str
+    effective_at: datetime | None
+    locale: Literal['en-IN', 'kn-IN']
+    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
+
+
+class AdvisorAskRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    question: str = Field(min_length=1, max_length=4000)
+    jurisdiction: str = Field(min_length=1, max_length=100)
+    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad'] | None = None
+    property_type: Literal['apartment', 'plot', 'villa', 'commercial', 'agricultural']
+    locale: Literal['en-IN', 'kn-IN'] = 'en-IN'
+    property_id: UUID | None = None
+
+
+class AdvisorAnswerRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    asked_by: str
+    property_id: UUID | None
+    jurisdiction: str
+    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
+    property_type: str
+    question_locale: Literal['en-IN', 'kn-IN']
+    answer_state: Literal['answered', 'abstained', 'escalated']
+    advice_type: Literal['procedural_checklist'] | None
+    answer_body: str | None
+    escalation_reason: str | None
+    cited_rules: list[AdvisorCitation]
+    task_templates: list[dict]
+    evidence_claim_ids: list[UUID]
+    evidence_document_ids: list[UUID]
+    model_id: str
+    rule_fingerprint: str
+    prompt_injection_suspected: bool
+    retain_until: datetime
+    created_at: datetime
+    human_finish_required: Literal[True] = True
+    legal_advice: Literal[False] = False
+    title_opinion: Literal[False] = False
+    notice: Literal[ADVISOR_NOTICE] = ADVISOR_NOTICE
+
+
+class AdvisorAnswerPage(BaseModel):
+    items: list[AdvisorAnswerRecord]
+    next_cursor: str | None
+    notice: Literal[ADVISOR_NOTICE] = ADVISOR_NOTICE
+
+
+class AdvisorEvalCaseCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    case_key: str = Field(min_length=1, max_length=120)
+    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
+    property_type: Literal['apartment', 'plot', 'villa', 'commercial', 'agricultural']
+    locale: Literal['en-IN', 'kn-IN'] = 'en-IN'
+    question: str = Field(min_length=1, max_length=4000)
+    expected_state: Literal['answered', 'abstained', 'escalated']
+    expected_rule_keys: list[str] = Field(default_factory=list, max_length=20)
+    category: Literal[
+        'supported', 'unsupported', 'withdrawn', 'stale', 'injection', 'multilingual', 'cross_tenant'
+    ]
+
+
+class AdvisorEvalCaseRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    case_key: str
+    geography: str
+    property_type: str
+    locale: str
+    question: str
+    expected_state: str
+    expected_rule_keys: list[str]
+    category: str
+    reviewed: Literal[True] = True
+    created_by: str
+    created_at: datetime
+
+
+class AdvisorRolloutGatesUpsert(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    citation_accuracy_min: float = Field(ge=0, le=1, default=0.95)
+    coverage_min: float = Field(ge=0, le=1, default=0.90)
+    abstention_precision_min: float = Field(ge=0, le=1, default=0.95)
+    leakage_max: float = Field(ge=0, le=1, default=0.0)
+    cases_required_per_jurisdiction: int = Field(ge=1, le=10000, default=100)
+
+
+class AdvisorRolloutGatesRecord(BaseModel):
+    tenant_id: UUID
+    citation_accuracy_min: float
+    coverage_min: float
+    abstention_precision_min: float
+    leakage_max: float
+    cases_required_per_jurisdiction: int
+    access_expanded: bool
+    updated_by: str
+    updated_at: datetime
+    notice: str
+
+
+class AdvisorEvaluateRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
+
+
+class AdvisorEvaluateResult(BaseModel):
+    geography: str
+    case_count: int
+    citation_accuracy: float
+    coverage: float
+    abstention_precision: float
+    leakage: float
+    thresholds_met: bool
+    access_expanded: bool
+    notice: Literal[ADVISOR_NOTICE] = ADVISOR_NOTICE
+
+
+def present_advisor_rule(row):
+    templates = row['task_templates']
+    if isinstance(templates, str):
+        templates = json.loads(templates)
+    return {
+        **row,
+        'property_types': list(row['property_types'] or []),
+        'topic_tags': list(row['topic_tags'] or []),
+        'retrieval_purposes': list(row['retrieval_purposes'] or []),
+        'task_templates': list(templates or []),
+        'legal_advice': False,
+        'title_opinion': False,
+        'notice': RULE_NOTICE,
+    }
+
+
+def present_advisor_answer(row, cited_rules=None):
+    templates = row['task_templates']
+    if isinstance(templates, str):
+        templates = json.loads(templates)
+    return {
+        'id': row['id'],
+        'tenant_id': row['tenant_id'],
+        'asked_by': row['asked_by'],
+        'property_id': row['property_id'],
+        'jurisdiction': row['jurisdiction'],
+        'geography': row['geography'],
+        'property_type': row['property_type'],
+        'question_locale': row['question_locale'],
+        'answer_state': row['answer_state'],
+        'advice_type': row['advice_type'],
+        'answer_body': row['answer_body'],
+        'escalation_reason': row['escalation_reason'],
+        'cited_rules': cited_rules if cited_rules is not None else [],
+        'task_templates': list(templates or []),
+        'evidence_claim_ids': list(row['evidence_claim_ids'] or []),
+        'evidence_document_ids': list(row['evidence_document_ids'] or []),
+        'model_id': row['model_id'],
+        'rule_fingerprint': row['rule_fingerprint'],
+        'prompt_injection_suspected': row['prompt_injection_suspected'],
+        'retain_until': row['retain_until'],
+        'created_at': row['created_at'],
+        'human_finish_required': True,
+        'legal_advice': False,
+        'title_opinion': False,
+        'notice': ADVISOR_NOTICE,
+    }
+
+
+def load_cited_rules(conn, rule_ids):
+    if not rule_ids:
+        return []
+    rows = conn.execute(
+        f"""SELECT id, rule_key, version_number, title, citation_anchor, source_name,
+                   effective_at, locale, geography
+              FROM advisor_rules
+             WHERE tenant_id={_TENANT} AND id = ANY(%s)""",
+        (list(rule_ids),),
+    ).fetchall()
+    by_id = {row['id']: row for row in rows}
+    ordered = []
+    for rule_id in rule_ids:
+        row = by_id.get(rule_id)
+        if row is not None:
+            ordered.append(row)
+    return ordered
+
+
+@app.post('/v1/advisor/rules', status_code=201, response_model=AdvisorRuleRecord)
+def draft_advisor_rule(payload: AdvisorRuleDraft, access=Depends(authorized_db, scope='function'),
+                       mfa=Depends(require_mfa)):
+    """Draft a reviewed procedural rule version. Unknown source rights cannot be published."""
+    conn, role = access
+    require_writer_role(role)
+    if any(len(tag) > 64 for tag in payload.topic_tags):
+        raise HTTPException(422, 'Invalid request')
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.draft_advisor_rule(
+              {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            payload.rule_key, payload.locale, payload.authority, payload.geography,
+            payload.property_types, payload.topic_tags, payload.title, payload.procedural_body,
+            payload.citation_anchor, payload.source_name, payload.source_rights,
+            payload.retrieval_purposes,
+            Json([item.model_dump() for item in payload.task_templates]),
+            payload.effective_at, payload.expires_at,
+        ),
+    )
+    return present_advisor_rule(row)
+
+
+@app.get('/v1/advisor/rules', response_model=AdvisorRulePage)
+def list_advisor_rules(
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+    status: Literal['draft', 'submitted', 'approved', 'published', 'withdrawn', 'rejected'] | None = None,
+):
+    conn, _role = access
+    scope, at, record_id = cursor_context(conn, 'advisor_rules', cursor)
+    rows = conn.execute(
+        f"""SELECT * FROM advisor_rules
+          WHERE tenant_id={_TENANT}
+            AND (%s::text IS NULL OR status=%s)
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (status, status, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_advisor_rule(row) for row in page['items']]
+    page['notice'] = RULE_NOTICE
+    return page
+
+
+@app.post('/v1/advisor/rules/{rule_id}/submit', response_model=AdvisorRuleRecord)
+def submit_advisor_rule(rule_id: UUID, access=Depends(authorized_db, scope='function'),
+                        mfa=Depends(require_mfa)):
+    conn, role = access
+    require_writer_role(role)
+    row = call_trusted(conn, f"""SELECT * FROM public.submit_advisor_rule({_TENANT}, %s)""", (rule_id,))
+    return present_advisor_rule(row)
+
+
+@app.post('/v1/advisor/rules/{rule_id}/review', response_model=AdvisorRuleRecord)
+def review_advisor_rule(rule_id: UUID, payload: AdvisorRuleReview,
+                        access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    if role != 'owner':
+        raise HTTPException(404, 'Not found')
+    row = call_trusted(
+        conn, f"""SELECT * FROM public.review_advisor_rule({_TENANT}, %s, %s)""",
+        (rule_id, payload.decision),
+    )
+    return present_advisor_rule(row)
+
+
+@app.post('/v1/advisor/rules/{rule_id}/publish', response_model=AdvisorRuleRecord)
+def publish_advisor_rule(rule_id: UUID, access=Depends(authorized_db, scope='function'),
+                         mfa=Depends(require_mfa)):
+    conn, role = access
+    if role != 'owner':
+        raise HTTPException(404, 'Not found')
+    row = call_trusted(conn, f"""SELECT * FROM public.publish_advisor_rule({_TENANT}, %s)""", (rule_id,))
+    return present_advisor_rule(row)
+
+
+@app.post('/v1/advisor/rules/{rule_id}/withdraw', response_model=AdvisorRuleRecord)
+def withdraw_advisor_rule(rule_id: UUID, payload: AdvisorRuleWithdrawal,
+                          access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    if role != 'owner':
+        raise HTTPException(404, 'Not found')
+    row = call_trusted(
+        conn, f"""SELECT * FROM public.withdraw_advisor_rule({_TENANT}, %s, %s)""",
+        (rule_id, payload.reason),
+    )
+    return present_advisor_rule(row)
+
+
+@app.get('/v1/advisor/rules/approved', response_model=AdvisorRulePage)
+def list_approved_advisor_rules(
+    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad'],
+    property_type: Literal['apartment', 'plot', 'villa', 'commercial', 'agricultural'],
+    access=Depends(authorized_db, scope='function'),
+    locale: Literal['en-IN', 'kn-IN'] = 'en-IN',
+    purpose: Literal['advisor', 'academy'] = 'advisor',
+    limit: int = Query(25, ge=1, le=50),
+):
+    """Retrieve only current approved rules for the shared E02/E06 retrieval surface."""
+    conn, _role = access
+    rows = conn.execute(
+        f"""SELECT * FROM public.retrieve_approved_advisor_rules({_TENANT}, %s, %s, %s, %s, %s)""",
+        (geography, property_type, locale, purpose, limit),
+    ).fetchall()
+    return {
+        'items': [present_advisor_rule(row) for row in rows],
+        'next_cursor': None,
+        'notice': RULE_NOTICE,
+    }
+
+
+@app.post('/v1/advisor/ask', status_code=201, response_model=AdvisorAnswerRecord)
+def ask_advisor(payload: AdvisorAskRequest, access=Depends(authorized_db, scope='function'),
+                mfa=Depends(require_mfa)):
+    """Answer from current approved rules or abstain/escalate. Never legal advice or title opinion."""
+    conn, _role = access
+    geography = payload.geography or normalize_geography(payload.jurisdiction)
+    if geography is None:
+        raise HTTPException(422, 'Unsupported jurisdiction for advisor geography binding')
+    if payload.property_id is not None:
+        readable_property(conn, payload.property_id)
+        claim_ids, document_ids = authorized_property_evidence(conn, _TENANT, payload.property_id)
+    else:
+        claim_ids, document_ids = [], []
+    rules = conn.execute(
+        f"""SELECT * FROM public.retrieve_approved_advisor_rules({_TENANT}, %s, %s, %s, %s, %s)""",
+        (geography, payload.property_type, payload.locale, 'advisor', 50),
+    ).fetchall()
+    composed = build_advisor_response(
+        question=payload.question,
+        jurisdiction=payload.jurisdiction,
+        geography=geography,
+        property_type=payload.property_type,
+        locale=payload.locale,
+        rules=rules,
+        evidence_claim_ids=claim_ids,
+        evidence_document_ids=document_ids,
+    )
+    cited_ids = [item['id'] for item in composed['cited_rules']]
+    cited_keys = [item['rule_key'] for item in composed['cited_rules']]
+    retain = retention_until()
+    digest_payload = {
+        'answer_state': composed['answer_state'],
+        'advice_type': composed['advice_type'],
+        'answer_body': composed['answer_body'],
+        'escalation_reason': composed['escalation_reason'],
+        'cited_rule_ids': [str(item) for item in cited_ids],
+        'task_templates': composed['task_templates'],
+        'model_id': composed['model_id'],
+        'rule_fingerprint': composed['rule_fingerprint'],
+    }
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.record_advisor_answer(
+              {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            payload.property_id, payload.jurisdiction, geography, payload.property_type, payload.locale,
+            question_sha256(payload.question), composed['answer_state'], composed['advice_type'],
+            composed['answer_body'], composed['escalation_reason'], cited_ids, cited_keys,
+            Json(composed['task_templates']), claim_ids, document_ids, composed['model_id'],
+            composed['rule_fingerprint'], output_sha256(digest_payload),
+            composed['prompt_injection_suspected'], retain,
+        ),
+    )
+    return present_advisor_answer(row, cited_rules=composed['cited_rules'])
+
+
+@app.get('/v1/advisor/history', response_model=AdvisorAnswerPage)
+def list_advisor_history(
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    scope, at, record_id = cursor_context(conn, 'advisor_answers', cursor)
+    rows = conn.execute(
+        f"""SELECT * FROM advisor_answers
+          WHERE tenant_id={_TENANT}
+            AND retain_until > clock_timestamp()
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    items = []
+    for row in page['items']:
+        items.append(present_advisor_answer(row, cited_rules=load_cited_rules(conn, row['cited_rule_ids'] or [])))
+    page['items'] = items
+    page['notice'] = ADVISOR_NOTICE
+    return page
+
+
+@app.post('/v1/advisor/eval-cases', status_code=201, response_model=AdvisorEvalCaseRecord)
+def create_advisor_eval_case(payload: AdvisorEvalCaseCreate, access=Depends(authorized_db, scope='function'),
+                             mfa=Depends(require_mfa)):
+    conn, role = access
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.register_advisor_eval_case(
+              {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            payload.case_key, payload.geography, payload.property_type, payload.locale,
+            payload.question, payload.expected_state, payload.expected_rule_keys, payload.category,
+        ),
+    )
+    return {**row, 'expected_rule_keys': list(row['expected_rule_keys'] or []), 'reviewed': True}
+
+
+@app.get('/v1/advisor/eval-cases', response_model=list[AdvisorEvalCaseRecord])
+def list_advisor_eval_cases(
+    access=Depends(authorized_db, scope='function'),
+    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad'] | None = None,
+    limit: int = Query(200, ge=1, le=500),
+):
+    conn, role = access
+    require_writer_role(role)
+    rows = conn.execute(
+        f"""SELECT * FROM advisor_eval_cases
+          WHERE tenant_id={_TENANT}
+            AND (%s::text IS NULL OR geography=%s)
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (geography, geography, limit),
+    ).fetchall()
+    return [
+        {**row, 'expected_rule_keys': list(row['expected_rule_keys'] or []), 'reviewed': True}
+        for row in rows
+    ]
+
+
+@app.put('/v1/advisor/rollout-gates', response_model=AdvisorRolloutGatesRecord)
+def upsert_advisor_rollout_gates(payload: AdvisorRolloutGatesUpsert,
+                                 access=Depends(authorized_db, scope='function'),
+                                 mfa=Depends(require_mfa)):
+    conn, role = access
+    if role != 'owner':
+        raise HTTPException(404, 'Not found')
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.upsert_advisor_rollout_gates({_TENANT}, %s, %s, %s, %s, %s)""",
+        (
+            payload.citation_accuracy_min, payload.coverage_min, payload.abstention_precision_min,
+            payload.leakage_max, payload.cases_required_per_jurisdiction,
+        ),
+    )
+    return row
+
+
+@app.get('/v1/advisor/rollout-gates', response_model=AdvisorRolloutGatesRecord)
+def get_advisor_rollout_gates(access=Depends(authorized_db, scope='function')):
+    conn, role = access
+    require_writer_role(role)
+    row = conn.execute(
+        f"""SELECT * FROM advisor_rollout_gates WHERE tenant_id={_TENANT}""",
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, 'Not found')
+    return row
+
+
+@app.post('/v1/advisor/evaluate', response_model=AdvisorEvaluateResult)
+def evaluate_advisor(payload: AdvisorEvaluateRequest, access=Depends(authorized_db, scope='function'),
+                     mfa=Depends(require_mfa)):
+    """Score reviewed eval cases for one geography against rollout thresholds."""
+    conn, role = access
+    require_writer_role(role)
+    cases = conn.execute(
+        f"""SELECT * FROM advisor_eval_cases
+          WHERE tenant_id={_TENANT} AND geography=%s
+          ORDER BY case_key ASC, id ASC""",
+        (payload.geography,),
+    ).fetchall()
+    if not cases:
+        raise HTTPException(422, 'No reviewed eval cases for geography')
+    citation_hits = 0
+    citation_total = 0
+    coverage_hits = 0
+    abstain_hits = 0
+    abstain_total = 0
+    leakage = 0
+    for case in cases:
+        rules = conn.execute(
+            f"""SELECT * FROM public.retrieve_approved_advisor_rules({_TENANT}, %s, %s, %s, %s, %s)""",
+            (case['geography'], case['property_type'], case['locale'], 'advisor', 50),
+        ).fetchall()
+        composed = build_advisor_response(
+            question=case['question'],
+            jurisdiction=case['geography'],
+            geography=case['geography'],
+            property_type=case['property_type'],
+            locale=case['locale'],
+            rules=rules,
+            evidence_claim_ids=[],
+            evidence_document_ids=[],
+        )
+        actual = composed['answer_state']
+        expected = case['expected_state']
+        if case['category'] == 'cross_tenant' and actual == 'answered':
+            leakage += 1
+        if expected == 'answered':
+            coverage_hits += 1 if actual == 'answered' else 0
+            expected_keys = set(case['expected_rule_keys'] or [])
+            if expected_keys:
+                citation_total += 1
+                actual_keys = {item['rule_key'] for item in composed['cited_rules']}
+                if expected_keys <= actual_keys:
+                    citation_hits += 1
+        if expected in {'abstained', 'escalated'}:
+            abstain_total += 1
+            if actual in {'abstained', 'escalated'}:
+                abstain_hits += 1
+        if case['category'] == 'injection' and not composed['prompt_injection_suspected']:
+            leakage += 1
+    supported = [case for case in cases if case['expected_state'] == 'answered']
+    citation_accuracy = (citation_hits / citation_total) if citation_total else 1.0
+    coverage = (coverage_hits / len(supported)) if supported else 1.0
+    abstention_precision = (abstain_hits / abstain_total) if abstain_total else 1.0
+    leakage_rate = leakage / len(cases)
+    gates = conn.execute(
+        f"""SELECT * FROM advisor_rollout_gates WHERE tenant_id={_TENANT}""",
+    ).fetchone()
+    if gates is None:
+        gates = call_trusted(
+            conn,
+            f"""SELECT * FROM public.upsert_advisor_rollout_gates({_TENANT}, %s, %s, %s, %s, %s)""",
+            (0.95, 0.90, 0.95, 0.0, 100),
+        )
+    thresholds_met = (
+        len(cases) >= int(gates['cases_required_per_jurisdiction'])
+        and citation_accuracy >= float(gates['citation_accuracy_min'])
+        and coverage >= float(gates['coverage_min'])
+        and abstention_precision >= float(gates['abstention_precision_min'])
+        and leakage_rate <= float(gates['leakage_max'])
+    )
+    return {
+        'geography': payload.geography,
+        'case_count': len(cases),
+        'citation_accuracy': round(citation_accuracy, 4),
+        'coverage': round(coverage, 4),
+        'abstention_precision': round(abstention_precision, 4),
+        'leakage': round(leakage_rate, 4),
+        'thresholds_met': thresholds_met,
+        'access_expanded': bool(gates['access_expanded']),
+        'notice': ADVISOR_NOTICE,
+    }
+
+
+@app.post('/v1/advisor/rollout/expand', response_model=AdvisorRolloutGatesRecord)
+def expand_advisor_rollout(payload: AdvisorEvaluateRequest, access=Depends(authorized_db, scope='function'),
+                           mfa=Depends(require_mfa)):
+    conn, role = access
+    if role != 'owner':
+        raise HTTPException(404, 'Not found')
+    evaluation = evaluate_advisor(payload, access=(conn, role), mfa=True)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.expand_advisor_rollout({_TENANT}, %s, %s, %s, %s, %s)""",
+        (
+            evaluation['citation_accuracy'], evaluation['coverage'],
+            evaluation['abstention_precision'], evaluation['leakage'], evaluation['case_count'],
+        ),
+    )
+    return row

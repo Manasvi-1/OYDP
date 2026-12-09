@@ -2,6 +2,21 @@
 
 Append-only style session ledger for autonomous execution. Newest entry first.
 
+## 2026-12-09 — E01.1–E01.3 candidate search and correction requests (API 0.23.0)
+
+### Completed
+
+1. `infra/db/026_property_candidate_search_corrections.sql` — jurisdiction tags on identifiers, `property_correction_requests` lifecycle, graph/conflict hooks; automatic geographic scope stays **blocked pending BB-06**.
+2. Active API **0.23.0** — `GET /v1/property-candidates`, correction-request POST/list/decision; `jurisdiction_tag` on identifiers; `evidence_states` on conflicts; correction-request evidence-graph edges.
+3. Web — `contract.mjs` helpers, `/search`, workspace Search nav, identity-tab correction requests/actions, contract unit coverage.
+4. Tests — unit OpenAPI/MFA/static migration **026**; integration candidate search, approve/reject, viewer denials, concurrent open request **409**, cross-tenant hide, graph edges (when disposable PostgreSQL available).
+
+### Next task (resume here)
+
+Keep BB-06 automatic geo scope **blocked** until a designed pack exists. Do not imply title verification or auto-merge from search hits.
+
+---
+
 ## 2026-12-05 — Passport migration stays outside the phase-1 walkthrough
 
 ### Completed

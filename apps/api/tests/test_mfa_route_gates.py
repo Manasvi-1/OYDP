@@ -105,6 +105,22 @@ def _headers(token: str):
         ('post', '/v1/dedup-candidates/generate', {}),
         (
             'post',
+            '/v1/properties/{pid}/correction-requests',
+            {
+                'json': {
+                    'label': 'MFA gate label',
+                    'jurisdiction': 'KA',
+                    'reason': 'MFA gate must reject password-only tokens',
+                },
+            },
+        ),
+        (
+            'post',
+            '/v1/properties/{pid}/correction-requests/{rid}/decision',
+            {'json': {'outcome': 'reject', 'reason': 'MFA gate must reject password-only tokens'}},
+        ),
+        (
+            'post',
             '/v1/dedup-candidates/{cid}/reviews',
             {
                 'json': {
