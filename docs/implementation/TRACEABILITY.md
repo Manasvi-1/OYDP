@@ -13,9 +13,9 @@ Source hierarchy: controlled OYDP master blueprint, 13-engine specification, arc
 | Evidence provenance | infra/db/003,004,006 | Unverified attributed claim ledger + atomic claim audit tested in native CI; document upload/professional/official verification pending |
 | Earlier grant/claim model | Root oydp package; migrations/001,002 | Separately tested compatibility/reference backend from merged PR #1; no schema synchronization |
 | E02 AI advisor | Not implemented | Pending |
-| E03 transaction workspace | Not implemented | Pending |
-| E04 property passport | Not implemented | Pending |
-| E05 ownership actions | Not implemented | Pending |
+| E03 transaction workspace | Executable implementation (schema `027`, API 0.23.0, integration-tested lifecycle) | Counsel-bounded offer effects only; settlement external |
+| E04 property passport | Partial | Consent-gated passport versions (`024`); not a title certificate |
+| E05 ownership actions | Partial | Manual tasks (`024`) plus E05.2 published rule suggestions with acknowledgment (`026`); not ownership transfer |
 | E06 academy | Not implemented | Pending |
 | E07 GIS | Not implemented | Pending |
 | E08 valuation | Not implemented | Pending |

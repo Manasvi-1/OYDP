@@ -164,7 +164,7 @@ CREATE TABLE public.ownership_action_notifications (
  recipient_subject text NOT NULL CHECK (length(recipient_subject) BETWEEN 1 AND 255),
  channel text NOT NULL CHECK (channel IN ('email', 'in_app')),
  event_kind text NOT NULL CHECK (event_kind IN ('assignment', 'due_reminder')),
- dedupe_key text NOT NULL CHECK (length(dedupe_key) BETWEEN 1 AND 300),
+ dedupe_key text NOT NULL CHECK (length(dedupe_key) BETWEEN 1 AND 350),
  preview_text text NOT NULL CHECK (
   length(preview_text) BETWEEN 1 AND 120
   AND preview_text IN (
@@ -565,7 +565,7 @@ BEGIN
   AND NOT public.actor_can_edit_property(t, n.property_id) THEN
   RAISE EXCEPTION 'Resource unavailable' USING ERRCODE = 'P0002';
  END IF;
- IF n.status NOT IN ('pending', 'deferred', 'failed') THEN
+ IF n.status NOT IN ('pending', 'deferred') THEN
   RETURN QUERY SELECT n.id, n.tenant_id, n.property_id, n.task_id, n.rule_id,
    n.recipient_subject, n.channel, n.event_kind, n.dedupe_key, n.preview_text,
    n.status, n.scheduled_for, n.attempt_count, n.max_attempts, n.last_attempt_at,
@@ -621,12 +621,13 @@ BEGIN
     IF next_at > clock_timestamp() THEN
      UPDATE public.ownership_action_notifications
       SET status = 'deferred',
-          scheduled_for = next_at,
-          attempt_count = attempt_count + 1,
-          last_attempt_at = clock_timestamp()
+          scheduled_for = next_at
       WHERE id = n.id;
+    ELSIF n.channel = 'email' THEN
+     -- External delivery stays pending until the transport acknowledges it.
+     UPDATE public.ownership_action_notifications SET status = 'pending' WHERE id = n.id;
     ELSE
-     -- Delivery is recorded here. Transport sinks copy preview_text only.
+     -- The persistent in-app inbox is the delivery destination for this channel.
      UPDATE public.ownership_action_notifications
       SET status = 'delivered',
           delivered_at = clock_timestamp(),
@@ -673,25 +674,14 @@ BEGIN
   AND NOT public.actor_can_edit_property(t, n.property_id) THEN
   RAISE EXCEPTION 'Resource unavailable' USING ERRCODE = 'P0002';
  END IF;
- IF n.status IS DISTINCT FROM 'pending' AND n.status IS DISTINCT FROM 'deferred' THEN
+ IF n.status <> 'failed' OR n.last_attempt_at IS NULL OR n.attempt_count >= n.max_attempts THEN
   RAISE EXCEPTION 'Resource unavailable' USING ERRCODE = 'P0002';
  END IF;
- -- Simulate a failed attempt that schedules retry with exponential backoff.
- IF n.attempt_count + 1 >= n.max_attempts THEN
-  UPDATE public.ownership_action_notifications
-   SET status = 'failed',
-       attempt_count = attempt_count + 1,
-       last_attempt_at = clock_timestamp()
-   WHERE id = n.id;
- ELSE
-  backoff := make_interval(mins => GREATEST(1, (2 ^ LEAST(n.attempt_count, 4))::integer));
-  UPDATE public.ownership_action_notifications
-   SET status = 'pending',
-       attempt_count = attempt_count + 1,
-       last_attempt_at = clock_timestamp(),
-       scheduled_for = clock_timestamp() + backoff
-   WHERE id = n.id;
- END IF;
+ backoff := make_interval(mins => (2 ^ LEAST(n.attempt_count - 1, 4))::integer);
+ UPDATE public.ownership_action_notifications
+  SET status = 'pending',
+      scheduled_for = GREATEST(n.scheduled_for, n.last_attempt_at + backoff)
+  WHERE id = n.id;
  RETURN QUERY SELECT x.id, x.tenant_id, x.property_id, x.task_id, x.rule_id,
   x.recipient_subject, x.channel, x.event_kind, x.dedupe_key, x.preview_text,
   x.status, x.scheduled_for, x.attempt_count, x.max_attempts, x.last_attempt_at,
@@ -808,25 +798,30 @@ REVOKE ALL ON FUNCTION public.revoke_tenant_membership(uuid, text) FROM PUBLIC;
 -- ---------------------------------------------------------------------------
 -- Grants
 -- ---------------------------------------------------------------------------
-GRANT SELECT ON TABLE public.notification_channel_preferences TO oydp_app;
-GRANT SELECT ON TABLE public.ownership_action_reminder_rules TO oydp_app;
-GRANT SELECT (
- id, tenant_id, property_id, task_id, rule_id, recipient_subject, channel, event_kind,
- dedupe_key, preview_text, status, scheduled_for, attempt_count, max_attempts,
- last_attempt_at, delivered_at, cancelled_at, cancel_reason, created_at
-) ON TABLE public.ownership_action_notifications TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.ownership_action_region_supported(text) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.upsert_notification_channel_preference(uuid, text, boolean, smallint, smallint, text) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.enqueue_ownership_action_notifications(uuid, uuid, uuid) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.withdraw_ownership_action_reminder_rule(uuid, uuid) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.process_ownership_action_notification(uuid, uuid) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.retry_failed_ownership_action_notification(uuid, uuid) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.process_due_ownership_action_notifications(uuid, integer) TO oydp_app;
-REVOKE ALL ON FUNCTION public._cancel_ownership_action_notifications(uuid, uuid, text, text, text) FROM oydp_app;
-REVOKE ALL ON FUNCTION public._notification_after_quiet_period(timestamptz, text, smallint, smallint) FROM oydp_app;
-REVOKE ALL ON FUNCTION public._ownership_action_status_cancel_notifications() FROM oydp_app;
-REVOKE ALL ON FUNCTION public.reject_notification_preference_rewrite() FROM oydp_app;
-REVOKE ALL ON FUNCTION public.reject_reminder_rule_rewrite() FROM oydp_app;
-REVOKE ALL ON FUNCTION public.reject_reminder_rule_unsafe_update() FROM oydp_app;
-REVOKE ALL ON FUNCTION public.reject_notification_rewrite() FROM oydp_app;
-REVOKE ALL ON FUNCTION public.reject_notification_unsafe_update() FROM oydp_app;
+DO $$
+BEGIN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'oydp_app') THEN
+  GRANT SELECT ON TABLE public.notification_channel_preferences TO oydp_app;
+  GRANT SELECT ON TABLE public.ownership_action_reminder_rules TO oydp_app;
+  GRANT SELECT (
+   id, tenant_id, property_id, task_id, rule_id, recipient_subject, channel, event_kind,
+   dedupe_key, preview_text, status, scheduled_for, attempt_count, max_attempts,
+   last_attempt_at, delivered_at, cancelled_at, cancel_reason, created_at
+  ) ON TABLE public.ownership_action_notifications TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.ownership_action_region_supported(text) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.upsert_notification_channel_preference(uuid, text, boolean, smallint, smallint, text) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.enqueue_ownership_action_notifications(uuid, uuid, uuid) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.withdraw_ownership_action_reminder_rule(uuid, uuid) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.process_ownership_action_notification(uuid, uuid) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.retry_failed_ownership_action_notification(uuid, uuid) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.process_due_ownership_action_notifications(uuid, integer) TO oydp_app;
+  REVOKE ALL ON FUNCTION public._cancel_ownership_action_notifications(uuid, uuid, text, text, text) FROM oydp_app;
+  REVOKE ALL ON FUNCTION public._notification_after_quiet_period(timestamptz, text, smallint, smallint) FROM oydp_app;
+  REVOKE ALL ON FUNCTION public._ownership_action_status_cancel_notifications() FROM oydp_app;
+  REVOKE ALL ON FUNCTION public.reject_notification_preference_rewrite() FROM oydp_app;
+  REVOKE ALL ON FUNCTION public.reject_reminder_rule_rewrite() FROM oydp_app;
+  REVOKE ALL ON FUNCTION public.reject_reminder_rule_unsafe_update() FROM oydp_app;
+  REVOKE ALL ON FUNCTION public.reject_notification_rewrite() FROM oydp_app;
+  REVOKE ALL ON FUNCTION public.reject_notification_unsafe_update() FROM oydp_app;
+ END IF;
+END $$;

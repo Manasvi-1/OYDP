@@ -92,7 +92,7 @@ def _schema_values(schema):
 
 def test_trusted_evidence_contract_does_not_grant_title():
     spec = app.openapi()
-    assert spec['info']['version'] == '0.22.0'
+    assert spec['info']['version'] == '0.23.0'
     paths = spec['paths']
     for path in (
         '/v1/properties/{property_id}/identifiers',
@@ -207,7 +207,11 @@ def test_trusted_evidence_contract_does_not_grant_title():
     assert packet_docs['items']['$ref'] == '#/components/schemas/DocumentRecord'
     assert _schema_values(schemas['IdentifierCreate']['properties']['scheme']) == {'internal', 'survey', 'municipal', 'khata'}
     assert _schema_values(schemas['ReviewCreate']['properties']['disposition']) == {'recorded', 'abstained'}
-    assert schemas['ConsentCreate']['properties']['purpose']['const'] == 'passport_export'
+    assert _schema_values(schemas['ConsentCreate']['properties']['purpose']) == {
+        'passport_export', 'case_history_export',
+    }
     audit = schemas['AuditRecord']['properties']
     assert set(audit) == {'event_type', 'actor_subject', 'recorded_at', 'delivered_at'}
     assert 'document.attributed' in _schema_values(schemas['AuditRecord']['properties']['event_type'])
+    assert 'case.opened' in _schema_values(schemas['AuditRecord']['properties']['event_type'])
+    assert '/v1/properties/{property_id}/transaction-cases' in paths

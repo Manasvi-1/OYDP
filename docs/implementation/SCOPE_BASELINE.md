@@ -1,4 +1,4 @@
-# Scope baseline
+ Scope baseline
 
 Recorded 4 November 2026 from `AGENTS.md`, `.cursor/rules/oydp-master.mdc`, `README.md`, `docs/ROADMAP.md`, and `docs/fundraising/FUNDER_PROPOSAL.md`. This file states the verified product boundary. It is not a release approval.
 
@@ -31,9 +31,9 @@ All 13 engines are bounded launch commitments. None is complete. "Partial" means
 | --- | --- | --- |
 | E01 | Property Identity & Evidence Graph | Partial. Private records, unverified claims, and expiring read grants only. No evidence-document graph and no title certification. |
 | E02 | AI Property Advisor | Not built |
-| E03 | Transaction & Legal Workspace | Not built |
-| E04 | Living Property Passport | Not built |
-| E05 | Ownership Action Engine | Not built |
+| E03 | Transaction & Legal Workspace | Launch slice: cases, participants, comments/reviews, versioned offers, consent-filtered export (`027`) |
+| E04 | Living Property Passport | Partial. Consent-gated versioned snapshots (`024`); not a title certificate |
+| E05 | Ownership Action Engine | Partial. Manual tasks (`024`) plus acknowledged rule-driven suggestions (`026`); not ownership transfer |
 | E06 | OYDP Real Estate Academy | Not built |
 | E07 | SpatialLedger GIS Intelligence | Not built |
 | E08 | Property Valuation & Market Intelligence | Not built |

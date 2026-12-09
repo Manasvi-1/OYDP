@@ -1,73 +1,85 @@
-"""Deliver due ownership-action notifications to a local JSONL sink.
+"""Deliver opted-in email notification previews to the local JSONL sink.
 
-Uses the migration/owner connection. The sink receives preview_text and
-delivery identifiers only — never task title, body, property label, or
-evidence. Run only against a database you operate.
+Use the migration/owner connection and run only against a database you operate.
+The notification ID is the sink's deduplication key if a write survives a crash
+before PostgreSQL commits the acknowledgement.
 """
+
 import json
 import os
+from datetime import datetime, timezone
 
 import psycopg
 from psycopg.rows import dict_row
 
 
-def deliver(dsn, sink, limit=100, tenant_id=None, subject_id='delivery-worker'):
-    if limit < 1 or limit > 5000:
+def deliver(dsn, sink, limit=100, tenant_id=None):
+    if not 1 <= limit <= 5000:
         raise ValueError('Delivery batch must be between 1 and 5000')
+    delivered = 0
+    failure = None
     with psycopg.connect(dsn, row_factory=dict_row) as conn:
-        if tenant_id is None:
-            row = conn.execute(
-                """SELECT tenant_id FROM public.ownership_action_notifications
-                   WHERE status IN ('pending', 'deferred') AND scheduled_for <= clock_timestamp()
-                   ORDER BY scheduled_for, id LIMIT 1"""
-            ).fetchone()
-            if row is None:
-                return 0
-            tenant_id = row['tenant_id']
-        owner = conn.execute(
-            """SELECT subject_id FROM public.tenant_memberships
-                WHERE tenant_id = %s AND role = 'owner'
-                ORDER BY subject_id LIMIT 1""",
-            (tenant_id,),
-        ).fetchone()
-        worker = subject_id if subject_id != 'delivery-worker' else (owner['subject_id'] if owner else subject_id)
-        conn.execute("SELECT set_config('app.tenant_id', %s, true)", (str(tenant_id),))
-        conn.execute("SELECT set_config('app.subject_id', %s, true)", (worker,))
         rows = conn.execute(
-            """SELECT id, tenant_id, property_id, task_id, channel, event_kind, preview_text,
-                      recipient_subject, scheduled_for
-                 FROM public.ownership_action_notifications
-                WHERE tenant_id = %s
-                  AND status IN ('pending', 'deferred')
-                  AND scheduled_for <= clock_timestamp()
-                ORDER BY scheduled_for, id
-                LIMIT %s
+            """SELECT n.id, n.tenant_id, n.recipient_subject
+                 FROM public.ownership_action_notifications n
+                WHERE (%(tenant)s::uuid IS NULL OR n.tenant_id = %(tenant)s)
+                  AND n.channel = 'email' AND n.status IN ('pending', 'deferred')
+                  AND n.scheduled_for <= clock_timestamp()
+                ORDER BY n.scheduled_for, n.id
+                LIMIT %(limit)s
                 FOR UPDATE SKIP LOCKED""",
-            (tenant_id, limit),
+            {'tenant': tenant_id, 'limit': limit},
         ).fetchall()
-        delivered = 0
-        with open(sink, 'a', encoding='utf-8') as handle:
-            for row in rows:
-                result = conn.execute(
-                    "SELECT * FROM public.process_ownership_action_notification(%s, %s)",
-                    (tenant_id, row['id']),
-                ).fetchone()
-                if result is None:
-                    continue
-                if result['status'] == 'delivered':
-                    handle.write(json.dumps({
-                        'notification_id': str(result['id']),
-                        'tenant_id': str(result['tenant_id']),
-                        'property_id': str(result['property_id']),
-                        'task_id': str(result['task_id']),
-                        'channel': result['channel'],
-                        'event_kind': result['event_kind'],
-                        'preview_text': result['preview_text'],
-                        'recipient_subject': result['recipient_subject'],
-                        'delivered_at': result['delivered_at'].isoformat() if result['delivered_at'] else None,
-                    }, ensure_ascii=True) + '\n')
-                    delivered += 1
-        return delivered
+        for row in rows:
+            conn.execute(
+                "SELECT set_config('app.tenant_id', %s, true), set_config('app.subject_id', %s, true)",
+                (str(row['tenant_id']), row['recipient_subject']),
+            )
+            note = conn.execute(
+                'SELECT * FROM public.process_ownership_action_notification(%s, %s)',
+                (row['tenant_id'], row['id']),
+            ).fetchone()
+            if note['status'] != 'pending':
+                continue
+
+            delivered_at = datetime.now(timezone.utc)
+            payload = {
+                'notification_id': str(note['id']),
+                'tenant_id': str(note['tenant_id']),
+                'property_id': str(note['property_id']),
+                'task_id': str(note['task_id']),
+                'channel': note['channel'],
+                'event_kind': note['event_kind'],
+                'preview_text': note['preview_text'],
+                'recipient_subject': note['recipient_subject'],
+                'delivered_at': delivered_at.isoformat(),
+            }
+            try:
+                with open(sink, 'a', encoding='utf-8') as handle:
+                    handle.write(json.dumps(payload, ensure_ascii=True) + '\n')
+                    handle.flush()
+                    os.fsync(handle.fileno())
+            except OSError as exc:
+                conn.execute(
+                    """UPDATE public.ownership_action_notifications
+                       SET status = 'failed', attempt_count = attempt_count + 1,
+                           last_attempt_at = clock_timestamp()
+                       WHERE id = %s AND tenant_id = %s""",
+                    (note['id'], note['tenant_id']),
+                )
+                failure = exc
+                break
+            conn.execute(
+                """UPDATE public.ownership_action_notifications
+                   SET status = 'delivered', attempt_count = attempt_count + 1,
+                       last_attempt_at = %s, delivered_at = %s
+                   WHERE id = %s AND tenant_id = %s""",
+                (delivered_at, delivered_at, note['id'], note['tenant_id']),
+            )
+            delivered += 1
+    if failure is not None:
+        raise failure
+    return delivered
 
 
 if __name__ == '__main__':
@@ -76,6 +88,5 @@ if __name__ == '__main__':
         os.environ['NOTIFICATION_SINK_PATH'],
         int(os.environ.get('NOTIFICATION_DELIVER_LIMIT', '100')),
         os.environ.get('NOTIFICATION_TENANT_ID'),
-        os.environ.get('NOTIFICATION_SUBJECT_ID', 'delivery-worker'),
     )
     print(f'delivered {count}')
