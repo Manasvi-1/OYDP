@@ -1,5 +1,3 @@
-import os
-
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -32,3 +30,18 @@ def test_health_get_is_not_throttled_by_mutation_budget(monkeypatch):
     assert client.get('/healthz').status_code == 200
     assert client.get('/healthz').status_code == 200
     reset_rate_limit_state()
+
+
+def test_public_verification_shares_a_route_budget(monkeypatch):
+    monkeypatch.setenv('OYDP_RATE_LIMIT', '1')
+    monkeypatch.setenv('OYDP_RATE_LIMIT_MAX', '1')
+    reset_rate_limit_state()
+    try:
+        with TestClient(app) as client:
+            prefix = '/v1/academy/certificates/verify'
+            first = client.get(f'{prefix}/invalid')
+            second = client.get(f'{prefix}/also-invalid', headers={'Authorization': 'Bearer synthetic'})
+            assert first.status_code == 404
+            assert second.status_code == 429
+    finally:
+        reset_rate_limit_state()
