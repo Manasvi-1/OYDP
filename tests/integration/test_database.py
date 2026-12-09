@@ -2196,7 +2196,7 @@ def test_ledger_row_follows_property_create_and_rejects_rewrite(api, private_rec
 
 
 def test_property_lifecycle_passport_and_ownership_actions(api, private_record):
-    """Coherent vertical slice: evidence → review → diligence → passport → task → audit."""
+    """Coherent vertical slice: evidence â†’ review â†’ diligence â†’ passport â†’ task â†’ audit."""
     pid, peer, headers, _share_data, _as_subject = private_record
     claim = api.post(
         f'/v1/properties/{pid}/claims',
@@ -2545,7 +2545,7 @@ def test_ownership_action_rule_suggestions_require_ack_and_source_context(api, p
 
 
 def test_collaboration_invitation_evidence_request_lifecycle(api, private_record):
-    """E03 collaboration: invite → accept → evidence request → submit → review → passport → task → audit."""
+    """E03 collaboration: invite â†’ accept â†’ evidence request â†’ submit â†’ review â†’ passport â†’ task â†’ audit."""
     from datetime import datetime, timedelta, timezone
 
     pid, peer, headers, _share_data, as_subject = private_record
@@ -2724,7 +2724,7 @@ def test_invitation_expired_revoked_and_wrong_token_are_unusable(api, private_re
 
 
 def test_transaction_case_workspace_lifecycle(api, private_record):
-    """E03: case → invite → evidence → comment/review → versioned offer → export."""
+    """E03: case â†’ invite â†’ evidence â†’ comment/review â†’ versioned offer â†’ export."""
     from datetime import datetime, timedelta, timezone
 
     pid, peer, headers, _share, as_subject = private_record
@@ -2777,6 +2777,15 @@ def test_transaction_case_workspace_lifecycle(api, private_record):
     invitation_id = invited.json()['invitation_id']
     token = invited.json()['invitation_token']
 
+    as_subject(peer)
+    accepted = api.post(
+        f'/v1/participant-invitations/{invitation_id}/accept',
+        headers=headers,
+        json={'invitation_token': token},
+    )
+    assert accepted.status_code == 200, accepted.text
+
+    as_subject('alice')
     evidence_req = api.post(
         f'/v1/properties/{pid}/evidence-requests',
         headers=headers,
@@ -2791,13 +2800,6 @@ def test_transaction_case_workspace_lifecycle(api, private_record):
     request_id = evidence_req.json()['id']
 
     as_subject(peer)
-    accepted = api.post(
-        f'/v1/participant-invitations/{invitation_id}/accept',
-        headers=headers,
-        json={'invitation_token': token},
-    )
-    assert accepted.status_code == 200, accepted.text
-
     submitted = api.post(
         f'/v1/properties/{pid}/evidence-requests/{request_id}/submit',
         headers=headers,
@@ -2831,6 +2833,15 @@ def test_transaction_case_workspace_lifecycle(api, private_record):
         },
     )
     assert reviewer_invite.status_code == 201, reviewer_invite.text
+    as_subject(peer)
+    reviewer_accepted = api.post(
+        f'/v1/participant-invitations/{reviewer_invite.json()["invitation_id"]}/accept',
+        headers=headers,
+        json={'invitation_token': reviewer_invite.json()['invitation_token']},
+    )
+    assert reviewer_accepted.status_code == 200, reviewer_accepted.text
+
+    as_subject('alice')
     review_open = api.post(
         f'/v1/properties/{pid}/transaction-cases/{case_id}/reviews',
         headers=headers,
@@ -2844,15 +2855,10 @@ def test_transaction_case_workspace_lifecycle(api, private_record):
     review_id = review_open.json()['id']
 
     as_subject(peer)
-    api.post(
-        f'/v1/participant-invitations/{reviewer_invite.json()["invitation_id"]}/accept',
-        headers=headers,
-        json={'invitation_token': reviewer_invite.json()['invitation_token']},
-    )
     review_done = api.post(
         f'/v1/properties/{pid}/transaction-cases/{case_id}/reviews/{review_id}/complete',
         headers=headers,
-        json={'findings': 'Workspace outcome noted', 'outcome_status': 'noted'},
+        json={'outcome_findings': 'Workspace outcome noted', 'outcome_status': 'noted'},
     )
     assert review_done.status_code == 200, review_done.text
     assert review_done.json()['legal_conclusion'] is False
@@ -2945,7 +2951,7 @@ def test_transaction_case_offer_conflict_and_participant_removal(api, private_re
         },
     )
     assert invite.status_code == 201, invite.text
-    part_id = invite.json()['participant_id']
+    part_id = invite.json()['id']
     as_subject(peer)
     api.post(
         f'/v1/participant-invitations/{invite.json()["invitation_id"]}/accept',

@@ -1487,7 +1487,7 @@ BEGIN
  VALUES (t, p, actor, 'case_history.exported', consent);
 
  RETURN QUERY
- SELECT ae.event_type, ae.actor_subject, ae.recorded_at, ae.target_subject,
+ SELECT ae.event_type, ae.actor_subject, ae.created_at, ae.target_subject,
   CASE
    WHEN ae.event_type LIKE 'case_offer.%' AND vis = 'summary' THEN 'offer_event_redacted'
    WHEN ae.event_type LIKE 'case_offer.%' AND vis = 'collaboration' THEN 'offer_event_redacted'
@@ -1526,7 +1526,7 @@ BEGIN
          'case_participant.added','case_participant.activated','case_participant.revoked',
          'case_history.exported'))
    )
- ORDER BY ae.recorded_at ASC, ae.event_type ASC
+ ORDER BY ae.created_at ASC, ae.event_type ASC
  LIMIT 500;
 END $$;
 REVOKE ALL ON FUNCTION public.export_transaction_case_history(uuid, uuid, uuid) FROM PUBLIC;
