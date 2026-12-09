@@ -2,7 +2,7 @@
 
 Honest unfinished / blocked / defective items. Prefer fixing security and foundation before engine expansion.
 
-Updated: 2026-12-04. Truth SHA: `origin/main` `078e5a605955cb2c2a3ac7675819d63bc96db6a6`. This refresh did not re-run tests.
+Updated: 2026-12-09 (BB-01). Truth tip at refresh: `origin/main` `2d0d2b0` (post-#63). Docs refresh; tests not re-run in this session.
 
 ## Blocked on external infrastructure or human action
 
@@ -22,10 +22,10 @@ Updated: 2026-12-04. Truth SHA: `origin/main` `078e5a605955cb2c2a3ac7675819d63bc
 | G-MFA-INT | Many integration fixtures override `require_mfa=True` | Medium | Route-level unit gates added (`test_mfa_route_gates.py`); deepen DB-backed non-override cases when useful |
 | G-SESSION | Live IdP token revocation after membership revoke | High (SF-006) | Application not-before checks are implemented (migration 021, API 0.18.0). Provider revocation and live enrollment are not wired. A same-process token issued after `not_before` can still act if membership is restored |
 | G-E01-GRAPH | Evidence graph incomplete vs blueprint | Medium | Attribution, graph, conflicts, dispositions, and dedup **candidates** (PR #45, no auto-merge) are on main. Automatic property merge and a complete evidence graph are still open. `/showcase` does not fill this gap |
-| G-ENGINES | E02 and E06–E13 not started; E04/E05 partial | Scope | Must remain commitments. This SHA adds `024_passport_and_ownership_actions.sql`: passport versions and ownership-action tasks are workspace records, not title or legal ownership. The phase-1 walkthrough still refuses every file past 023 and does not cover 024. E03 collaboration is migration 025 when that file is in `infra/db`. |
+| G-ENGINES | E02 and E06–E13 not started; E03–E05 partial | Scope | Must remain commitments. Migrations **024**/**025** are on main (PRs #60/#62). Passport versions and ownership-action tasks are workspace records, not title or legal ownership. Walkthrough ceiling is **025**; it still does not cover passport versions, ownership tasks, or collaboration invitations/evidence requests end-to-end. |
 | G-THREAT-DOC | Threat model row for files was stale | Low | Corrected earlier to reflect quarantine + BLOCKED scanner |
-| G-WEB-DEPTH | Web consumes a subset of the API; engines UI is disclosure-only | Medium | Authenticated workspace has graph/conflicts, disposition UI, and `/dedup`. `/showcase` is a **static mockup** (PR #46), not more engine depth. `apps/web/README.md` still says API **0.19.0**; `apps/api` is **0.20.0** |
-| G-DOC-STALE | `docs/engineering/BUILD_PLAN.md` still audits pre-#45 `main` | Low | It names tip `b9acf7f` and a dirty dedup branch. This refresh did not rewrite that plan |
+| G-WEB-DEPTH | Web consumes a subset of the API; engines UI is disclosure-only | Medium | Authenticated workspace has graph/conflicts, disposition UI, and `/dedup`. `/showcase` is a **static mockup** (PR #46), not more engine depth. README/API version aligned to **0.22.0** in BB-01 |
+| G-DOC-STALE | Narrative docs lag merge history | Low | **Closed for BB-01 surfaces** (README, BUILD_PLAN §1, readiness, traceability, walkthrough exit, engine register wording). Remaining historical ledger entries stay append-only |
 | G-RATELIMIT | Process-local mutation throttle only | Medium | Not multi-worker / not edge; do not claim production DDoS protection |
 | G-PG-INT | Disposable PG for the active suite | Closed for `postgres:16`; PostGIS CI-proving | Portable PG and earlier `postgres:16` CI remain on record. Active PostGIS evidence is T-NEXT-009 run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) (294 cases, 0 skips). Not production acceptance. |
 

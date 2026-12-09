@@ -15,7 +15,7 @@
 [![Status](https://img.shields.io/badge/status-pre--alpha-F59E0B?style=flat-square&labelColor=0F172A)](#where-we-actually-are)
 [![Engines](https://img.shields.io/badge/engines-13%20planned-0F766E?style=flat-square&labelColor=0F172A)](#the-13-engines)
 [![Shape](https://img.shields.io/badge/shape-modular%20monolith-334155?style=flat-square&labelColor=0F172A)](#how-it-fits-together)
-[![API](https://img.shields.io/badge/API-0.19.0%20property%20identity-0EA5E9?style=flat-square&labelColor=0F172A)](#what-this-checkout-does)
+[![API](https://img.shields.io/badge/API-0.22.0%20property%20identity-0EA5E9?style=flat-square&labelColor=0F172A)](#what-this-checkout-does)
 
 <br/>
 
@@ -61,9 +61,9 @@ Thirteen engines are **planned release commitments**. None are production-comple
 | :---: | --- | --- |
 | **E01** | Property Identity & Evidence Graph | Partial. Private properties, unverified claims, grants, corrections, delegated write, quarantined documents, identifiers, sources, reviews, consent-gated export, read-only evidence graph, and unresolved conflict signals. Not title, and not a complete evidence graph |
 | **E02** | AI Property Advisor | Planned. Not built |
-| **E03** | Transaction & Legal Workspace | Bounded diligence requests and notes only. Not offers, payments, or legal conclusions |
-| **E04** | Living Property Passport | Planned |
-| **E05** | Ownership Action Engine | Planned |
+| **E03** | Transaction & Legal Workspace | Partial. Diligence notes plus hashed invitations and evidence requests. Not offers, payments, or legal conclusions |
+| **E04** | Living Property Passport | Partial. Consent-gated append-only evidence snapshots. Not a title certificate |
+| **E05** | Ownership Action Engine | Partial. Manual workspace tasks with complete/cancel. No ownership transfer |
 | **E06** | OYDP Real Estate Academy | Planned |
 | **E07** | SpatialLedger GIS Intelligence | Planned |
 | **E08** | Property Valuation & Market Intelligence | Planned |
@@ -122,17 +122,17 @@ Honest status. Amber means a bounded slice exists in this repo and is not produc
 
 | Surface | Status | Notes |
 | --- | :---: | --- |
-| FastAPI `apps/api` | ![amber](https://img.shields.io/badge/-partial-F59E0B?style=flat-square) | Property Identity API **0.19.0** |
-| Postgres + PostGIS + RLS | ![amber](https://img.shields.io/badge/-partial-F59E0B?style=flat-square) | `infra/db` migrations `001`–`021`, role `oydp_app`, forced row security |
+| FastAPI `apps/api` | ![amber](https://img.shields.io/badge/-partial-F59E0B?style=flat-square) | Property Identity API **0.22.0** |
+| Postgres + PostGIS + RLS | ![amber](https://img.shields.io/badge/-partial-F59E0B?style=flat-square) | `infra/db` migrations `001`–`025`, role `oydp_app`, forced row security |
 | Next.js `apps/web` | ![amber](https://img.shields.io/badge/-pre--alpha-F59E0B?style=flat-square) | Authenticated workspace with evidence graph / conflict reads. Not a finished product UI |
 | OIDC and MFA freshness | ![amber](https://img.shields.io/badge/-partial-F59E0B?style=flat-square) | High-risk routes require a fresh MFA `auth_time`. Loopback HTTP is an explicit dev flag |
 | Separate evidence platform / workers | ![slate](https://img.shields.io/badge/-planned-64748B?style=flat-square) | Document bytes stay encrypted in Postgres |
-| Engines E02–E13 | ![slate](https://img.shields.io/badge/-not%20complete-64748B?style=flat-square) | Launch commitments. Only E03 diligence requests exist, and only in a bounded form |
+| Engines E02–E13 | ![slate](https://img.shields.io/badge/-not%20complete-64748B?style=flat-square) | Launch commitments. E03–E05 have bounded partial slices; E02 and E06–E13 are not built |
 | Government data feeds | ![red](https://img.shields.io/badge/-not%20claimed-DC2626?style=flat-square) | No state or central land-portal integration |
 
 ### What this checkout does
 
-The active services are `apps/api` and the Next.js workspace in `apps/web`. `apps/api/app/main.py` sets the API version to **0.19.0**. Root `oydp/` is not that service.
+The active services are `apps/api` and the Next.js workspace in `apps/web`. `apps/api/app/main.py` sets the API version to **0.22.0**. Root `oydp/` is not that service.
 
 For a property the caller is allowed to see, the API can:
 
@@ -148,6 +148,9 @@ For a property the caller is allowed to see, the API can:
 - Export an evidence packet only after the database records live creator consent. The packet’s `title_verified` field is false; cited sources are included when present
 - Append audit events to an audit ledger. The application role cannot rewrite it. This is not an external write-once archive, and a database superuser can still disable triggers
 - Let a tenant owner revoke another member or invalidate that member's application sessions. Revoke deletes the membership and cascaded grants. Tokens issued before the recorded not-before time are rejected. This does not revoke the token at a live identity provider
+- Record consent-gated append-only passport versions after live export consent. Responses keep non-title, non-ownership semantics
+- Track manual ownership-action tasks with complete/cancel. Tasks never transfer ownership or assert legal effect
+- Invite scoped collaboration participants with hashed invitation tokens, and create/submit/review/close/cancel diligence evidence requests
 
 Local sign-in is a development path. The API accepts an `http://127.0.0.1` or `http://localhost` issuer and JWKS URL only when `OYDP_OIDC_DEV_HTTP=1`. The disposable issuer in `tools/dev_oidc.py` binds loopback and refuses to start unless `OYDP_DEV_OIDC=1`. High-risk routes require `mfa` or `otp` in `amr` and a fresh integer `auth_time` (default maximum age 900 seconds). Setting that age to `0` is refused unless the loopback dev flag is on. Live Keycloak enrollment is not verified in this repository.
 
@@ -161,11 +164,11 @@ How the slices are implemented, and which limits remain, is written under [`docs
 
 ### API version
 
-The running Property Identity API reports **0.19.0**. Earlier privacy, discovery, trusted-evidence, diligence, attribution, graph, and conflict work sits inside that service. It is not a versioned public product with an SLA.
+The running Property Identity API reports **0.22.0**. Privacy, discovery, trusted-evidence, diligence/collaboration, passport versions, ownership-action tasks, attribution, graph, conflict, and dedup-candidate work sits inside that service. It is not a versioned public product with an SLA.
 
-### Canonical migrations `001`–`021`
+### Canonical migrations `001`–`025`
 
-Apply `infra/db` migrations **001 through 021** in order on a fresh foundation database. Do not cherry-pick mid-stream; if you fork schema locally, rebase onto the merged sequence before opening a PR.
+Apply `infra/db` migrations **001 through 025** in order on a fresh foundation database. Do not cherry-pick mid-stream; if you fork schema locally, rebase onto the merged sequence before opening a PR.
 
 ---
 
@@ -174,9 +177,9 @@ Apply `infra/db` migrations **001 through 021** in order on a fresh foundation d
 ```
 OYDP/
 ├── apps/
-│   ├── api/          # Canonical FastAPI surface (active, 0.19.0)
+│   ├── api/          # Canonical FastAPI surface (active, 0.22.0)
 │   └── web/          # Authenticated Next.js workspace (pre-alpha)
-├── infra/db/         # Canonical checksum migrations 001–021 (public schema)
+├── infra/db/         # Canonical checksum migrations 001–025 (public schema)
 ├── oydp/             # Frozen PR #1 reference package (not mounted)
 ├── migrations/       # Reference oydp-schema migrations only
 ├── docs/             # Design, boundaries, engineering notes (see docs/README.md)
@@ -197,7 +200,7 @@ When a doc and the tree disagree, trust `AGENTS.md` and the code. `apps/api` wit
 1. Clone the repo and enter it.
 2. Install Python 3.11+, Node (for web), Docker (Postgres/PostGIS recommended).
 3. Copy `.env.example` → `.env` and fill OIDC + database URLs for **local** use only.
-4. Bring up PostGIS, run migrations through **020**, start the API from the **canonical** backend path (see reconciliation warning).
+4. Bring up PostGIS, run migrations through **025**, start the API from the **canonical** backend path (see reconciliation warning).
 5. Run the test suite before you trust your checkout.
 
 ```bash
@@ -230,8 +233,8 @@ We do not document a production deploy here — because we are not production.
 
 | Horizon | Focus |
 | --- | --- |
-| **Now** | `apps/api` 0.19.0 and the `apps/web` workspace on the shared identity, RLS, evidence graph, and conflict paths. MFA freshness, web CSP middleware, and application membership-session checks are enforced in code. Live identity enrollment is not |
-| **Next** | A real malware-scanner adapter; production identity enrollment and revocation; an external write-once audit store; the rest of E02–E13 without calling any of them complete |
+| **Now** | `apps/api` 0.22.0 and the `apps/web` workspace on shared identity, RLS, evidence graph/conflicts, dispositions, dedup candidates, bounded E03 collaboration, and E04/E05 passport/ownership-task slices through migration 025. MFA freshness, CSP, and membership-session checks are enforced in code. Live identity enrollment is not |
+| **Next** | A real malware-scanner adapter; production identity enrollment and revocation; an external write-once audit store; deeper E03 workflows; the rest of E02 and E06–E13 without calling any of them complete |
 | **Later** | Broader engine delivery (E02–E13 beyond current slices); workers; carefully scoped regional expansion past Bengaluru / Karnataka / Hyderabad — still without fake gov certainty |
 
 ---

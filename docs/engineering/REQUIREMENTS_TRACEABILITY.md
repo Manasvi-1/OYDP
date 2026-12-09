@@ -2,11 +2,11 @@
 
 Source hierarchy: controlled blueprint extract → 13-engine specification → architecture/roadmap → code/migrations/tests. Design text alone never proves completion.
 
-Companion: `docs/implementation/TRACEABILITY.md` (historical). This file is the engineering ledger view as of 2026-11-11.
+Companion: `docs/implementation/TRACEABILITY.md`. This file is the engineering ledger view; refreshed 2026-12-09 (BB-01) for E03–E05 partial slices and OpenAPI **0.22.0**.
 
 | Requirement | Implementation | Tests / evidence | Status |
 | --- | --- | --- | --- |
-| Modular monolith, 13 engines retained as commitments | `docs/ENGINE_REGISTER.md`; web Engines page Planned disclosure | Doc + UI honesty | E01 partial; others NOT_STARTED |
+| Modular monolith, 13 engines retained as commitments | `docs/ENGINE_REGISTER.md`; web Engines page disclosure | Doc + UI honesty | E01/E03–E05 partial; E02/E06–E13 NOT_STARTED |
 | Property identity private create/read | `apps/api` properties routes; `infra/db/001`,`006` | unit + CI integration | TESTED / CI VERIFIED |
 | Tenant membership from DB, not client | `authorized_db` + `tenant_memberships` | CI RLS/integration | CI VERIFIED |
 | PostgreSQL RLS / `oydp_app` | `infra/db/*`; `scripts/migrate.py` | CI database-security | CI-proving on PostGIS 16 run [47291868961](https://github.com/Manasvi-1/OYDP/actions/runs/47291868961) |
@@ -22,6 +22,10 @@ Companion: `docs/implementation/TRACEABILITY.md` (historical). This file is the 
 | Consent-gated export | consents + export authorize | CI history | CI VERIFIED |
 | Audit outbox / append ledger | `013`, audit routes | CI | CI VERIFIED; external WORM NOT_STARTED |
 | Diligence requests/notes | `014`, request routes | CI | TESTED (bounded E03) |
+| Collaboration invitations + evidence requests | `025`, PR #62 | CI history | TESTED (partial E03); not legal verification |
+| Passport versions (non-title) | `024`, PR #60 | CI history | TESTED (partial E04) |
+| Ownership-action tasks (non-transfer) | `024`, PR #60 | CI history | TESTED (partial E05) |
+| Phase 1 synthetic engineering milestone | walkthrough + `PHASE1_EXIT.md` | PRs #57/#63; BB-01 decision | CLOSED (engineering only); release gates open |
 | Authenticated web workspace | `apps/web` | web CI; e2e scripts | partial TESTED |
 | Loopback OIDC cookie handoff | callback `NextResponse` cookies | PR #22 web CI | TESTED (CI) |
 | No title / government / valuation claims | OpenAPI consts; notices | contract tests | TESTED |
@@ -29,7 +33,8 @@ Companion: `docs/implementation/TRACEABILITY.md` (historical). This file is the 
 | Membership revoke session not-before (no live IdP) | `021`; revoke/session routes | unit + portable PG integration | VERIFIED (PR #41) |
 | Active vs reference backend separation | `test_canonical_authority.py`; migrate reject | unit | TESTED |
 | E02 AI advisor | — | — | NOT_STARTED |
-| E04–E13 product workflows | — | — | NOT_STARTED |
+| E06–E13 product workflows | — | — | NOT_STARTED |
+| Full E03 case/offer/threaded-review/export | beyond `014`/`025` | — | NOT_STARTED |
 | Live managed IdP enrollment | realm file + verify script | script exits BLOCKED without Docker | BLOCKED |
 | Privacy deletion/export/restore GA | — | — | NOT_STARTED |
 | Independent security review | — | — | NOT_STARTED |

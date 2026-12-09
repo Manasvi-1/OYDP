@@ -2,6 +2,25 @@
 
 Append-only style session ledger for autonomous execution. Newest entry first.
 
+## 2026-12-09 — BB-01 documentation baseline drift
+
+### Completed
+
+1. Branched `docs/bb01-baseline-drift` from `origin/main` @ `2d0d2b0` (post-#63). Docs-only; no API/migration/runtime change.
+2. Dated decision in `DECISION_LOG.md`: Phase 1 **synthetic engineering milestone closed**; **release/pilot gates remain open**.
+3. Aligned README / web README badges and narrative to active OpenAPI **0.22.0** and `infra/db` **001–025**; README E03–E05 match `ENGINE_REGISTER.md`.
+4. Refreshed `BUILD_PLAN.md` §1, `RELEASE_READINESS.md`, `TRACEABILITY.md`, `PHASE1_EXIT.md`, `PHASE1_PR4_SYNTHETIC_WALKTHROUGH.md` exit wording, and related engineering status notes so historical “not closed” / Planned language no longer contradicts main.
+
+### Phase 1 milestone
+
+**Synthetic engineering: closed.** Release gates: **open** (live IdP, production scanner/PostGIS, external audit, privacy ops, independent review, remaining engines).
+
+### Next task (resume here)
+
+Target remaining end-to-end browser, authority, and operational gaps called out in `RELEASE_READINESS.md` and `KNOWN_GAPS.md`. Do not treat BB-01 as GA.
+
+---
+
 ## 2026-12-05 — Passport migration stays outside the phase-1 walkthrough
 
 ### Completed

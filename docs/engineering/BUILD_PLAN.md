@@ -2,10 +2,10 @@
 
 **Audience:** Manasvi (software engineer)  
 **Repo:** [Manasvi-1/OYDP](https://github.com/Manasvi-1/OYDP)  
-**Audit date:** 2026-11-26  
-**Audit workspace:** `c:\Users\WorkstationAdmin\OYDP-disposition-wt`  
 **Controlling scope:** `docs/reference/06-25_OYDP_Master_Consolidated_Blueprint-1-.txt` (see `docs/reference/manifest.json`)  
 **Execution standard:** `.cursor/rules/oydp-master.mdc` and `AGENTS.md`
+
+> **BB-01 (2026-12-09):** §1 below is the **current** `main` baseline. Later phase tables retain the 2026-11-26 planning body as historical guidance; where they disagree with §1, prefer §1, OpenAPI, `infra/db`, merge history, [`ENGINE_REGISTER.md`](../ENGINE_REGISTER.md), and [`DECISION_LOG.md`](DECISION_LOG.md).
 
 This plan is grounded only in repository evidence (code, migrations, docs, tests, CI, PRs, Git history). Maturity labels use only: `planned`, `UI prototype`, `static mockup`, `placeholder`, `generated source`, `executable implementation`, `integration-tested`, `production-hardened`, `independently reviewed` — and only when evidence supports them.
 
@@ -15,84 +15,72 @@ This plan is grounded only in repository evidence (code, migrations, docs, tests
 
 ## 1. Current state audit summary
 
+**Refresh date:** 2026-12-09 (BB-01). **Baseline tip at refresh:** `origin/main` after PR **#63** (`2d0d2b0`), with #42/#64 also on main.
+
 ### Git / remote
 
 | Item | Evidence |
 | --- | --- |
 | Remote | `origin` → `https://github.com/Manasvi-1/OYDP.git` |
 | Default branch | `main` |
-| Audit branch | `feat/property-dedup-candidates` (tracks `origin/main` at `b9acf7f`) |
-| Tip of `origin/main` | `b9acf7f` — Merge PR #44 (`docs/build-ledger-pr43-close`) |
-| Latest product merge on main | PR #43 — evidence conflict dispositions (API + web); merge `5c103b3` |
-| Working tree | **Dirty.** Dedup candidates (API 0.20.0, migration 023, web `/dedup`) exist locally; many modified + untracked files; **not yet committed/pushed** at audit time |
+| Active API version | **0.22.0** (`apps/api/app/main.py`, `apps/api/openapi.json`) |
+| Schema ceiling | `infra/db` migrations **001–025** |
+| Later product merges on main | #41 membership session; #45 dedup; #48 PostGIS CI; #49 Playwright CI; #57 walkthrough; #59 dispositions UI; #60 passport/ownership; #62 collaboration; #63 Phase 1 schema refresh; #64 citation selection; #42 Next 15.5.29 |
 
 ### What is real vs planned
 
 | Layer | Reality |
 | --- | --- |
-| Active product backend | `apps/api` + `infra/db` — Property Identity API **0.20.0** on this dirty branch (main tip still reflects post-#43 / #44 docs close; README badge still says **0.19.0**) |
-| Frozen reference backend | `oydp/` + root `migrations/` — PR #1 Property Foundation **0.3.0**; schema `oydp`, role `oydp_runtime`, UUID subjects. **Do not evolve as the product path.** `scripts/migrate.py` rejects applying root `migrations/` |
-| Web | `apps/web` — authenticated Next.js private property workspace (OIDC/session, CSP, E01 surfaces, bounded diligence, engines disclosure page). Local **untracked** `/dedup` on this branch |
-| Engines | **E01** deep partial; **E03** bounded diligence only; **E02, E04–E13** planned (no product workflows) |
-| Production / GA | Explicitly **not** ready (`docs/engineering/RELEASE_READINESS.md`, `docs/implementation/PRODUCTION_READINESS.md`, root README) |
+| Active product backend | `apps/api` + `infra/db` — Property Identity API **0.22.0** |
+| Frozen reference backend | `oydp/` + root `migrations/` — PR #1 Property Foundation **0.3.0**; schema `oydp`, role `oydp_runtime`. **Do not evolve as the product path.** |
+| Web | `apps/web` — authenticated Next.js workspace (OIDC/session, CSP, E01 surfaces, dispositions, dedup, bounded diligence). Next **15.5.29** locked |
+| Engines | **E01** partial; **E03–E05** partial (non-title); **E02, E06–E13** planned |
+| Phase 1 synthetic engineering | **Closed** on schema 025 (BB-01). Release/pilot gates **open** |
+| Production / GA | Explicitly **not** ready ([`RELEASE_READINESS.md`](RELEASE_READINESS.md)) |
 
 ### Active vs reference backend (dual-backend trap)
 
 | | Active | Reference (frozen) |
 | --- | --- | --- |
 | Code | `apps/api` | `oydp/` |
-| Migrations | `infra/db/` (001–022 on main; **023 untracked** on this branch) | `migrations/*.up.sql` / `*.down.sql` |
+| Migrations | `infra/db/` **001–025** | `migrations/*.up.sql` / `*.down.sql` |
 | Schema / DB role | `public` / `oydp_app` | `oydp` / `oydp_runtime` |
 | Subjects | string OIDC `sub` | UUID `sub` |
 | Auth | JWKS URL (`OIDC_*`) | pinned JWT public key |
-| CI acceptance | `api-smoke.yml` + `database-security.yml` on `postgis/postgis:16-3.4`, role `oydp_app` (+ `web.yml` if FE touched) | `checks.yml` (`postgis/postgis:17-3.5`, role `oydp_runtime`) — **not** active-API acceptance |
+| CI acceptance | `api-smoke.yml` + `database-security.yml` on `postgis/postgis:16-3.4`, role `oydp_app` (+ `web.yml` / Playwright) | `checks.yml` (`postgis/postgis:17-3.5`, role `oydp_runtime`) — **not** active-API acceptance |
 | Tests | `PYTHONPATH=apps/api:. pytest apps/api/tests tests/integration` | `PYTHONPATH=. pytest tests/test_api.py tests/test_database.py tests/test_foundation.py` |
 
 **Rule:** Never treat green reference CI as active acceptance. Never sync data between trees. Never rewrite `oydp/` to “catch up.”
 
-### Web / PR #5 preservation
+### Truth sources when docs disagree
 
-- PR #5 (`feat/private-property-workspace`) is **merged historical** foundation for the authenticated Next.js workspace.
-- Agent contract: preserve untracked local `apps/web` work and PR #5 lineage; do not overwrite frontend to make tests pass.
-- **Preserve now:** untracked `apps/web/app/dedup/`, `apps/web/lib/dedup.*`, and related dirty contract/nav/actions changes on this branch.
-
-### Doc conflicts (prefer code when they disagree)
-
-| Conflict | Prefer |
+| Topic | Prefer |
 | --- | --- |
-| API version: eng docs/OpenAPI **0.20.0** (this branch) vs README / some release docs **0.19.0** | Code + `apps/api/openapi.json` on the branch being shipped |
-| E03: ENGINE_REGISTER / ROADMAP say bounded diligence exists; `TRACEABILITY.md` still says E03 not implemented | Code + `014_diligence_requests.sql` + diligence routes/tests |
-| `VERIFICATION_REGISTER.md` (~2026-11-04 counts) vs BUILD_LEDGER later counts (250 / 273 / 161+118) | Re-run tests; treat register as historical unless refreshed |
-| `PROJECT_STATUS.md` | **Does not exist.** Closest living snapshot: `docs/engineering/IMPLEMENTATION_STATUS.md` |
-
-### Open PRs (at audit)
-
-| PR | Title | Notes |
-| --- | --- | --- |
-| #42 | Dependabot Next 15.5.28 → 15.5.29 | Dependency bump |
-| #40 | T-NEXT-009 PostGIS still blocked | Docs |
-| #39 | Record PR #38 merge + OpenTelemetry CVE bump | Docs (stale relative to later merges) |
+| API version | `apps/api/openapi.json` / `apps/api/app/main.py` |
+| Schema | `infra/db/` filenames and checksums |
+| Engine availability | Merge history + [`ENGINE_REGISTER.md`](../ENGINE_REGISTER.md) |
+| Phase 1 synthetic vs release | [`DECISION_LOG.md`](DECISION_LOG.md) (2026-12-09 BB-01), [`PHASE1_EXIT.md`](PHASE1_EXIT.md) |
 
 ### Must not rebuild
 
 - Property Identity private create/read/share + tenant isolation + unverified claims already on main (`AGENTS.md`).
-- Closed E01 slices: attribution chain (PRs #25–#31), evidence graph/conflicts (PRs #33–#37), CSP/presentation (PR #38), membership session posture (PR #41), conflict dispositions (PR #43).
-- Frozen `oydp/` + root `migrations/`.
+- Closed/merged slices through #64 listed above; frozen `oydp/` + root `migrations/`.
 - Automatic property merge, title verification, or fake scanner “pass.”
 
 ---
 
 ## 2. Engine-by-engine maturity matrix
 
-Labels are evidence-constrained. Nothing in this repo qualifies as `production-hardened` or `independently reviewed`.
+Labels are evidence-constrained. Nothing in this repo qualifies as `production-hardened` or `independently reviewed`.  
+**BB-01 note:** Rows for E01/E03–E05 below are refreshed for current `main`. Remaining rows and later plan sections may still reflect the 2026-11-26 audit body.
 
 | ID | Engine | Maturity | Evidence pointers |
 | --- | --- | --- | --- |
-| **E01** | Property Identity & Evidence Graph | **executable implementation** + **integration-tested (partial)** | API: `apps/api/app/main.py` (`/v1/properties*`, claims, access, writers, corrections, documents, identifiers, sources, reviews, evidence-graph/conflicts/dispositions, consents, exports, audit, dedup-candidates on this branch). Auth: `apps/api/app/auth.py`. Docs: `apps/api/app/documents.py` (scanner always `None`, fail-closed). DB: `infra/db/001`–`022` (+ `023` untracked). Web: `/properties*`, `/evidence`, graph tab + dispositions, `/activity`, `/overview`; local `/dedup`. Tests: `apps/api/tests/*`, `tests/integration/test_*.py`. PRs: #25–#38, #41, #43; branch work for dedup. Register: `docs/ENGINE_REGISTER.md`. **Not** title, auto-merge, or complete graph. |
-| **E02** | AI Property Advisor | **planned** | Disclosure only: `apps/web/app/engines/page.tsx`, ROADMAP M2 unchecked. No advisor API/DB. `/decision` is a thin **UI prototype** over E01 reads — not E02. |
-| **E03** | Transaction & Legal Workspace | **executable implementation (bounded)**; diligence **integration-tested**; remainder **planned** | `infra/db/014_diligence_requests.sql`; API diligence open/note/close; web `/diligence` + property tab; `tests/integration/test_z_diligence.py`. Not offers, payments, or legal conclusions. |
-| **E04** | Living Property Passport | **planned** | Consent purpose `passport_export` exists on E01 export path — naming hook only, not a passport product. ROADMAP M2 open. |
-| **E05** | Ownership Action Engine | **planned** | Engines page + docs only. |
+| **E01** | Property Identity & Evidence Graph | **executable implementation** + **integration-tested (partial)** | API `apps/api` **0.22.0**; DB `infra/db/001`–`025`; graph/conflicts/dispositions/dedup; PRs #25–#45, #59, #63, #64. **Not** title, auto-merge, or complete graph. |
+| **E02** | AI Property Advisor | **planned** | Disclosure only: `apps/web/app/engines/page.tsx`. No advisor API/DB. |
+| **E03** | Transaction & Legal Workspace | **executable implementation (bounded)**; **integration-tested (partial)**; remainder **planned** | Diligence `014`; collaboration invitations/evidence requests `025` (PR #62). Not offers, payments, or legal conclusions. |
+| **E04** | Living Property Passport | **executable implementation (bounded)**; **integration-tested (partial)** | Passport versions after live export consent (`024`, PR #60). Non-title; `legal_ownership_asserted` false. |
+| **E05** | Ownership Action Engine | **executable implementation (bounded)**; **integration-tested (partial)** | Manual ownership-action tasks complete/cancel (`024`, PR #60). `ownership_changed` false; `legal_effect=none`. |
 | **E06** | Real Estate Academy | **planned** | Engines page + docs only. |
 | **E07** | SpatialLedger GIS Intelligence | **planned** | No GIS product routes in `apps/api`. PostGIS local acceptance (**T-NEXT-009**) is infra/IDOR work, not E07. |
 | **E08** | Property Valuation & Market Intelligence | **planned** | Engines page + docs only. |
