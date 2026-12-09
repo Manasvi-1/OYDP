@@ -43,7 +43,7 @@ async def lifespan(_app: FastAPI):
 _DOCS = api_docs_enabled()
 app = FastAPI(
     title='OYDP Property Identity API',
-    version='0.22.0',
+    version='0.23.0',
     lifespan=lifespan,
     docs_url='/docs' if _DOCS else None,
     redoc_url='/redoc' if _DOCS else None,
@@ -716,6 +716,14 @@ PASSPORT_NOTICE = (
 OWNERSHIP_ACTION_NOTICE = (
     'Ownership action task only. Workspace tracking; does not change legal ownership or title.'
 )
+OWNERSHIP_ACTION_RULE_NOTICE = (
+    'Advisory ownership-action rule only. Not a determination that any filing is legally required; '
+    'not ownership transfer.'
+)
+OWNERSHIP_ACTION_SUGGESTION_NOTICE = (
+    'Rule-driven ownership-action suggestion only. Acknowledge source context before creating a task; '
+    'suggestions are advisory and do not change legal ownership or title.'
+)
 INVITATION_NOTICE = (
     'Participant invitation only. Acceptance grants scoped workspace access via existing '
     'read/write grants; not membership discovery for other tenants; not legal authority.'
@@ -742,6 +750,10 @@ _TRUSTED_SQL = {
     'Invalid dedup review': (422, 'Invalid dedup review'),
     'Invalid passport version': (422, 'Invalid passport version'),
     'Invalid ownership action': (422, 'Invalid ownership action'),
+    'Invalid ownership action rule': (422, 'Invalid ownership action rule'),
+    'Ownership action rule not applicable': (422, 'Ownership action rule not applicable'),
+    'Acknowledgment required': (422, 'Acknowledgment required'),
+    'Ownership action suggestion already open': (409, 'Ownership action suggestion already open'),
     'Invalid invitation': (422, 'Invalid invitation'),
     'Invalid evidence request': (422, 'Invalid evidence request'),
     'Invalid evidence submission': (422, 'Invalid evidence submission'),
@@ -775,6 +787,13 @@ def call_trusted(conn, statement, params):
     if row is None:
         raise HTTPException(503, 'Database operation unavailable')
     return row
+
+
+def call_trusted_rows(conn, statement, params):
+    try:
+        return conn.execute(statement, params).fetchall()
+    except psycopg.Error as exc:
+        raise trusted_http_error(exc) from None
 
 
 def creator_gate(conn, property_id, role):
@@ -1160,7 +1179,7 @@ class OwnershipActionRecord(BaseModel):
     status: Literal['open', 'completed', 'cancelled']
     assignee_subject: str | None
     due_at: datetime | None
-    source_kind: Literal['user_defined']
+    source_kind: Literal['user_defined', 'rule_suggested']
     created_by: str
     created_at: datetime
     completed_at: datetime | None
@@ -1169,6 +1188,12 @@ class OwnershipActionRecord(BaseModel):
     completion_document_id: UUID | None
     ownership_changed: Literal[False] = False
     legal_effect: Literal['none'] = 'none'
+    rule_version_id: UUID | None = None
+    acknowledgment_text: str | None = None
+    acknowledged_at: datetime | None = None
+    source_context_snapshot: str | None = None
+    source_label_snapshot: str | None = None
+    source_url_snapshot: str | None = None
     notice: Literal[OWNERSHIP_ACTION_NOTICE] = OWNERSHIP_ACTION_NOTICE
 
 
@@ -1176,6 +1201,77 @@ class OwnershipActionPage(BaseModel):
     items: list[OwnershipActionRecord]
     next_cursor: str | None
     notice: Literal[OWNERSHIP_ACTION_NOTICE] = OWNERSHIP_ACTION_NOTICE
+
+
+class OwnershipActionRuleCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    rule_key: str = Field(min_length=1, max_length=100)
+    applicability_jurisdiction: str = Field(min_length=1, max_length=100)
+    effective_from: AwareDatetime
+    effective_to: AwareDatetime | None = None
+    suggested_title: str = Field(min_length=1, max_length=200)
+    suggested_body: str = Field(min_length=1, max_length=10000)
+    source_label: str = Field(min_length=1, max_length=200)
+    source_url: str | None = Field(default=None, min_length=1, max_length=2000)
+    source_context: str = Field(min_length=1, max_length=4000)
+    acknowledgment_text: str = Field(min_length=1, max_length=1000)
+
+
+class OwnershipActionRuleWithdraw(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class OwnershipActionRuleVersionRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    rule_id: UUID
+    rule_key: str
+    version_number: int
+    status: Literal['draft', 'published', 'withdrawn']
+    applicability_jurisdiction: str
+    effective_from: datetime
+    effective_to: datetime | None
+    suggested_title: str
+    suggested_body: str
+    source_label: str
+    source_url: str | None
+    source_context: str
+    acknowledgment_text: str
+    mandatory_claim: Literal[False] = False
+    legal_effect: Literal['none'] = 'none'
+    created_by: str
+    created_at: datetime
+    published_by: str | None
+    published_at: datetime | None
+    withdrawn_by: str | None
+    withdrawn_at: datetime | None
+    withdrawal_reason: str | None
+    notice: Literal[OWNERSHIP_ACTION_RULE_NOTICE] = OWNERSHIP_ACTION_RULE_NOTICE
+
+
+class OwnershipActionRuleVersionPage(BaseModel):
+    items: list[OwnershipActionRuleVersionRecord]
+    next_cursor: str | None
+    notice: Literal[OWNERSHIP_ACTION_RULE_NOTICE] = OWNERSHIP_ACTION_RULE_NOTICE
+
+
+class OwnershipActionSuggestionRecord(OwnershipActionRuleVersionRecord):
+    already_open: bool
+    notice: Literal[OWNERSHIP_ACTION_SUGGESTION_NOTICE] = OWNERSHIP_ACTION_SUGGESTION_NOTICE
+
+
+class OwnershipActionSuggestionPage(BaseModel):
+    items: list[OwnershipActionSuggestionRecord]
+    notice: Literal[OWNERSHIP_ACTION_SUGGESTION_NOTICE] = OWNERSHIP_ACTION_SUGGESTION_NOTICE
+
+
+class OwnershipActionSuggestionAccept(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    rule_version_id: UUID
+    acknowledgment_text: str = Field(min_length=1, max_length=1000)
+    assignee_subject: str | None = Field(default=None, min_length=1, max_length=255)
+    due_at: AwareDatetime | None = None
 
 
 class AuditPage(BaseModel):
@@ -1936,7 +2032,30 @@ def present_ownership_action(row):
         **row,
         'ownership_changed': False,
         'legal_effect': 'none',
+        'rule_version_id': row.get('rule_version_id'),
+        'acknowledgment_text': row.get('acknowledgment_text'),
+        'acknowledged_at': row.get('acknowledged_at'),
+        'source_context_snapshot': row.get('source_context_snapshot'),
+        'source_label_snapshot': row.get('source_label_snapshot'),
+        'source_url_snapshot': row.get('source_url_snapshot'),
         'notice': OWNERSHIP_ACTION_NOTICE,
+    }
+
+
+def present_ownership_action_rule(row):
+    return {
+        **row,
+        'mandatory_claim': False,
+        'legal_effect': 'none',
+        'notice': OWNERSHIP_ACTION_RULE_NOTICE,
+    }
+
+
+def present_ownership_action_suggestion(row):
+    return {
+        **present_ownership_action_rule(row),
+        'already_open': bool(row.get('already_open')),
+        'notice': OWNERSHIP_ACTION_SUGGESTION_NOTICE,
     }
 
 
@@ -2059,6 +2178,159 @@ def cancel_ownership_action(property_id: UUID, action_id: UUID,
         conn,
         f"""SELECT * FROM public.cancel_ownership_action_task({_TENANT}, %s, %s)""",
         (property_id, action_id),
+    )
+    return present_ownership_action(row)
+
+
+@app.post(
+    '/v1/ownership-action-rules',
+    status_code=201,
+    response_model=OwnershipActionRuleVersionRecord,
+)
+def create_ownership_action_rule(
+    payload: OwnershipActionRuleCreate,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    """Create a draft rule version. Publish before it can suggest tasks."""
+    conn, role = access
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.create_ownership_action_rule_version(
+              {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            payload.rule_key,
+            payload.applicability_jurisdiction,
+            payload.effective_from,
+            payload.effective_to,
+            payload.suggested_title,
+            payload.suggested_body,
+            payload.source_label,
+            payload.source_url,
+            payload.source_context,
+            payload.acknowledgment_text,
+        ),
+    )
+    return present_ownership_action_rule(row)
+
+
+@app.get('/v1/ownership-action-rules', response_model=OwnershipActionRuleVersionPage)
+def list_ownership_action_rules(
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _ = access
+    scope, at, record_id = cursor_context(conn, 'ownership_action_rules', cursor)
+    rows = conn.execute(
+        f"""SELECT v.id, v.tenant_id, v.rule_id, r.rule_key, v.version_number, v.status,
+               v.applicability_jurisdiction, v.effective_from, v.effective_to,
+               v.suggested_title, v.suggested_body,
+               v.source_label, v.source_url, v.source_context, v.acknowledgment_text,
+               v.mandatory_claim, v.legal_effect,
+               v.created_by, v.created_at, v.published_by, v.published_at,
+               v.withdrawn_by, v.withdrawn_at, v.withdrawal_reason, v.notice
+            FROM ownership_action_rule_versions v
+            JOIN ownership_action_rules r ON r.tenant_id = v.tenant_id AND r.id = v.rule_id
+            WHERE v.tenant_id = {_TENANT}
+              AND (%s::timestamptz IS NULL OR (v.created_at, v.id)<(%s::timestamptz, %s::uuid))
+            ORDER BY v.created_at DESC, v.id DESC LIMIT %s""",
+        (at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_ownership_action_rule(row) for row in page['items']]
+    page['notice'] = OWNERSHIP_ACTION_RULE_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/ownership-action-rules/versions/{version_id}/publish',
+    response_model=OwnershipActionRuleVersionRecord,
+)
+def publish_ownership_action_rule(
+    version_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    conn, role = access
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.publish_ownership_action_rule_version({_TENANT}, %s)""",
+        (version_id,),
+    )
+    return present_ownership_action_rule(row)
+
+
+@app.post(
+    '/v1/ownership-action-rules/versions/{version_id}/withdraw',
+    response_model=OwnershipActionRuleVersionRecord,
+)
+def withdraw_ownership_action_rule(
+    version_id: UUID,
+    payload: OwnershipActionRuleWithdraw,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    conn, role = access
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.withdraw_ownership_action_rule_version({_TENANT}, %s, %s)""",
+        (version_id, payload.reason),
+    )
+    return present_ownership_action_rule(row)
+
+
+@app.get(
+    '/v1/properties/{property_id}/ownership-action-suggestions',
+    response_model=OwnershipActionSuggestionPage,
+)
+def list_ownership_action_suggestions(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+):
+    """Return published, currently effective rules for this property jurisdiction with source context."""
+    conn, _ = access
+    readable_property(conn, property_id)
+    rows = call_trusted_rows(
+        conn,
+        f"""SELECT * FROM public.list_applicable_ownership_action_suggestions({_TENANT}, %s)""",
+        (property_id,),
+    )
+    return {
+        'items': [present_ownership_action_suggestion(row) for row in rows],
+        'notice': OWNERSHIP_ACTION_SUGGESTION_NOTICE,
+    }
+
+
+@app.post(
+    '/v1/properties/{property_id}/ownership-actions/from-suggestion',
+    status_code=201,
+    response_model=OwnershipActionRecord,
+)
+def accept_ownership_action_suggestion(
+    property_id: UUID,
+    payload: OwnershipActionSuggestionAccept,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    """Create a suggested task only after exact acknowledgment of the published rule source context."""
+    conn, role = access
+    writable_property(conn, property_id)
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.accept_ownership_action_suggestion(
+              {_TENANT}, %s, %s, %s, %s, %s)""",
+        (
+            property_id,
+            payload.rule_version_id,
+            payload.acknowledgment_text,
+            payload.assignee_subject,
+            payload.due_at,
+        ),
     )
     return present_ownership_action(row)
 
