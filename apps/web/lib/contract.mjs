@@ -246,3 +246,7 @@ export function academyQuizQuery(trackId) {
 export function academyExerciseQuery(trackId) {
   return `/v1/academy/tracks/${trackId}/exercise`
 }
+
+export function academyCertificatesQuery(trackId) {
+  return `/v1/academy/tracks/${trackId}/certificates`
+}

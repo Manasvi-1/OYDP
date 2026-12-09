@@ -59,3 +59,4 @@ export function academyLessonsQuery(trackId: string): string
 export function academyLessonQuery(trackId: string, lessonId: string): string
 export function academyQuizQuery(trackId: string): string
 export function academyExerciseQuery(trackId: string): string
+export function academyCertificatesQuery(trackId: string): string

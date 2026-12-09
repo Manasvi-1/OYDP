@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { callPropertyApi } from '../../lib/api'
 import {
+  academyCertificatesQuery,
   academyExerciseQuery,
   academyLessonQuery,
   academyLessonsQuery,
@@ -13,6 +14,7 @@ import { readSession } from '../../lib/session'
 import { StatusPill } from '../components/status-pill'
 import {
   completeAcademyLesson,
+  issueAcademyCertificate,
   issueAcademyCompletion,
   submitAcademyExercise,
   submitAcademyQuiz,
@@ -42,8 +44,15 @@ type Progress = {
   quiz_passed: boolean
   can_retry_quiz: boolean
   completion_issued: boolean
+  certificate_issued: boolean
   next_step: string
   curriculum_version: string
+  notice: string
+}
+
+type Certificate = {
+  certificate_code: string
+  status: 'active' | 'superseded' | 'revoked'
   notice: string
 }
 
@@ -74,6 +83,7 @@ export default async function AcademyPage({
   let tracksError = ''
   let tracks: Track[] = []
   let progress: Progress | null = null
+  let certificate: Certificate | undefined
   let lessons: Lesson[] = []
   let activeLesson: Lesson | null = null
   let quizQuestions: QuizQuestion[] = []
@@ -95,6 +105,10 @@ export default async function AcademyPage({
   if (!tracksError) {
     try {
       progress = await callPropertyApi(session, academyProgressQuery(TRACK_ID)) as Progress
+      if (progress.certificate_issued) {
+        const certificates = await callPropertyApi(session, academyCertificatesQuery(TRACK_ID)) as { items: Certificate[] }
+        certificate = certificates.items.find((item) => item.status === 'active')
+      }
       const lessonPage = await callPropertyApi(session, academyLessonsQuery(TRACK_ID)) as { items: Lesson[] }
       lessons = lessonPage.items
       const focusId = progress.next_lesson_id ?? lessons[0]?.id
@@ -265,6 +279,17 @@ export default async function AcademyPage({
           <p>
             OYDP Academy completion record. Not a government, university, or professional licence.
           </p>
+          {certificate ? (
+            <>
+              <h3>Course-completion certificate</h3>
+              <p>Verification code <code>{certificate.certificate_code}</code></p>
+              <p className="muted">{certificate.notice}</p>
+            </>
+          ) : progress.next_step === 'issue_certificate' ? (
+            <form action={issueAcademyCertificate.bind(null, TRACK_ID)}>
+              <button type="submit">Issue course-completion certificate</button>
+            </form>
+          ) : null}
           <p>
             <Link href="/engines">Back to engine directory</Link>
           </p>
