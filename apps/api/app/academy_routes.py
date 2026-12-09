@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field
@@ -567,8 +567,9 @@ def register_academy_routes(
         return present_certificate(row)
 
     @app.get('/v1/academy/certificates/verify/{certificate_code}')
-    def verify_certificate(certificate_code: str, _rate=Depends(enforce_rate_limit)):
+    def verify_certificate(certificate_code: str, request: Request):
         """Narrow public verification: track/version/locale/status/integrity only."""
+        enforce_rate_limit(request, None)
         if len(certificate_code) < 32 or len(certificate_code) > 64:
             raise HTTPException(404, 'Not found')
         with _runtime_db() as conn:
