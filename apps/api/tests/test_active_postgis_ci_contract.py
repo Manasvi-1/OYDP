@@ -26,7 +26,7 @@ def test_checksums_cover_active_sql_only():
     names = sorted(p.name for p in (REPO / 'infra' / 'db').glob('[0-9][0-9][0-9]_*.sql'))
     assert list(digests) == names
     assert names[0] == '001_property_identity.sql'
-    assert names[-1] == '026_ownership_action_rule_suggestions.sql'
+    assert names[-1] == '027_transaction_legal_workspace.sql'
     assert all(len(value) == 64 for value in digests.values())
     with pytest.raises(ValueError, match='reference'):
         file_checksums(REPO / 'migrations')

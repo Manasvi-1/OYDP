@@ -428,6 +428,64 @@ def test_invitations_and_evidence_requests_cross_tenant(api, tenants):
     )
 
 
+def test_transaction_cases_cross_tenant(api, tenants):
+    from datetime import datetime, timedelta, timezone
+
+    t = tenants
+    pid = t['property_a']
+    secret = t['secret_claim']
+    t['as_subject'](t['subjects']['a_owner'])
+    ha = t['headers_a']
+    expiry = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()
+    case = api.post(
+        f'/v1/properties/{pid}/transaction-cases',
+        headers=ha,
+        json={'title': 'Private transaction case', 'summary': secret},
+    )
+    assert case.status_code == 201, case.text
+    case_id = case.json()['id']
+    invited = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/participants',
+        headers=ha,
+        json={
+            'invitee_subject': t['subjects']['a_reader'],
+            'expires_at': expiry,
+            'permission_scope': 'read',
+            'participant_role': 'viewer',
+        },
+    )
+    assert invited.status_code == 201, invited.text
+    participant_id = invited.json()['participant_id']
+
+    t['as_subject'](t['subjects']['b_owner'])
+    hb = t['headers_b']
+    _assert_hidden(api.get(f'/v1/properties/{pid}/transaction-cases', headers=hb), secret)
+    _assert_hidden(api.get(f'/v1/properties/{pid}/transaction-cases/{case_id}', headers=hb), secret)
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/transaction-cases',
+            headers=hb,
+            json={'title': 'Intrusion', 'summary': 'must not create'},
+        ),
+        secret,
+    )
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/transaction-cases/{case_id}/comments',
+            headers=hb,
+            json={'body': 'cross-tenant comment'},
+        ),
+        secret,
+    )
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/transaction-cases/{case_id}/participants/{participant_id}/revoke',
+            headers=hb,
+        ),
+        secret,
+    )
+
+
 def test_documents_scan_identifiers_audit_diligence_cross_tenant(api, tenants, monkeypatch):
     """Document/scan/identifier/audit/diligence IDOR with valid foreign membership."""
     from app.documents import get_document_scanner
