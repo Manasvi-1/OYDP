@@ -30,8 +30,8 @@ def test_ceiling_requires_reviewed_migration():
 
 def test_ceiling_rejects_a_later_migration(tmp_path):
     (tmp_path / CEILING_NAME).write_text('-- synthetic ceiling\n', encoding='utf-8')
-    (tmp_path / '032_not_in_this_walkthrough.sql').write_text('-- synthetic\n', encoding='utf-8')
-    with pytest.raises(WalkthroughRefused, match='032_not_in_this_walkthrough'):
+    (tmp_path / '033_not_in_this_walkthrough.sql').write_text('-- synthetic\n', encoding='utf-8')
+    with pytest.raises(WalkthroughRefused, match='033_not_in_this_walkthrough'):
         assert_migration_ceiling(migration_names(tmp_path))
 
 

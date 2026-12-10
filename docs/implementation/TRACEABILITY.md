@@ -12,7 +12,7 @@ Source hierarchy: controlled OYDP master blueprint, 13-engine specification, arc
 | Access audit | infra/db/005,006 | Atomic append-only runtime audit, idempotence/rollback tests; external immutable delivery pending |
 | Evidence provenance | infra/db/003,004,006 | Unverified attributed claim ledger + atomic claim audit tested in native CI; document upload/professional/official verification pending |
 | Earlier grant/claim model | Root oydp package; migrations/001,002 | Separately tested compatibility/reference backend from merged PR #1; no schema synchronization |
-| E02 AI advisor | Not implemented | Pending |
+| E02 AI advisor | Partial procedural advisor (schema 032) | Approved-source retrieval, cited responses, and abstention |
 | E03 transaction workspace | Executable implementation (schema `027`, integration-tested lifecycle) | Counsel-bounded offer effects only; settlement external |
 | E04 property passport | Partial | Consent-gated passport versions (`024`); not a title certificate |
 | E05 ownership actions | Partial | Manual tasks (`024`), scoped assignments and inbox (`031`), plus E05.2 published rule suggestions with acknowledgment (`026`); not ownership transfer |
