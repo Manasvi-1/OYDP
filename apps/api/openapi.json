@@ -2599,6 +2599,49 @@
         "title": "ClaimRecord",
         "type": "object"
       },
+      "ComparableMatch": {
+        "properties": {
+          "area_sqm": {
+            "title": "Area Sqm",
+            "type": "string"
+          },
+          "consideration_paise": {
+            "title": "Consideration Paise",
+            "type": "integer"
+          },
+          "observed_on": {
+            "format": "date",
+            "title": "Observed On",
+            "type": "string"
+          },
+          "price_per_sqm_paise": {
+            "title": "Price Per Sqm Paise",
+            "type": "integer"
+          },
+          "record_reference": {
+            "title": "Record Reference",
+            "type": "string"
+          },
+          "source_kind": {
+            "enum": [
+              "manual_authorized",
+              "licensed"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_reference",
+          "source_kind",
+          "observed_on",
+          "area_sqm",
+          "consideration_paise",
+          "price_per_sqm_paise"
+        ],
+        "title": "ComparableMatch",
+        "type": "object"
+      },
       "ConsentCreate": {
         "additionalProperties": false,
         "properties": {
@@ -5147,6 +5190,29 @@
         "title": "IdentifierResult",
         "type": "object"
       },
+      "IndicativeRange": {
+        "properties": {
+          "high_paise": {
+            "title": "High Paise",
+            "type": "integer"
+          },
+          "low_paise": {
+            "title": "Low Paise",
+            "type": "integer"
+          },
+          "median_paise": {
+            "title": "Median Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "low_paise",
+          "median_paise",
+          "high_paise"
+        ],
+        "title": "IndicativeRange",
+        "type": "object"
+      },
       "InvitationCreate": {
         "additionalProperties": false,
         "properties": {
@@ -5358,6 +5424,289 @@
           "invitation_token"
         ],
         "title": "InvitationTokenPayload",
+        "type": "object"
+      },
+      "MarketComparable": {
+        "additionalProperties": false,
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Area"
+          },
+          "area_basis": {
+            "enum": [
+              "carpet",
+              "built_up",
+              "plot"
+            ],
+            "title": "Area Basis",
+            "type": "string"
+          },
+          "area_unit": {
+            "enum": [
+              "sqm",
+              "sqft"
+            ],
+            "title": "Area Unit",
+            "type": "string"
+          },
+          "authorized_use": {
+            "const": true,
+            "title": "Authorized Use",
+            "type": "boolean"
+          },
+          "consideration_paise": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000000000000.0,
+            "title": "Consideration Paise",
+            "type": "integer"
+          },
+          "market_area": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Market Area",
+            "type": "string"
+          },
+          "observation_type": {
+            "enum": [
+              "closed_sale",
+              "asking_price"
+            ],
+            "title": "Observation Type",
+            "type": "string"
+          },
+          "observed_on": {
+            "format": "date",
+            "title": "Observed On",
+            "type": "string"
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "plot",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
+          },
+          "record_reference": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Record Reference",
+            "type": "string"
+          },
+          "region": {
+            "enum": [
+              "bengaluru_urban",
+              "bengaluru_rural",
+              "other_karnataka",
+              "hyderabad"
+            ],
+            "title": "Region",
+            "type": "string"
+          },
+          "source_kind": {
+            "enum": [
+              "manual_authorized",
+              "licensed"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "market_area",
+          "property_type",
+          "area",
+          "area_unit",
+          "area_basis",
+          "observed_on",
+          "consideration_paise",
+          "observation_type",
+          "source_kind",
+          "record_reference",
+          "authorized_use"
+        ],
+        "title": "MarketComparable",
+        "type": "object"
+      },
+      "MarketProperty": {
+        "additionalProperties": false,
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Area"
+          },
+          "area_basis": {
+            "enum": [
+              "carpet",
+              "built_up",
+              "plot"
+            ],
+            "title": "Area Basis",
+            "type": "string"
+          },
+          "area_unit": {
+            "enum": [
+              "sqm",
+              "sqft"
+            ],
+            "title": "Area Unit",
+            "type": "string"
+          },
+          "market_area": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Market Area",
+            "type": "string"
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "plot",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
+          },
+          "region": {
+            "enum": [
+              "bengaluru_urban",
+              "bengaluru_rural",
+              "other_karnataka",
+              "hyderabad"
+            ],
+            "title": "Region",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "market_area",
+          "property_type",
+          "area",
+          "area_unit",
+          "area_basis"
+        ],
+        "title": "MarketProperty",
+        "type": "object"
+      },
+      "MarketRangeReport": {
+        "properties": {
+          "currency": {
+            "const": "INR",
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "excluded_count": {
+            "title": "Excluded Count",
+            "type": "integer"
+          },
+          "matched": {
+            "items": {
+              "$ref": "#/components/schemas/ComparableMatch"
+            },
+            "title": "Matched",
+            "type": "array"
+          },
+          "observation_type": {
+            "enum": [
+              "closed_sale",
+              "asking_price"
+            ],
+            "title": "Observation Type",
+            "type": "string"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IndicativeRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sparse": {
+            "title": "Sparse",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "observation_type",
+          "matched",
+          "excluded_count",
+          "sparse",
+          "range"
+        ],
+        "title": "MarketRangeReport",
+        "type": "object"
+      },
+      "MarketRangeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "comparables": {
+            "items": {
+              "$ref": "#/components/schemas/MarketComparable"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Comparables",
+            "type": "array"
+          },
+          "lookback_days": {
+            "maximum": 1095.0,
+            "minimum": 1.0,
+            "title": "Lookback Days",
+            "type": "integer"
+          },
+          "observation_type": {
+            "enum": [
+              "closed_sale",
+              "asking_price"
+            ],
+            "title": "Observation Type",
+            "type": "string"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/MarketProperty"
+          }
+        },
+        "required": [
+          "subject",
+          "as_of",
+          "lookback_days",
+          "observation_type",
+          "comparables"
+        ],
+        "title": "MarketRangeRequest",
         "type": "object"
       },
       "MembershipSessionPosture": {
@@ -9470,6 +9819,73 @@
           }
         },
         "summary": "Calculate Feasibility Route"
+      }
+    },
+    "/v1/market-comparables/range": {
+      "post": {
+        "description": "Estimate an indicative range from tenant-authorized, comparable observations.",
+        "operationId": "calculate_market_range_route_v1_market_comparables_range_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketRangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketRangeReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calculate Market Range Route"
       }
     },
     "/v1/ownership-action-rules": {
