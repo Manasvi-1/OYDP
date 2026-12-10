@@ -94,8 +94,12 @@ def seed(conn: psycopg.Connection) -> None:
     )
     conn.execute(
         """
-        INSERT INTO property_identifiers(tenant_id, property_id, scheme, identifier_value, version, status, recorded_by)
-        VALUES (%s, %s, 'survey', 'SYN-12/3', 1, 'current', 'alice')
+        INSERT INTO property_identifiers(
+          tenant_id, property_id, scheme, identifier_value, version, status, recorded_by, jurisdiction_tag
+        )
+        SELECT tenant_id, id, 'survey', 'SYN-12/3', 1, 'current', 'alice', jurisdiction
+        FROM properties
+        WHERE tenant_id = %s AND id = %s
         """,
         (FIXED_TENANT, PROP_A),
     )

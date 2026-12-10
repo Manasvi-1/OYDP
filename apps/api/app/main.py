@@ -20,6 +20,7 @@ from app.documents import (
     digest_bytes, gate_download, get_document_scanner, inspect_upload, read_limited,
     reject_declared_length, scan_outcome, seal, storage_key,
 )
+from app.feasibility import FeasibilityReport, FeasibilityWorksheet, calculate_feasibility
 from app.market_comparables import MarketRangeReport, MarketRangeRequest, calculate_market_range
 from app.pagination import decode_cursor, page_scope, page_result
 from app.rate_limit import enforce_rate_limit
@@ -220,6 +221,15 @@ def invalidate_tenant_member_session(
         'not_before_epoch': int(not_before),
         'reason': 'session_kill',
     }
+
+
+@app.post('/v1/feasibility/worksheets/calculate', response_model=FeasibilityReport)
+def calculate_feasibility_route(
+    worksheet: FeasibilityWorksheet,
+    _access=Depends(authorized_db, scope='function'),
+):
+    """Calculate annual INR cash flow, NPV, IRR and sensitivity from supplied assumptions."""
+    return calculate_feasibility(worksheet)
 
 
 @app.post('/v1/market-comparables/range', response_model=MarketRangeReport)
@@ -744,6 +754,19 @@ EVIDENCE_REQUEST_NOTICE = (
 EVIDENCE_REQUEST_REVIEW_NOTICE = (
     'Workspace evidence-request review only. Not legal certification or a title conclusion.'
 )
+CANDIDATE_SEARCH_NOTICE = (
+    'Bounded property-candidate search only. Caller-supplied jurisdiction tags required; '
+    'automatic geographic scope depends on BB-06. Not title proof; same-looking identifiers '
+    'from different authorities stay distinct. Reuse /v1/dedup-candidates for permitted pair review.'
+)
+CORRECTION_REQUEST_NOTICE = (
+    'Correction request/decision lifecycle only. Approved decisions keep original values in '
+    'property_corrections history. Not title verification.'
+)
+EVIDENCE_STATE_NOTICE = (
+    'Evidence state projection only. Missing, withdrawn, or disputed signals are not expiry '
+    'proof; source effective/expiry dates require BB-06. Claims remain unverified assertions.'
+)
 CASE_NOTICE = (
     'Transaction case only. Workspace diligence container; not a binding contract, '
     'payment, title certificate, or legal verification.'
@@ -773,6 +796,9 @@ _TRUSTED_SQL = {
     'Invalid claim': (422, 'Invalid claim'),
     'Invalid attribution': (422, 'Invalid attribution'),
     'Invalid conflict disposition': (422, 'Invalid conflict disposition'),
+    'Invalid correction request': (422, 'Invalid correction request'),
+    'Invalid correction decision': (422, 'Invalid correction decision'),
+    'Open correction request exists': (409, 'Open correction request exists'),
     'Invalid dedup review': (422, 'Invalid dedup review'),
     'Invalid passport version': (422, 'Invalid passport version'),
     'Invalid ownership action': (422, 'Invalid ownership action'),
@@ -859,6 +885,7 @@ class IdentifierRecord(BaseModel):
     property_id: UUID
     scheme: Literal['internal', 'survey', 'municipal', 'khata']
     identifier_value: str
+    jurisdiction_tag: str
     version: int
     status: Literal['current', 'superseded', 'conflict']
     recorded_by: str
@@ -976,9 +1003,9 @@ class EvidencePacket(BaseModel):
 
 
 class EvidenceGraphEdge(BaseModel):
-    from_kind: Literal['claim', 'document', 'review', 'identifier', 'correction']
+    from_kind: Literal['claim', 'document', 'review', 'identifier', 'correction', 'correction_request']
     from_id: UUID
-    to_kind: Literal['source', 'claim', 'document', 'identifier', 'property']
+    to_kind: Literal['source', 'claim', 'document', 'identifier', 'property', 'correction']
     to_id: UUID
     relation: Literal[
         'cites_source',
@@ -991,6 +1018,8 @@ class EvidenceGraphEdge(BaseModel):
         'supersedes_identifier',
         'conflicts_with_identifier',
         'corrects_property',
+        'requests_correction',
+        'applies_correction',
     ]
 
 
@@ -1052,10 +1081,26 @@ class EvidenceConflictDispositionAnnotation(BaseModel):
     recorded_at: datetime
 
 
+class EvidenceState(BaseModel):
+    code: Literal[
+        'unverified_assertion',
+        'missing_identifier_scheme',
+        'identifier_conflict',
+        'withdrawn_source_citation',
+        'no_source_citation',
+        'open_correction_request',
+        'source_expiry_unknown',
+    ]
+    message: str
+    related_kind: Literal['claim', 'identifier', 'document', 'review', 'correction_request', 'property'] | None = None
+    related_id: UUID | None = None
+
+
 class EvidenceConflicts(BaseModel):
     property_id: UUID
     title_verified: Literal[False]
     notice: Literal[CONFLICT_NOTICE]
+    evidence_state_notice: Literal[EVIDENCE_STATE_NOTICE] = EVIDENCE_STATE_NOTICE
     unresolved: bool
     open_unverified_claim_count: int
     open_unverified_claim_ids: list[UUID]
@@ -1065,6 +1110,7 @@ class EvidenceConflicts(BaseModel):
     documents_citing_withdrawn_sources: list[UUID]
     reviews_citing_withdrawn_sources: list[UUID]
     dispositions: list[EvidenceConflictDispositionAnnotation]
+    evidence_states: list[EvidenceState]
 
 
 class DedupGenerateResult(BaseModel):
@@ -1151,6 +1197,71 @@ class DedupReviewPage(BaseModel):
     next_cursor: str | None
 
 
+class PropertyCandidateHit(BaseModel):
+    property_id: UUID
+    label: str
+    jurisdiction: str
+    identifier_id: UUID
+    scheme: Literal['internal', 'survey', 'municipal', 'khata']
+    identifier_value: str
+    jurisdiction_tag: str
+    identifier_status: Literal['current', 'conflict']
+    identifier_version: int
+    identifier_recorded_at: datetime
+    peer_property_count: int
+    ambiguous: bool
+    missing_current_identifier: bool
+    open_dedup_candidate_id: UUID | None
+    title_verified: Literal[False] = False
+
+
+class PropertyCandidatePage(BaseModel):
+    items: list[PropertyCandidateHit]
+    next_cursor: str | None
+    scheme: Literal['internal', 'survey', 'municipal', 'khata']
+    value_normalized: str
+    jurisdiction_tag: str
+    geographic_scope: Literal['caller_supplied']
+    automatic_geo_scope: Literal['blocked_pending_bb06']
+    notice: Literal[CANDIDATE_SEARCH_NOTICE] = CANDIDATE_SEARCH_NOTICE
+
+
+class CorrectionRequestCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    label: str = Field(min_length=1, max_length=200)
+    jurisdiction: str = Field(min_length=1, max_length=100)
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class CorrectionDecisionCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    outcome: Literal['approve', 'reject']
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class CorrectionRequestRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    requested_label: str
+    requested_jurisdiction: str
+    request_reason: str
+    status: Literal['requested', 'approved', 'rejected']
+    requested_by: str
+    requested_at: datetime
+    decided_by: str | None
+    decided_at: datetime | None
+    decision_reason: str | None
+    applied_correction_id: UUID | None
+    notice: Literal[CORRECTION_REQUEST_NOTICE] = CORRECTION_REQUEST_NOTICE
+
+
+class CorrectionRequestPage(BaseModel):
+    items: list[CorrectionRequestRecord]
+    next_cursor: str | None
+    notice: Literal[CORRECTION_REQUEST_NOTICE] = CORRECTION_REQUEST_NOTICE
+
+
 class AuditRecord(BaseModel):
     event_type: Literal[
         'property.created', 'access.granted', 'access.revoked', 'claim.recorded', 'property.corrected',
@@ -1165,6 +1276,7 @@ class AuditRecord(BaseModel):
         'invitation.created', 'invitation.accepted', 'invitation.rejected', 'invitation.revoked',
         'evidence_request.opened', 'evidence_request.submitted', 'evidence_request.reviewed',
         'evidence_request.closed', 'evidence_request.cancelled',
+        'correction.requested', 'correction.approved', 'correction.rejected',
         'case.opened', 'case.transitioned', 'case.closed', 'case.cancelled',
         'case_participant.added', 'case_participant.activated', 'case_participant.revoked',
         'case_participant.replaced', 'case_participant.expired',
@@ -1347,7 +1459,7 @@ def packet_rows(conn, statement, params):
 @app.post('/v1/properties/{property_id}/identifiers', response_model=IdentifierResult)
 def record_identifier(property_id: UUID, payload: IdentifierCreate, access=Depends(authorized_db, scope='function'),
                       mfa=Depends(require_mfa)):
-    """Record one identifier. The same value is unchanged. A different value needs supersede or conflict."""
+    """Record one identifier. Changing its value or jurisdiction tag requires supersede or conflict."""
     conn, role = access
     writable_property(conn, property_id)
     require_writer_role(role)
@@ -1361,7 +1473,8 @@ def list_identifiers(property_id: UUID, access=Depends(authorized_db, scope='fun
     conn, _role = access
     readable_property(conn, property_id)
     scope, at, record_id = cursor_context(conn, 'identifiers', cursor, property_id)
-    rows = conn.execute(f"""SELECT id, tenant_id, property_id, scheme, identifier_value, version, status, recorded_by, recorded_at
+    rows = conn.execute(f"""SELECT id, tenant_id, property_id, scheme, identifier_value, jurisdiction_tag,
+        version, status, recorded_by, recorded_at
       FROM property_identifiers
       WHERE property_id=%s AND tenant_id={_TENANT}
         AND (%s::timestamptz IS NULL OR (recorded_at, id)<(%s::timestamptz, %s::uuid))
@@ -1511,6 +1624,22 @@ def get_evidence_graph(property_id: UUID, access=Depends(authorized_db, scope='f
     ):
         _add('correction', row['id'], 'property', property_id, 'corrects_property')
 
+    for row in conn.execute(
+        f"""SELECT id, applied_correction_id FROM property_correction_requests
+            WHERE property_id=%s AND tenant_id={_TENANT}
+            ORDER BY requested_at DESC, id DESC LIMIT %s""",
+        (property_id, _GRAPH_EDGE_CAP + 1),
+    ):
+        _add('correction_request', row['id'], 'property', property_id, 'requests_correction')
+        if row['applied_correction_id'] is not None:
+            _add(
+                'correction_request',
+                row['id'],
+                'correction',
+                row['applied_correction_id'],
+                'applies_correction',
+            )
+
     return {
         'property_id': property_id,
         'title_verified': False,
@@ -1535,7 +1664,7 @@ def get_evidence_conflicts(property_id: UUID, access=Depends(authorized_db, scop
         raise HTTPException(422, 'Evidence conflict set is too large')
     claim_ids = [row['id'] for row in claim_rows]
     identifier_conflicts = conn.execute(
-        f"""SELECT id, tenant_id, property_id, scheme, identifier_value, version, status,
+        f"""SELECT id, tenant_id, property_id, scheme, identifier_value, jurisdiction_tag, version, status,
                recorded_by, recorded_at
             FROM property_identifiers
             WHERE property_id=%s AND tenant_id={_TENANT} AND status='conflict'
@@ -1593,10 +1722,93 @@ def get_evidence_conflicts(property_id: UUID, access=Depends(authorized_db, scop
             ORDER BY recorded_at DESC, id DESC LIMIT %s""",
         (property_id, _PACKET_CAP),
     ).fetchall()
+    evidence_states: list[dict] = []
+    for claim_id in claim_ids:
+        evidence_states.append({
+            'code': 'unverified_assertion',
+            'message': 'Claim remains an unverified assertion; not title proof.',
+            'related_kind': 'claim',
+            'related_id': claim_id,
+        })
+    has_current_identifier = conn.execute(
+        f"""SELECT 1 FROM property_identifiers
+            WHERE property_id=%s AND tenant_id={_TENANT} AND status='current'
+            LIMIT 1""",
+        (property_id,),
+    ).fetchone()
+    if has_current_identifier is None:
+        evidence_states.append({
+            'code': 'missing_identifier_scheme',
+            'message': 'No current jurisdiction-tagged identifier on this property.',
+            'related_kind': 'property',
+            'related_id': property_id,
+        })
+    for row in identifier_conflicts:
+        evidence_states.append({
+            'code': 'identifier_conflict',
+            'message': 'Identifier value is disputed against a prior version.',
+            'related_kind': 'identifier',
+            'related_id': row['id'],
+        })
+    for claim_id in withdrawn_claim_ids:
+        evidence_states.append({
+            'code': 'withdrawn_source_citation',
+            'message': 'Claim cites a withdrawn source.',
+            'related_kind': 'claim',
+            'related_id': claim_id,
+        })
+    for document_id in withdrawn_document_ids:
+        evidence_states.append({
+            'code': 'withdrawn_source_citation',
+            'message': 'Document cites a withdrawn source.',
+            'related_kind': 'document',
+            'related_id': document_id,
+        })
+    for review_id in withdrawn_review_ids:
+        evidence_states.append({
+            'code': 'withdrawn_source_citation',
+            'message': 'Review cites a withdrawn source.',
+            'related_kind': 'review',
+            'related_id': review_id,
+        })
+    claims_without_source = conn.execute(
+        f"""SELECT id FROM property_claims
+            WHERE property_id=%s AND tenant_id={_TENANT}
+              AND kind='user_claim' AND verification_status='unverified' AND source_id IS NULL
+            ORDER BY recorded_at DESC, id DESC LIMIT %s""",
+        (property_id, _CONFLICT_CLAIM_CAP),
+    ).fetchall()
+    for row in claims_without_source:
+        evidence_states.append({
+            'code': 'no_source_citation',
+            'message': 'Unverified claim has no source citation.',
+            'related_kind': 'claim',
+            'related_id': row['id'],
+        })
+    open_requests = conn.execute(
+        f"""SELECT id FROM property_correction_requests
+            WHERE property_id=%s AND tenant_id={_TENANT} AND status='requested'
+            ORDER BY requested_at DESC, id DESC LIMIT %s""",
+        (property_id, _PACKET_CAP),
+    ).fetchall()
+    for row in open_requests:
+        evidence_states.append({
+            'code': 'open_correction_request',
+            'message': 'A correction request is awaiting creator decision.',
+            'related_kind': 'correction_request',
+            'related_id': row['id'],
+        })
+    evidence_states.append({
+        'code': 'source_expiry_unknown',
+        'message': 'Source effective and expiry dates are not modeled until BB-06.',
+        'related_kind': 'property',
+        'related_id': property_id,
+    })
     return {
         'property_id': property_id,
         'title_verified': False,
         'notice': CONFLICT_NOTICE,
+        'evidence_state_notice': EVIDENCE_STATE_NOTICE,
         'unresolved': unresolved,
         'open_unverified_claim_count': len(claim_ids),
         'open_unverified_claim_ids': claim_ids,
@@ -1606,6 +1818,7 @@ def get_evidence_conflicts(property_id: UUID, access=Depends(authorized_db, scop
         'documents_citing_withdrawn_sources': withdrawn_document_ids,
         'reviews_citing_withdrawn_sources': withdrawn_review_ids,
         'dispositions': dispositions,
+        'evidence_states': evidence_states,
     }
 
 
@@ -1707,7 +1920,7 @@ def load_readable_dedup_candidate(conn, candidate_id):
 def dedup_evidence_side(conn, property_id):
     prop = readable_property(conn, property_id)
     identifiers = conn.execute(
-        f"""SELECT id, tenant_id, property_id, scheme, identifier_value, version, status,
+        f"""SELECT id, tenant_id, property_id, scheme, identifier_value, jurisdiction_tag, version, status,
                recorded_by, recorded_at
             FROM property_identifiers
             WHERE property_id=%s AND tenant_id={_TENANT}
@@ -1720,6 +1933,187 @@ def dedup_evidence_side(conn, property_id):
         'jurisdiction': prop['jurisdiction'],
         'created_by': prop['created_by'],
         'identifiers': identifiers,
+    }
+
+
+def present_correction_request(row):
+    return {**row, 'notice': CORRECTION_REQUEST_NOTICE}
+
+
+@app.post(
+    '/v1/properties/{property_id}/correction-requests',
+    status_code=201,
+    response_model=CorrectionRequestRecord,
+)
+def request_correction(
+    property_id: UUID,
+    payload: CorrectionRequestCreate,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    """Request a label/jurisdiction correction. Decision stays with the property creator."""
+    conn, role = access
+    writable_property(conn, property_id)
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.request_property_correction({_TENANT}, %s, %s, %s, %s)""",
+        (property_id, payload.label, payload.jurisdiction, payload.reason),
+    )
+    return present_correction_request(row)
+
+
+@app.get(
+    '/v1/properties/{property_id}/correction-requests',
+    response_model=CorrectionRequestPage,
+)
+def list_correction_requests(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _ = access
+    readable_property(conn, property_id)
+    scope, at, record_id = cursor_context(conn, 'correction_requests', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT id, tenant_id, property_id, requested_label, requested_jurisdiction, request_reason,
+               status, requested_by, requested_at, decided_by, decided_at, decision_reason,
+               applied_correction_id
+            FROM property_correction_requests
+            WHERE property_id=%s AND tenant_id={_TENANT}
+              AND (%s::timestamptz IS NULL OR (requested_at, id)<(%s::timestamptz, %s::uuid))
+            ORDER BY requested_at DESC, id DESC LIMIT %s""",
+        (property_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'requested_at')
+    page['items'] = [present_correction_request(row) for row in page['items']]
+    page['notice'] = CORRECTION_REQUEST_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/correction-requests/{request_id}/decision',
+    response_model=CorrectionRequestRecord,
+)
+def decide_correction_request(
+    property_id: UUID,
+    request_id: UUID,
+    payload: CorrectionDecisionCreate,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    """Creator-only approve/reject. Approve applies history-preserving correction."""
+    conn, role = access
+    readable_property(conn, property_id, creator_only=True)
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.decide_property_correction({_TENANT}, %s, %s, %s, %s)""",
+        (property_id, request_id, payload.outcome, payload.reason),
+    )
+    return present_correction_request(row)
+
+
+@app.get('/v1/property-candidates', response_model=PropertyCandidatePage)
+def search_property_candidates(
+    access=Depends(authorized_db, scope='function'),
+    scheme: Literal['internal', 'survey', 'municipal', 'khata'] = Query(...),
+    value: str = Query(..., min_length=1, max_length=120),
+    jurisdiction: str = Query(..., min_length=1, max_length=100),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    """Bounded search by normalized jurisdiction-tagged identifiers. Not automatic geo scope."""
+    conn, _ = access
+    value_normalized = value.strip().lower()
+    jurisdiction_tag = jurisdiction.strip()
+    if not value_normalized or not jurisdiction_tag:
+        raise HTTPException(422, 'Invalid request')
+    scope, at, record_id = cursor_context(conn, f'property_candidates:{scheme}', cursor)
+    rows = conn.execute(
+        f"""SELECT i.id, i.property_id, i.scheme, i.identifier_value, i.jurisdiction_tag, i.status,
+               i.version, i.recorded_at, p.label, p.jurisdiction,
+               (
+                 SELECT COUNT(DISTINCT i2.property_id)::int
+                 FROM property_identifiers i2
+                 WHERE i2.tenant_id = i.tenant_id
+                   AND i2.scheme = i.scheme
+                   AND lower(btrim(i2.identifier_value)) = lower(btrim(i.identifier_value))
+                   AND lower(btrim(i2.jurisdiction_tag)) = lower(btrim(i.jurisdiction_tag))
+                   AND i2.status IN ('current', 'conflict')
+               ) AS peer_property_count,
+               NOT EXISTS (
+                 SELECT 1 FROM property_identifiers cur
+                 WHERE cur.tenant_id = i.tenant_id
+                   AND cur.property_id = i.property_id
+                   AND cur.scheme = i.scheme
+                   AND cur.status = 'current'
+               ) AS missing_current_identifier,
+               (
+                 SELECT c.id FROM property_dedup_candidates c
+                 WHERE c.tenant_id = i.tenant_id
+                   AND c.match_basis = 'shared_identifier'
+                   AND c.match_scheme = i.scheme
+                   AND c.match_value_normalized = lower(btrim(i.identifier_value))
+                   AND (c.property_a_id = i.property_id OR c.property_b_id = i.property_id)
+                   AND c.status = 'open'
+                   AND EXISTS (
+                     SELECT 1
+                     FROM property_identifiers other
+                     WHERE other.tenant_id = i.tenant_id
+                       AND other.property_id = CASE WHEN c.property_a_id = i.property_id
+                           THEN c.property_b_id ELSE c.property_a_id END
+                       AND other.scheme = i.scheme
+                       AND lower(btrim(other.identifier_value)) = lower(btrim(i.identifier_value))
+                       AND lower(btrim(other.jurisdiction_tag)) = lower(btrim(i.jurisdiction_tag))
+                       AND other.status IN ('current', 'conflict')
+                   )
+                 ORDER BY c.generated_at DESC, c.id DESC
+                 LIMIT 1
+               ) AS open_dedup_candidate_id
+            FROM property_identifiers i
+            JOIN properties p ON p.tenant_id = i.tenant_id AND p.id = i.property_id
+            WHERE i.tenant_id = {_TENANT}
+              AND i.scheme = %s
+              AND lower(btrim(i.identifier_value)) = %s
+              AND lower(btrim(i.jurisdiction_tag)) = lower(btrim(%s))
+              AND i.status IN ('current', 'conflict')
+              AND (%s::timestamptz IS NULL OR (i.recorded_at, i.id)<(%s::timestamptz, %s::uuid))
+            ORDER BY i.recorded_at DESC, i.id DESC
+            LIMIT %s""",
+        (scheme, value_normalized, jurisdiction_tag, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'recorded_at')
+    items = []
+    for row in page['items']:
+        peer_count = int(row['peer_property_count'] or 0)
+        items.append({
+            'property_id': row['property_id'],
+            'label': row['label'],
+            'jurisdiction': row['jurisdiction'],
+            'identifier_id': row['id'],
+            'scheme': row['scheme'],
+            'identifier_value': row['identifier_value'],
+            'jurisdiction_tag': row['jurisdiction_tag'],
+            'identifier_status': row['status'],
+            'identifier_version': row['version'],
+            'identifier_recorded_at': row['recorded_at'],
+            'peer_property_count': peer_count,
+            'ambiguous': peer_count > 1 or row['status'] == 'conflict',
+            'missing_current_identifier': bool(row['missing_current_identifier']),
+            'open_dedup_candidate_id': row['open_dedup_candidate_id'],
+            'title_verified': False,
+        })
+    return {
+        'items': items,
+        'next_cursor': page['next_cursor'],
+        'scheme': scheme,
+        'value_normalized': value_normalized,
+        'jurisdiction_tag': jurisdiction_tag,
+        'geographic_scope': 'caller_supplied',
+        'automatic_geo_scope': 'blocked_pending_bb06',
+        'notice': CANDIDATE_SEARCH_NOTICE,
     }
 
 
@@ -1876,8 +2270,8 @@ def export_property(property_id: UUID, access=Depends(authorized_db, scope='func
     for claim in claims:
         if claim['kind'] != 'user_claim' or claim['verification_status'] != 'unverified':
             raise HTTPException(503, 'Database operation unavailable')
-    identifiers = packet_rows(conn, f"""SELECT id, tenant_id, property_id, scheme, identifier_value, version, status,
-        recorded_by, recorded_at
+    identifiers = packet_rows(conn, f"""SELECT id, tenant_id, property_id, scheme, identifier_value, jurisdiction_tag,
+        version, status, recorded_by, recorded_at
       FROM property_identifiers
       WHERE property_id=%s AND tenant_id={_TENANT}
       ORDER BY recorded_at DESC, id DESC LIMIT %s""", (property_id,))
