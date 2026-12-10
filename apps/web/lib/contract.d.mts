@@ -48,6 +48,11 @@ export function notesQuery(propertyId: string, requestId: string, cursor?: strin
 export function passportVersionsQuery(propertyId: string, cursor?: string): string
 export function passportVersionQuery(propertyId: string, versionId: string): string
 export function ownershipActionsQuery(propertyId: string, cursor?: string): string
+export function ownershipActionInboxQuery(
+  cursor?: string,
+  scope?: 'assigned' | 'created' | 'all',
+  status?: 'open' | 'completed' | 'cancelled',
+): string
 export function invitationsQuery(propertyId: string, cursor?: string): string
 export function myInvitationsQuery(cursor?: string): string
 export function evidenceRequestsQuery(propertyId: string, cursor?: string): string

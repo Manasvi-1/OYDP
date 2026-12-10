@@ -320,6 +320,10 @@ def test_grants_reviews_consent_export_cross_tenant(api, tenants):
         api.post(f'/v1/ownership-action-rules/versions/{rule_id}/publish', headers=hb),
         secret,
     )
+    inbox = api.get('/v1/ownership-actions/inbox', headers=hb, params={'scope': 'all'})
+    assert inbox.status_code == 200, inbox.text
+    assert secret not in inbox.text
+    assert all(item.get('property_id') != pid for item in inbox.json().get('items', []))
 
 
 def test_invitations_and_evidence_requests_cross_tenant(api, tenants):

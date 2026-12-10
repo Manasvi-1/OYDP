@@ -44,7 +44,8 @@ def test_migration_024_and_provision_runtime_keep_select_only_writes_via_functio
     assert 'property_passport_versions' in migrate_py
     assert 'ownership_action_tasks' in migrate_py
     assert 'GRANT EXECUTE ON FUNCTION public.record_property_passport_version(uuid,uuid) TO oydp_app' in migrate_py
-    assert 'GRANT EXECUTE ON FUNCTION public.open_ownership_action_task(uuid,uuid,text,text,text,timestamptz) TO oydp_app' in migrate_py
+    # Runtime provisioning follows the latest signature from migration 028.
+    assert 'GRANT EXECUTE ON FUNCTION public.open_ownership_action_task(uuid,uuid,text,text,text,timestamptz,text) TO oydp_app' in migrate_py
     assert 'GRANT EXECUTE ON FUNCTION public.complete_ownership_action_task(uuid,uuid,uuid,text,uuid) TO oydp_app' in migrate_py
     assert 'GRANT EXECUTE ON FUNCTION public.cancel_ownership_action_task(uuid,uuid,uuid) TO oydp_app' in migrate_py
     assert 'REVOKE ALL ON FUNCTION public.reject_property_passport_rewrite() FROM oydp_app' in migrate_py

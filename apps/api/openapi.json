@@ -3838,6 +3838,19 @@
             ],
             "title": "Due At"
           },
+          "due_timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Timezone"
+          },
           "title": {
             "maxLength": 200,
             "minLength": 1,
@@ -3850,6 +3863,50 @@
           "body"
         ],
         "title": "OwnershipActionCreate",
+        "type": "object"
+      },
+      "OwnershipActionInboxPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OwnershipActionRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Ownership action task only. Workspace tracking; does not change legal ownership or title.",
+            "default": "Ownership action task only. Workspace tracking; does not change legal ownership or title.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "assigned",
+              "created",
+              "all"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "scope"
+        ],
+        "title": "OwnershipActionInboxPage",
         "type": "object"
       },
       "OwnershipActionPage": {
@@ -3994,6 +4051,17 @@
             ],
             "title": "Due At"
           },
+          "due_timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Timezone"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -4092,6 +4160,17 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "visible_status": {
+            "enum": [
+              "open",
+              "due_soon",
+              "overdue",
+              "completed",
+              "cancelled"
+            ],
+            "title": "Visible Status",
+            "type": "string"
           }
         },
         "required": [
@@ -4101,8 +4180,10 @@
           "title",
           "body",
           "status",
+          "visible_status",
           "assignee_subject",
           "due_at",
+          "due_timezone",
           "source_kind",
           "created_by",
           "created_at",
@@ -5909,7 +5990,7 @@
   },
   "info": {
     "title": "OYDP Property Identity API",
-    "version": "0.23.0"
+    "version": "0.24.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -6598,6 +6679,128 @@
           }
         },
         "summary": "Withdraw Ownership Action Rule"
+      }
+    },
+    "/v1/ownership-actions/inbox": {
+      "get": {
+        "description": "Scoped activity inbox for ownership-action tasks the caller created or was assigned.\n\nProperty RLS still hides tasks on properties the caller cannot read.",
+        "operationId": "ownership_action_inbox_v1_ownership_actions_inbox_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "assigned",
+              "enum": [
+                "assigned",
+                "created",
+                "all"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipActionInboxPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ownership Action Inbox"
       }
     },
     "/v1/participant-invitations": {
@@ -10030,6 +10233,7 @@
     },
     "/v1/properties/{property_id}/ownership-actions/{action_id}/complete": {
       "post": {
+        "description": "Complete with evidence. Writers or the assignee (with property read) may complete.",
         "operationId": "complete_ownership_action_v1_properties__property_id__ownership_actions__action_id__complete_post",
         "parameters": [
           {
