@@ -7,7 +7,7 @@ function refreshProperty(propertyId: string) {
   revalidatePath(`/properties/${propertyId}`)
 }
 import { ApiError, callPropertyApi, callPropertyUpload, MAX_DOCUMENT_BYTES } from '../lib/api'
-import { correctionRequestDecisionPath, parseSessionInput, UUID } from '../lib/contract.mjs'
+import { UUID, academyCertificatesQuery, correctionRequestDecisionPath, parseSessionInput } from '../lib/contract.mjs'
 import { parseDedupReviewInput } from '../lib/dedup.mjs'
 import { parseDispositionInput } from '../lib/disposition.mjs'
 import { clearPendingAuth, readPendingAuth } from '../lib/pending-auth'
@@ -604,18 +604,122 @@ export async function openTransactionCase(propertyId: string, formData: FormData
   refreshProperty(propertyId)
 }
 
+type PassportShareFormState = { error: string } | { shareId: string; retrievalToken: string } | null
+
+export async function createPassportShare(
+  propertyId: string,
+  _previous: PassportShareFormState,
+  formData: FormData,
+): Promise<PassportShareFormState> {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const versionId = String(formData.get('passport_version_id') ?? '').trim()
+  const fields = String(formData.get('selected_fields') ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const claimIds = String(formData.get('selected_claim_ids') ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const documentIds = String(formData.get('selected_document_ids') ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  try {
+    const share = await callPropertyApi(session, `/v1/properties/${propertyId}/passport-shares`, {
+      method: 'POST',
+      body: {
+        passport_version_id: versionId,
+        recipient_subject: String(formData.get('recipient_subject') ?? ''),
+        purpose: String(formData.get('purpose') ?? 'diligence_review'),
+        selected_fields: fields,
+        selected_claim_ids: claimIds,
+        selected_document_ids: documentIds,
+        valid_until: String(formData.get('valid_until') ?? ''),
+      },
+    }) as { id?: string; retrieval_token?: string }
+    if (!share.id || !share.retrieval_token) return { error: 'The API did not return the share credentials.' }
+    revalidatePath('/properties/' + propertyId)
+    return { shareId: share.id, retrievalToken: share.retrieval_token }
+  } catch (error) {
+    return { error: error instanceof ApiError ? error.message : 'Passport share could not be created.' }
+  }
+}
+
+export async function revokePassportShare(propertyId: string, shareId: string) {
+  if (!UUID.test(propertyId) || !UUID.test(shareId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/passport-shares/${shareId}/revoke`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=passport`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=passport&notice=passport-share-revoked`)
+}
+
+export async function openPassportLifecycle(propertyId: string, formData: FormData) {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const kind = String(formData.get('request_kind') ?? '').trim()
+  const body: Record<string, string> = {
+    request_kind: kind,
+    reason: String(formData.get('reason') ?? ''),
+  }
+  const holdUntil = String(formData.get('hold_until') ?? '').trim()
+  if (holdUntil) body.hold_until = holdUntil
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/passport-lifecycle-requests`, {
+      method: 'POST',
+      body,
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=passport`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=passport&notice=passport-lifecycle-recorded`)
+}
+
+export async function decidePassportLifecycle(propertyId: string, requestId: string, formData: FormData) {
+  if (!UUID.test(propertyId) || !UUID.test(requestId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(
+      session,
+      `/v1/properties/${propertyId}/passport-lifecycle-requests/${requestId}/decide`,
+      {
+        method: 'POST',
+        body: {
+          decision: String(formData.get('decision') ?? ''),
+          decision_note: String(formData.get('decision_note') ?? ''),
+        },
+      },
+    )
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=passport`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=passport&notice=passport-lifecycle-decided`)
+}
+
 export async function openOwnershipAction(propertyId: string, formData: FormData) {
   if (!UUID.test(propertyId)) redirect('/properties')
   const session = await readSession()
   if (!session) redirect('/')
   const assignee = String(formData.get('assignee_subject') ?? '').trim()
   const dueRaw = String(formData.get('due_at') ?? '').trim()
+  const dueTimezone = String(formData.get('due_timezone') ?? '').trim()
   const body: Record<string, string> = {
     title: String(formData.get('title') ?? ''),
     body: String(formData.get('body') ?? ''),
   }
   if (assignee) body.assignee_subject = assignee
   if (dueRaw) body.due_at = dueRaw
+  if (dueTimezone) body.due_timezone = dueTimezone
   try {
     await callPropertyApi(session, `/v1/properties/${propertyId}/ownership-actions`, {
       method: 'POST',
@@ -827,4 +931,141 @@ export async function cancelEvidenceRequest(propertyId: string, requestId: strin
     bounce(`/properties/${propertyId}?tab=collaboration`, error)
   }
   refreshProperty(propertyId)
+}
+
+function refreshAcademy() {
+  revalidatePath('/academy')
+}
+
+export async function completeAcademyLesson(trackId: string, lessonId: string) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || !lessonId || trackId.includes('/') || lessonId.includes('/')) redirect('/academy')
+  try {
+    await callPropertyApi(session, `/v1/academy/tracks/${trackId}/lessons/${lessonId}/complete`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  redirect('/academy?completed=' + encodeURIComponent(lessonId))
+}
+
+export async function submitAcademyExercise(trackId: string, formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || trackId.includes('/')) redirect('/academy')
+  let result: { passed?: boolean; feedback?: string }
+  try {
+    result = await callPropertyApi(session, `/v1/academy/tracks/${trackId}/exercise/attempts`, {
+      method: 'POST',
+      body: { response_text: String(formData.get('response_text') ?? '') },
+    }) as { passed?: boolean; feedback?: string }
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  const info = result.passed
+    ? 'Exercise passed.'
+    : (result.feedback ?? 'Exercise needs another attempt.')
+  redirect(`/academy?info=${encodeURIComponent(info)}`)
+}
+
+export async function submitAcademyQuiz(trackId: string, formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || trackId.includes('/')) redirect('/academy')
+  const answers: Array<{ question_id: string; choice_id: string }> = []
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith('answer_')) continue
+    answers.push({ question_id: key.slice('answer_'.length), choice_id: String(value) })
+  }
+  let result: { passed?: boolean; score?: number; pass_mark?: number; quiz_attempts_remaining?: number }
+  try {
+    result = await callPropertyApi(session, `/v1/academy/tracks/${trackId}/quiz/attempts`, {
+      method: 'POST',
+      body: { answers },
+    }) as { passed?: boolean; score?: number; pass_mark?: number; quiz_attempts_remaining?: number }
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  const info = result.passed
+    ? `Quiz passed with score ${result.score}/${result.pass_mark}.`
+    : `Quiz score ${result.score}/${result.pass_mark}. Attempts remaining: ${result.quiz_attempts_remaining}.`
+  redirect(`/academy?info=${encodeURIComponent(info)}`)
+}
+
+export async function issueAcademyCompletion(trackId: string) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!trackId || trackId.includes('/')) redirect('/academy')
+  try {
+    await callPropertyApi(session, `/v1/academy/tracks/${trackId}/completion`, { method: 'POST' })
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  redirect('/academy?info=' + encodeURIComponent('Non-accredited completion recorded.'))
+}
+
+export async function issueAcademyCertificate(trackId: string) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  if (!/^[a-z0-9-]{1,64}$/.test(trackId)) redirect('/academy')
+  try {
+    await callPropertyApi(session, academyCertificatesQuery(trackId), { method: 'POST' })
+  } catch (error) {
+    bounce('/academy', error)
+  }
+  refreshAcademy()
+  redirect('/academy?info=' + encodeURIComponent('Course-completion certificate issued.'))
+}
+
+export async function askAdvisor(formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  const body = {
+    question: String(formData.get('question') ?? ''),
+    jurisdiction: String(formData.get('jurisdiction') ?? ''),
+    geography: String(formData.get('geography') ?? 'bengaluru_urban'),
+    property_type: String(formData.get('property_type') ?? 'apartment'),
+    locale: String(formData.get('locale') ?? 'en-IN'),
+  }
+  try {
+    await callPropertyApi(session, '/v1/advisor/ask', { method: 'POST', body })
+  } catch (error) {
+    bounce('/advisor', error)
+  }
+  redirect('/advisor?asked=1')
+}
+
+export async function seedAcademyTracks() {
+  const session = await readSession()
+  if (!session) redirect('/')
+  const result = await callPropertyApi(session, '/v1/academy/editorial/seed', { method: 'POST' }) as {
+    seeded: boolean
+    track_count: number
+    lesson_count: number
+    exercise_count: number
+  }
+  revalidatePath('/academy/editorial')
+  return result
+}
+
+export async function withdrawAcademyTrack(trackId: string, reason: string) {
+  if (!UUID.test(trackId)) redirect('/academy/editorial')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const trimmed = reason.trim()
+  if (!trimmed || trimmed.length > 500) {
+    throw new ApiError(422, 'Invalid request')
+  }
+  await callPropertyApi(session, `/v1/academy/editorial/tracks/${trackId}/withdraw`, {
+    method: 'POST',
+    body: { reason: trimmed },
+  })
+  revalidatePath('/academy/editorial')
+  revalidatePath(`/academy/editorial/${trackId}`)
 }

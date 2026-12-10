@@ -440,6 +440,15 @@ def test_no_mfa_sensitive_routes_denied(api, private_record):
             'acknowledgment_text': 'I acknowledge this is advisory only',
         },
     ).status_code == 403
+    assert api.put(
+        '/v1/notification-preferences',
+        headers=h,
+        json={'channel': 'in_app', 'opted_in': True},
+    ).status_code == 403
+    assert api.post('/v1/notifications/process', headers=h).status_code == 403
+    assert api.post('/v1/properties/'+pid+'/ownership-actions', headers=h, json={
+        'title': 'Blocked task', 'body': 'MFA required for ownership actions',
+    }).status_code == 403
 
 
 def test_share_audit_failure_is_atomic(api, private_record):
@@ -502,13 +511,57 @@ def test_migration_attributes_only_audited_records(tmp_path):
             for pid in (known,unknown):
                 conn.execute("INSERT INTO properties(id,tenant_id,label,jurisdiction) VALUES(%s,%s,'Legacy','KA')",(pid,A))
             conn.execute("INSERT INTO property_audit_events(tenant_id,property_id,actor_subject,event_type) VALUES(%s,%s,'alice','property.created')",(A,known))
-        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_ownership_action_rule_suggestions.sql','027_transaction_legal_workspace.sql','028_property_candidate_search_corrections.sql']
+        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_ownership_action_rule_suggestions.sql','027_transaction_legal_workspace.sql','028_property_candidate_search_corrections.sql','029_academy_course_completion.sql','030_ownership_action_notifications.sql','031_ownership_action_assignments_inbox.sql','032_ai_property_advisor.sql','033_passport_timeline_shares_lifecycle.sql','034_academy_introductory_tracks.sql','035_spatialledger_gis.sql']
         provision_runtime(upgrade,PASSWORD)
         with psycopg.connect(make_conninfo(upgrade,user='oydp_app',password=PASSWORD)) as conn:
             conn.execute("SELECT set_config('app.tenant_id',%s,true),set_config('app.subject_id','alice',true)",(str(A),))
             assert conn.execute('SELECT id,created_by FROM properties').fetchall()==[(known,'alice')]
     finally:
         with psycopg.connect(DSN,autocommit=True) as conn:
+            conn.execute(sql.SQL('DROP DATABASE {} WITH (FORCE)').format(sql.Identifier(name)))
+
+
+
+def test_combined_migrations_upgrade_main_028_with_existing_correction_audit(tmp_path):
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    name = 'oydp_upgrade_028_test_' + uuid4().hex
+    upgrade = make_conninfo(DSN, dbname=name)
+    with psycopg.connect(DSN, autocommit=True) as conn:
+        conn.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(name)))
+    try:
+        baseline = sorted(path for path in ROOT.glob('[0-9][0-9][0-9]_*.sql') if int(path.name[:3]) <= 28)
+        for path in baseline:
+            shutil.copy(path, tmp_path)
+        assert migrate(upgrade, tmp_path) == [path.name for path in baseline]
+        tenant, prop = uuid4(), uuid4()
+        with psycopg.connect(upgrade) as conn:
+            before = dict(conn.execute('SELECT name, checksum FROM schema_migrations').fetchall())
+            conn.execute("INSERT INTO tenant_memberships VALUES (%s, 'upgrade-owner', 'owner')", (tenant,))
+            conn.execute(
+                "INSERT INTO properties (id, tenant_id, label, jurisdiction, created_by) "
+                "VALUES (%s, %s, 'Existing property', 'Bengaluru Urban', 'upgrade-owner')",
+                (prop, tenant),
+            )
+            conn.execute(
+                "INSERT INTO property_audit_events (tenant_id, property_id, actor_subject, event_type) "
+                "VALUES (%s, %s, 'upgrade-owner', 'correction.requested')",
+                (tenant, prop),
+            )
+        applied = migrate(upgrade)
+        assert [int(migration[:3]) for migration in applied] == list(range(29, 36))
+        assert migrate(upgrade) == []
+        with psycopg.connect(upgrade) as conn:
+            after = dict(conn.execute('SELECT name, checksum FROM schema_migrations').fetchall())
+            assert {key: after[key] for key in before} == before
+            assert conn.execute(
+                "SELECT count(*) FROM property_audit_events "
+                "WHERE tenant_id=%s AND property_id=%s AND event_type='correction.requested'",
+                (tenant, prop),
+            ).fetchone() == (1,)
+    finally:
+        with psycopg.connect(DSN, autocommit=True) as conn:
             conn.execute(sql.SQL('DROP DATABASE {} WITH (FORCE)').format(sql.Identifier(name)))
 
 
@@ -2358,9 +2411,276 @@ def test_passport_versions_require_consent_and_never_assert_ownership(api, priva
     assert blocked.status_code == 403, blocked.text
 
 
+def _passport_signing(monkeypatch):
+    import base64
+    monkeypatch.setenv('OYDP_PASSPORT_SIGNING_KEY_ID', 'e04-ci-key')
+    monkeypatch.setenv(
+        'OYDP_PASSPORT_SIGNING_SEED',
+        base64.urlsafe_b64encode(b'E' * 32).decode().rstrip('='),
+    )
+
+
+def test_e04_passport_timeline_share_manifest_lifecycle_proof(api, private_record, monkeypatch):
+    """Proof: upload → timeline → selective share → verify → revoke blocks → erasure."""
+    from datetime import datetime, timedelta, timezone
+    from app.main import app
+    from app.auth import verified_subject
+    from app.documents import get_document_scanner
+
+    _passport_signing(monkeypatch)
+    _storage(monkeypatch)
+    app.dependency_overrides[get_document_scanner] = lambda: _GateScanner()
+
+    pid, peer, headers, _share, as_subject = private_record
+    as_subject('alice')
+
+    uploaded = _upload(api, headers, pid, _pdf(b'OYDP-SYNTHETIC-REJECT'))
+    assert uploaded.status_code == 201, uploaded.text
+    document_id = uploaded.json()['id']
+    assert uploaded.json()['scan_state'] == 'quarantined'
+    assert 'ciphertext' not in uploaded.json()
+
+    consent = api.post(f'/v1/properties/{pid}/consents', headers=headers, json={'purpose': 'passport_export'})
+    assert consent.status_code == 200, consent.text
+    claim = api.post(
+        f'/v1/properties/{pid}/claims',
+        headers=headers,
+        json={'statement': 'E04 selective share claim remains unverified'},
+    )
+    assert claim.status_code == 201, claim.text
+    claim_id = claim.json()['id']
+
+    version = api.post(f'/v1/properties/{pid}/passport-versions', headers=headers)
+    assert version.status_code == 201, version.text
+    version_id = version.json()['id']
+    assert document_id in version.json()['document_ids']
+    assert claim_id in version.json()['claim_ids']
+
+    timeline = api.get(f'/v1/properties/{pid}/passport-timeline', headers=headers)
+    assert timeline.status_code == 200, timeline.text
+    event_types = [item['event_type'] for item in timeline.json()['items']]
+    assert 'document.quarantined' in event_types
+    assert 'passport.version_recorded' in event_types
+    doc_events = [item for item in timeline.json()['items'] if item['document_id'] == document_id]
+    assert doc_events
+    assert doc_events[0]['document_scan_state'] == 'quarantined'
+    assert doc_events[0]['document_sha256']
+    version_events = [item for item in timeline.json()['items'] if item['passport_version_id'] == version_id]
+    assert version_events
+    assert version_events[0]['passport_version_number'] == 1
+    assert 'not a title certificate' in timeline.json()['notice'].lower()
+
+    valid_until = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+    shared = api.post(
+        f'/v1/properties/{pid}/passport-shares',
+        headers=headers,
+        json={
+            'passport_version_id': version_id,
+            'recipient_subject': peer,
+            'purpose': 'diligence_review',
+            'selected_fields': ['claims', 'documents', 'scan_state', 'property_label'],
+            'selected_claim_ids': [claim_id],
+            'selected_document_ids': [document_id],
+            'valid_until': valid_until,
+        },
+    )
+    assert shared.status_code == 201, shared.text
+    share_body = shared.json()
+    assert share_body['status'] == 'active'
+    assert share_body['legal_ownership_asserted'] is False
+    assert share_body['title_verified'] is False
+    token = share_body['retrieval_token']
+    assert token and len(token) >= 16
+    manifest = share_body['manifest']
+    assert manifest['evidence_scope'] == 'oydp_held_evidence'
+    assert manifest['manifest_schema'] == 'oydp.passport.manifest.v1'
+    assert 'OYDP-held evidence' in manifest['verification_instructions']
+    assert manifest['key_id'] == 'e04-ci-key'
+
+    key = api.get(f"/v1/passport-signing-keys/{manifest['key_id']}")
+    assert key.status_code == 200, key.text
+    assert key.json()['algorithm'] == 'Ed25519'
+
+    verified = api.post(
+        '/v1/passport-manifests/verify',
+        json={
+            'key_id': manifest['key_id'],
+            'canonical_json': manifest['canonical_json'],
+            'digest': manifest['digest'],
+            'signature': manifest['signature'],
+        },
+    )
+    assert verified.status_code == 200, verified.text
+    assert verified.json() == {
+        'valid': True,
+        'digest_matches': True,
+        'signature_valid': True,
+        'known_key': True,
+        'evidence_scope': 'oydp_held_evidence',
+        'notice': verified.json()['notice'],
+    }
+
+    tampered = api.post(
+        '/v1/passport-manifests/verify',
+        json={
+            'key_id': manifest['key_id'],
+            'canonical_json': manifest['canonical_json'][:-1] + (
+                'X' if manifest['canonical_json'][-1] != 'X' else 'Y'
+            ),
+            'digest': manifest['digest'],
+            'signature': manifest['signature'],
+        },
+    )
+    assert tampered.status_code == 200, tampered.text
+    assert tampered.json()['valid'] is False
+    assert tampered.json()['digest_matches'] is False
+
+    unknown_key = api.post(
+        '/v1/passport-manifests/verify',
+        json={
+            'key_id': 'unknown-signing-key',
+            'canonical_json': manifest['canonical_json'],
+            'digest': manifest['digest'],
+            'signature': manifest['signature'],
+        },
+    )
+    assert unknown_key.status_code == 200, unknown_key.text
+    assert unknown_key.json()['known_key'] is False
+    assert unknown_key.json()['valid'] is False
+    assert api.get('/v1/passport-signing-keys/unknown-signing-key').status_code == 404
+
+    as_subject(peer)
+    package = api.post(
+        f"/v1/passport-shares/{share_body['id']}/retrieve",
+        headers=headers,
+        json={'retrieval_token': token},
+    )
+    assert package.status_code == 200, package.text
+    assert package.json()['claims'][0]['id'] == claim_id
+    assert package.json()['documents'][0]['id'] == document_id
+    assert package.json()['documents'][0]['scan_state'] == 'quarantined'
+    assert 'ciphertext' not in package.json()['documents'][0]
+    assert package.json()['title_verified'] is False
+
+    as_subject('alice')
+    revoked = api.post(
+        f"/v1/properties/{pid}/passport-shares/{share_body['id']}/revoke",
+        headers=headers,
+    )
+    assert revoked.status_code == 200, revoked.text
+    assert revoked.json()['status'] == 'revoked'
+
+    as_subject(peer)
+    blocked = api.post(
+        f"/v1/passport-shares/{share_body['id']}/retrieve",
+        headers=headers,
+        json={'retrieval_token': token},
+    )
+    assert blocked.status_code == 404, blocked.text
+
+    # Expired grant also blocks fresh retrieval.
+    as_subject('alice')
+    consent2 = api.post(f'/v1/properties/{pid}/consents', headers=headers, json={'purpose': 'passport_export'})
+    assert consent2.status_code == 200, consent2.text
+    version2 = api.post(f'/v1/properties/{pid}/passport-versions', headers=headers)
+    assert version2.status_code == 201, version2.text
+    expired_until = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+    expired_share = api.post(
+        f'/v1/properties/{pid}/passport-shares',
+        headers=headers,
+        json={
+            'passport_version_id': version2.json()['id'],
+            'recipient_subject': peer,
+            'purpose': 'owner_archive',
+            'selected_fields': ['claims'],
+            'selected_claim_ids': [claim_id],
+            'valid_until': expired_until,
+        },
+    )
+    assert expired_share.status_code == 201, expired_share.text
+    with psycopg.connect(DSN) as conn:
+        conn.execute("SET LOCAL session_replication_role = replica")
+        conn.execute(
+            """UPDATE property_passport_shares
+               SET valid_from=clock_timestamp()-interval '2 hours',
+                   valid_until=clock_timestamp()-interval '1 second'
+               WHERE id=%s""",
+            (expired_share.json()['id'],),
+        )
+    as_subject(peer)
+    expired_blocked = api.post(
+        f"/v1/passport-shares/{expired_share.json()['id']}/retrieve",
+        headers=headers,
+        json={'retrieval_token': expired_share.json()['retrieval_token']},
+    )
+    assert expired_blocked.status_code == 404, expired_blocked.text
+
+    as_subject('alice')
+    hold = api.post(
+        f'/v1/properties/{pid}/passport-lifecycle-requests',
+        headers=headers,
+        json={
+            'request_kind': 'hold',
+            'reason': 'Legal hold during diligence dispute',
+            'hold_until': (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
+        },
+    )
+    assert hold.status_code == 201, hold.text
+    assert hold.json()['status'] == 'held'
+    assert hold.json()['backup_policy'] == 'no_eligible_erasure_under_hold'
+
+    deletion_while_held = api.post(
+        f'/v1/properties/{pid}/passport-lifecycle-requests',
+        headers=headers,
+        json={'request_kind': 'deletion', 'reason': 'Owner requests erasure of quarantined bytes'},
+    )
+    assert deletion_while_held.status_code == 201, deletion_while_held.text
+    blocked_erasure = api.post(
+        f"/v1/properties/{pid}/passport-lifecycle-requests/{deletion_while_held.json()['id']}/decide",
+        headers=headers,
+        json={'decision': 'complete', 'decision_note': 'Attempt erasure under hold'},
+    )
+    assert blocked_erasure.status_code == 409, blocked_erasure.text
+
+    clear_hold = api.post(
+        f"/v1/properties/{pid}/passport-lifecycle-requests/{hold.json()['id']}/decide",
+        headers=headers,
+        json={'decision': 'complete', 'decision_note': 'Hold released after review'},
+    )
+    assert clear_hold.status_code == 200, clear_hold.text
+
+    erasure = api.post(
+        f"/v1/properties/{pid}/passport-lifecycle-requests/{deletion_while_held.json()['id']}/decide",
+        headers=headers,
+        json={'decision': 'complete', 'decision_note': 'Eligible primary-store erasure after hold lift'},
+    )
+    assert erasure.status_code == 200, erasure.text
+    assert erasure.json()['status'] == 'completed'
+    assert erasure.json()['ciphertext_cleared'] >= 1
+    assert erasure.json()['indices_retained'] is True
+    assert erasure.json()['backup_policy'] == 'erasure_applied_primary_store'
+
+    docs = api.get(f'/v1/properties/{pid}/documents', headers=headers)
+    assert docs.status_code == 200, docs.text
+    erased = next(item for item in docs.json()['items'] if item['id'] == document_id)
+    assert erased['bytes_erased_at'] is not None
+    assert erased['scan_state'] == 'quarantined'
+    assert 'ciphertext' not in erased
+
+    notes = api.get('/v1/passport-notifications', headers=headers)
+    assert notes.status_code == 200, notes.text
+    assert notes.json()['items']
+    kinds = {item['event_kind'] for item in notes.json()['items']}
+    assert 'share_created' in kinds or 'lifecycle_completed' in kinds or 'erasure_applied' in kinds
+
+
+
 def test_ownership_action_tasks_never_change_ownership(api, private_record):
     """E05 ownership actions are workspace tasks with explicit non-ownership invariants."""
+    from datetime import datetime, timedelta, timezone
+
     pid, peer, headers, share_data, as_subject = private_record
+    due = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
     opened = api.post(
         f'/v1/properties/{pid}/ownership-actions',
         headers=headers,
@@ -2368,22 +2688,27 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
             'title': 'Gather mutation papers',
             'body': 'User-defined follow-up; not a title change',
             'assignee_subject': peer,
+            'due_at': due,
+            'due_timezone': 'Asia/Kolkata',
         },
     )
     assert opened.status_code == 201, opened.text
     task = opened.json()
     assert task['status'] == 'open'
+    assert task['visible_status'] == 'open'
     assert task['ownership_changed'] is False
     assert task['legal_effect'] == 'none'
     assert task['source_kind'] == 'user_defined'
     assert task['assignee_subject'] == peer
     assert task['rule_version_id'] is None
+    assert task['due_timezone'] == 'Asia/Kolkata'
     assert 'does not change legal ownership' in task['notice'].lower()
     action_id = task['id']
 
     listed = api.get(f'/v1/properties/{pid}/ownership-actions', headers=headers)
     assert listed.status_code == 200, listed.text
     assert listed.json()['items'][0]['id'] == action_id
+    assert listed.json()['items'][0]['visible_status'] == 'open'
 
     completed = api.post(
         f'/v1/properties/{pid}/ownership-actions/{action_id}/complete',
@@ -2392,6 +2717,7 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
     )
     assert completed.status_code == 200, completed.text
     assert completed.json()['status'] == 'completed'
+    assert completed.json()['visible_status'] == 'completed'
     assert completed.json()['ownership_changed'] is False
     assert completed.json()['legal_effect'] == 'none'
     assert completed.json()['completion_note'] == 'Documents gathered; ownership unchanged'
@@ -2415,6 +2741,7 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
     )
     assert cancelled.status_code == 200, cancelled.text
     assert cancelled.json()['status'] == 'cancelled'
+    assert cancelled.json()['visible_status'] == 'cancelled'
     assert cancelled.json()['ownership_changed'] is False
 
     outsider = 'action-outsider-' + str(uuid4())
@@ -2424,6 +2751,17 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
         json={'title': 'Bad assignee', 'body': 'Assignee must be a tenant member', 'assignee_subject': outsider},
     )
     assert invalid_assignee.status_code == 422, invalid_assignee.text
+
+    missing_tz = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Timezone without due date',
+            'body': 'A timezone requires a due date',
+            'due_timezone': 'Asia/Kolkata',
+        },
+    )
+    assert missing_tz.status_code == 422, missing_tz.text
 
     # Shared reader without write grant cannot open tasks.
     assert api.put(f'/v1/properties/{pid}/access', headers=headers, json=share_data).status_code == 200
@@ -2500,6 +2838,13 @@ def test_ownership_action_rule_suggestions_require_ack_and_source_context(api, p
     assert missing_ack.status_code == 422, missing_ack.text
     assert missing_ack.json()['detail'] == 'Acknowledgment required'
 
+    as_subject(peer)
+    opted_in = api.put(
+        '/v1/notification-preferences', headers=headers, json={'channel': 'in_app', 'opted_in': True},
+    )
+    assert opted_in.status_code == 200, opted_in.text
+    as_subject('alice')
+
     accepted = api.post(
         f'/v1/properties/{pid}/ownership-actions/from-suggestion',
         headers=headers,
@@ -2507,6 +2852,7 @@ def test_ownership_action_rule_suggestions_require_ack_and_source_context(api, p
             'rule_version_id': version_id,
             'acknowledgment_text': ack,
             'assignee_subject': peer,
+            'due_at': (now + timedelta(days=2)).isoformat(),
         },
     )
     assert accepted.status_code == 201, accepted.text
@@ -2521,6 +2867,14 @@ def test_ownership_action_rule_suggestions_require_ack_and_source_context(api, p
     assert task['ownership_changed'] is False
     assert task['legal_effect'] == 'none'
     assert task['assignee_subject'] == peer
+
+    as_subject(peer)
+    inbox = api.get('/v1/notifications', headers=headers)
+    assert inbox.status_code == 200, inbox.text
+    assert {
+        row['event_kind'] for row in inbox.json()['items'] if row['task_id'] == task['id']
+    } == {'assignment', 'due_reminder'}
+    as_subject('alice')
 
     duplicate = api.post(
         f'/v1/properties/{pid}/ownership-actions/from-suggestion',
@@ -2596,6 +2950,111 @@ def test_ownership_action_rule_suggestions_require_ack_and_source_context(api, p
         json={'rule_version_id': version_id, 'acknowledgment_text': ack},
     )
     assert reader_accept.status_code == 404, reader_accept.text
+def test_ownership_action_assignee_completion_inbox_and_audit(api, private_record):
+    """E05.1: assignee may complete with evidence; inbox is actor-scoped; audit records transitions."""
+    from datetime import datetime, timedelta, timezone
+
+    pid, peer, headers, share_data, as_subject = private_record
+    overdue = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    opened = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Assignee evidence follow-up',
+            'body': 'Assignee completes with note; not a title change',
+            'assignee_subject': peer,
+            'due_at': overdue,
+            'due_timezone': 'UTC',
+        },
+    )
+    assert opened.status_code == 201, opened.text
+    task = opened.json()
+    assert task['visible_status'] == 'overdue'
+    action_id = task['id']
+
+    # Without property read, assignee cannot see or complete the task.
+    as_subject(peer)
+    hidden_inbox = api.get('/v1/ownership-actions/inbox', headers=headers, params={'scope': 'assigned'})
+    assert hidden_inbox.status_code == 200, hidden_inbox.text
+    assert all(item['id'] != action_id for item in hidden_inbox.json()['items'])
+    denied = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{action_id}/complete',
+        headers=headers,
+        json={'completion_note': 'No property access yet'},
+    )
+    assert denied.status_code == 404, denied.text
+
+    as_subject('alice')
+    assert api.put(f'/v1/properties/{pid}/access', headers=headers, json=share_data).status_code == 200
+
+    as_subject(peer)
+    inbox = api.get('/v1/ownership-actions/inbox', headers=headers, params={'scope': 'assigned', 'status': 'open'})
+    assert inbox.status_code == 200, inbox.text
+    assert inbox.json()['scope'] == 'assigned'
+    assert any(item['id'] == action_id for item in inbox.json()['items'])
+    assert next(item for item in inbox.json()['items'] if item['id'] == action_id)['visible_status'] == 'overdue'
+
+    # Non-assignee reader cannot complete.
+    stranger = 'stranger-' + str(uuid4())
+    with psycopg.connect(DSN) as conn:
+        conn.execute("INSERT INTO tenant_memberships VALUES (%s,%s,'viewer')", (A, stranger))
+    as_subject('alice')
+    assert api.put(
+        f'/v1/properties/{pid}/access',
+        headers=headers,
+        json={**share_data, 'recipient_subject': stranger},
+    ).status_code == 200
+    as_subject(stranger)
+    stranger_denied = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{action_id}/complete',
+        headers=headers,
+        json={'completion_note': 'Stranger must not complete'},
+    )
+    assert stranger_denied.status_code == 404, stranger_denied.text
+
+    as_subject(peer)
+    done = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{action_id}/complete',
+        headers=headers,
+        json={'completion_note': 'Assignee filed completion evidence'},
+    )
+    assert done.status_code == 200, done.text
+    assert done.json()['status'] == 'completed'
+    assert done.json()['completion_note'] == 'Assignee filed completion evidence'
+    assert done.json()['ownership_changed'] is False
+
+    # Assignees cannot cancel.
+    as_subject('alice')
+    cancelable = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={'title': 'Cancel policy task', 'body': 'Only writers cancel', 'assignee_subject': peer},
+    )
+    assert cancelable.status_code == 201, cancelable.text
+    as_subject(peer)
+    cancel_denied = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{cancelable.json()["id"]}/cancel',
+        headers=headers,
+    )
+    assert cancel_denied.status_code == 404, cancel_denied.text
+
+    as_subject('alice')
+    cancelled = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{cancelable.json()["id"]}/cancel',
+        headers=headers,
+    )
+    assert cancelled.status_code == 200, cancelled.text
+
+    created_inbox = api.get('/v1/ownership-actions/inbox', headers=headers, params={'scope': 'created'})
+    assert created_inbox.status_code == 200, created_inbox.text
+    assert any(item['id'] == action_id for item in created_inbox.json()['items'])
+
+    audit = api.get(f'/v1/properties/{pid}/audit', headers=headers)
+    assert audit.status_code == 200, audit.text
+    event_types = {row['event_type'] for row in audit.json()['items']}
+    assert 'ownership_action.opened' in event_types
+    assert 'ownership_action.completed' in event_types
+    assert 'ownership_action.cancelled' in event_types
     as_subject('alice')
 
 
@@ -3262,3 +3721,472 @@ def test_transaction_case_offer_conflict_and_participant_removal(api, private_re
     )
     assert revoked.status_code == 200, revoked.text
     assert revoked.json()['status'] == 'revoked'
+
+
+def test_e05_opted_in_notifications_enqueue_dedupe_cancel_and_privacy(api, private_record, monkeypatch):
+    """E05.3 proof: region task -> assign/due -> opted-in reminder -> evidence complete; negatives covered."""
+    from datetime import datetime, timedelta, timezone
+
+    _storage(monkeypatch)
+    _use_scanner()
+    pid, peer, headers, _share, as_subject = private_record
+    due_past = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+    due_future = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+    due = due_past
+
+    # Peer must explicitly opt in before reminders enqueue.
+    as_subject(peer)
+    opted = api.put(
+        '/v1/notification-preferences',
+        headers=headers,
+        json={
+            'channel': 'in_app',
+            'opted_in': True,
+            'quiet_start_minute': None,
+            'quiet_end_minute': None,
+            'timezone': 'Asia/Kolkata',
+        },
+    )
+    assert opted.status_code == 200, opted.text
+    assert opted.json()['opted_in'] is True
+    assert opted.json()['channel'] == 'in_app'
+
+    as_subject('alice')
+    # Unsupported region creates the task but does not enqueue notifications.
+    unsupported = api.post(
+        '/v1/properties',
+        headers=headers,
+        json={'label': 'Outside coverage', 'jurisdiction': 'Somewhere Else'},
+    )
+    assert unsupported.status_code == 201, unsupported.text
+    unsupported_task = api.post(
+        f'/v1/properties/{unsupported.json()["id"]}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Secret mutation papers for ' + peer,
+            'body': 'Confidential folio 998877 containing owner phone 9999999999',
+            'assignee_subject': peer,
+            'due_at': due,
+        },
+    )
+    assert unsupported_task.status_code == 201, unsupported_task.text
+    as_subject(peer)
+    empty = api.get('/v1/notifications', headers=headers)
+    assert empty.status_code == 200, empty.text
+    assert empty.json()['items'] == []
+
+    as_subject('alice')
+    # Region-supported property (KA) with assignee + due date enqueues assignment + due reminder.
+    task = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Secret mutation papers for ' + peer,
+            'body': 'Confidential folio 998877 containing owner phone 9999999999',
+            'assignee_subject': peer,
+            'due_at': due_future,
+        },
+    )
+    assert task.status_code == 201, task.text
+    task_id = task.json()['id']
+    assert task.json()['ownership_changed'] is False
+    assert task.json()['legal_effect'] == 'none'
+
+    # Duplicate enqueue is a no-op (dedupe).
+    again = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Other task',
+            'body': 'Should not collide with prior dedupe keys',
+            'assignee_subject': peer,
+            'due_at': due_future,
+        },
+    )
+    assert again.status_code == 201, again.text
+
+    as_subject(peer)
+    listed = api.get('/v1/notifications', headers=headers)
+    assert listed.status_code == 200, listed.text
+    items = listed.json()['items']
+    assert len(items) >= 2
+    previews = {row['preview_text'] for row in items}
+    assert previews <= {
+        'OYDP workspace task assignment reminder',
+        'OYDP workspace task due reminder',
+    }
+    blob = listed.text.lower()
+    assert 'secret mutation' not in blob
+    assert '998877' not in blob
+    assert '9999999999' not in blob
+    assert 'confidential folio' not in blob
+    assert 'private record' not in blob
+
+    target_notes = [row for row in items if row['task_id'] == task_id]
+    assert len(target_notes) == 2
+    assignment = next(row for row in target_notes if row['event_kind'] == 'assignment')
+    due_note = next(row for row in target_notes if row['event_kind'] == 'due_reminder')
+    assert assignment['status'] == 'pending'
+    assert due_note['status'] == 'pending'
+
+    # Deliver only the assignment reminder (due reminder stays future-scheduled).
+    as_subject('alice')
+    delivered = api.post(f'/v1/notifications/{assignment["id"]}/process', headers=headers)
+    assert delivered.status_code == 200, delivered.text
+    assert delivered.json()['status'] == 'delivered'
+    # Duplicate processing of a delivered row is a no-op.
+    replay = api.post(f'/v1/notifications/{assignment["id"]}/process', headers=headers)
+    assert replay.status_code == 200, replay.text
+    assert replay.json()['status'] == 'delivered'
+    assert replay.json()['attempt_count'] == delivered.json()['attempt_count']
+
+    # Stale/withdrawn rule cancels undelivered due reminder.
+    withdrawn = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{task_id}/reminder-rules/{due_note["rule_id"]}/withdraw',
+        headers=headers,
+    )
+    assert withdrawn.status_code == 200, withdrawn.text
+    assert withdrawn.json()['status'] == 'withdrawn'
+    as_subject(peer)
+    due_after = api.get('/v1/notifications', headers=headers)
+    due_state = next(row for row in due_after.json()['items'] if row['id'] == due_note['id'])
+    assert due_state['status'] == 'cancelled'
+    assert due_state['cancel_reason'] == 'withdrawn_rule'
+
+    # Attach evidence and complete � workspace records task state only.
+    as_subject('alice')
+    uploaded = _upload(api, headers, pid, _pdf())
+    assert uploaded.status_code == 201, uploaded.text
+    document_id = uploaded.json()['id']
+    scanned = api.post(f'/v1/properties/{pid}/documents/{document_id}/scan', headers=headers)
+    assert scanned.status_code == 200, scanned.text
+    completed = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{task_id}/complete',
+        headers=headers,
+        json={
+            'completion_note': 'Workspace follow-up done; ownership unchanged',
+            'completion_document_id': document_id,
+        },
+    )
+    assert completed.status_code == 200, completed.text
+    assert completed.json()['status'] == 'completed'
+    assert completed.json()['ownership_changed'] is False
+    assert completed.json()['legal_effect'] == 'none'
+    assert completed.json()['completion_document_id'] == document_id
+
+    # Cancelled task cancels undelivered notifications.
+    cancelable = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Cancelable notified task',
+            'body': 'Will cancel before delivery',
+            'assignee_subject': peer,
+            'due_at': due,
+        },
+    )
+    assert cancelable.status_code == 201, cancelable.text
+    cancel_id = cancelable.json()['id']
+    as_subject(peer)
+    pending_before = [
+        row for row in api.get('/v1/notifications', headers=headers).json()['items']
+        if row['task_id'] == cancel_id and row['status'] in ('pending', 'deferred')
+    ]
+    assert pending_before
+    as_subject('alice')
+    cancelled = api.post(f'/v1/properties/{pid}/ownership-actions/{cancel_id}/cancel', headers=headers)
+    assert cancelled.status_code == 200, cancelled.text
+    as_subject(peer)
+    pending_after = [
+        row for row in api.get('/v1/notifications', headers=headers).json()['items']
+        if row['task_id'] == cancel_id
+    ]
+    assert pending_after
+    assert all(row['status'] == 'cancelled' and row['cancel_reason'] == 'task_cancelled' for row in pending_after)
+
+    # Opt-out cancels remaining undelivered notifications for that channel.
+    as_subject('alice')
+    opt_task = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Opt-out task',
+            'body': 'Peer will opt out',
+            'assignee_subject': peer,
+            'due_at': due,
+        },
+    )
+    assert opt_task.status_code == 201, opt_task.text
+    as_subject(peer)
+    opted_out = api.put(
+        '/v1/notification-preferences',
+        headers=headers,
+        json={'channel': 'in_app', 'opted_in': False, 'timezone': 'Asia/Kolkata'},
+    )
+    assert opted_out.status_code == 200, opted_out.text
+    assert opted_out.json()['opted_in'] is False
+    opt_notes = [
+        row for row in api.get('/v1/notifications', headers=headers).json()['items']
+        if row['task_id'] == opt_task.json()['id']
+    ]
+    assert opt_notes
+    assert all(row['status'] == 'cancelled' and row['cancel_reason'] == 'opt_out' for row in opt_notes)
+
+    # Re-opt-in, enqueue, then revoke assignee membership ? membership_revoked cancellation.
+    as_subject(peer)
+    assert api.put(
+        '/v1/notification-preferences',
+        headers=headers,
+        json={'channel': 'in_app', 'opted_in': True, 'timezone': 'Asia/Kolkata'},
+    ).status_code == 200
+    as_subject('alice')
+    revoke_task = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Revocation task',
+            'body': 'Assignee membership will be revoked',
+            'assignee_subject': peer,
+            'due_at': due,
+        },
+    )
+    assert revoke_task.status_code == 201, revoke_task.text
+    revoked = api.post(
+        '/v1/tenant/membership-revocations',
+        headers=headers,
+        json={'subject_id': peer},
+    )
+    assert revoked.status_code == 200, revoked.text
+    with psycopg.connect(DSN) as conn:
+        rows = conn.execute(
+            """SELECT status, cancel_reason FROM ownership_action_notifications
+               WHERE task_id = %s::uuid ORDER BY event_kind""",
+            (revoke_task.json()['id'],),
+        ).fetchall()
+    assert rows
+    assert all(row[0] == 'cancelled' and row[1] == 'membership_revoked' for row in rows)
+
+    # Quiet period defers delivery instead of sending during the quiet window.
+    quiet_peer = 'quiet-' + str(uuid4())
+    with psycopg.connect(DSN) as conn:
+        conn.execute("INSERT INTO tenant_memberships VALUES (%s,%s,'viewer')", (A, quiet_peer))
+    as_subject(quiet_peer)
+    # 0..1439 always covers "now" when start=0 end=1439? start != end required.
+    # Use a full-day quiet window via overnight wrap: start=local_minute, end=local_minute (invalid).
+    # Instead set start=0, end=1439 which covers almost the whole day.
+    assert api.put(
+        '/v1/notification-preferences',
+        headers=headers,
+        json={
+            'channel': 'in_app',
+            'opted_in': True,
+            'quiet_start_minute': 0,
+            'quiet_end_minute': 1439,
+            'timezone': 'UTC',
+        },
+    ).status_code == 200
+    as_subject('alice')
+    quiet_task = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Quiet period task',
+            'body': 'Should defer under quiet hours',
+            'assignee_subject': quiet_peer,
+            'due_at': due,
+        },
+    )
+    assert quiet_task.status_code == 201, quiet_task.text
+    processed_quiet = api.post('/v1/notifications/process', headers=headers, params={'limit': 50})
+    assert processed_quiet.status_code == 200, processed_quiet.text
+    as_subject(quiet_peer)
+    quiet_notes = [
+        row for row in api.get('/v1/notifications', headers=headers).json()['items']
+        if row['task_id'] == quiet_task.json()['id']
+    ]
+    assert quiet_notes
+    assert any(row['status'] == 'deferred' for row in quiet_notes)
+    assert all(row['status'] != 'delivered' for row in quiet_notes)
+
+    # A deferral is not a transport attempt or a retryable failure.
+    as_subject('alice')
+    deferred = next(row for row in quiet_notes if row['status'] == 'deferred')
+    assert deferred['attempt_count'] == 0
+    assert deferred['last_attempt_at'] is None
+    retried = api.post(f'/v1/notifications/{deferred["id"]}/retry', headers=headers)
+    assert retried.status_code == 404, retried.text
+
+
+def test_email_worker_acknowledges_sink_and_preserves_due_time(api, private_record, tmp_path):
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    from scripts.deliver_notifications import deliver
+
+    _, _, headers, _, as_subject = private_record
+    recipient = 'recipient-' + 'r' * 245
+    creator = 'worker-test-creator-' + str(uuid4())
+    with psycopg.connect(DSN) as conn:
+        conn.execute(
+            "INSERT INTO tenant_memberships VALUES (%s,%s,'editor'),(%s,%s,'viewer')",
+            (A, creator, A, recipient),
+        )
+    as_subject(recipient)
+    for channel in ('in_app', 'email'):
+        response = api.put('/v1/notification-preferences', headers=headers, json={'channel': channel, 'opted_in': True})
+        assert response.status_code == 200, response.text
+
+    as_subject(creator)
+    prop = api.post('/v1/properties', headers=headers, json={'label': 'Worker private property', 'jurisdiction': 'Hassan'})
+    assert prop.status_code == 201, prop.text
+    due_at = datetime.now(timezone.utc) + timedelta(days=4)
+    task = api.post(f"/v1/properties/{prop.json()['id']}/ownership-actions", headers=headers, json={
+        'title': 'Private worker task title',
+        'body': 'Private worker task body',
+        'assignee_subject': recipient,
+        'due_at': due_at.isoformat(),
+    })
+    assert task.status_code == 201, task.text
+
+    as_subject(recipient)
+    inbox = api.get('/v1/notifications', headers=headers).json()['items']
+    assignment = next(row for row in inbox if row['channel'] == 'email' and row['event_kind'] == 'assignment')
+    due_note = next(row for row in inbox if row['channel'] == 'email' and row['event_kind'] == 'due_reminder')
+    assignment_path = f"/v1/notifications/{assignment['id']}"
+    batch = api.post('/v1/notifications/process', headers=headers)
+    assert batch.status_code == 200, batch.text
+    before = api.post(assignment_path + '/process', headers=headers)
+    assert before.status_code == 200, before.text
+    assert before.json()['status'] == 'pending'
+    assert before.json()['attempt_count'] == 0
+    assert api.post(f"/v1/notifications/{due_note['id']}/retry", headers=headers).status_code == 404
+
+    with pytest.raises(OSError):
+        deliver(DSN, tmp_path / 'missing' / 'sink.jsonl', tenant_id=A)
+    retried = api.post(assignment_path + '/retry', headers=headers)
+    assert retried.status_code == 200, retried.text
+    assert retried.json()['attempt_count'] == 1
+    with psycopg.connect(DSN) as conn:
+        assert conn.execute(
+            'SELECT scheduled_for FROM ownership_action_notifications WHERE id = %s', (due_note['id'],),
+        ).fetchone()[0] == due_at
+        conn.execute(
+            'UPDATE ownership_action_notifications SET scheduled_for = clock_timestamp() WHERE id = %s',
+            (assignment['id'],),
+        )
+
+    sink = tmp_path / 'sink.jsonl'
+    assert deliver(DSN, sink, tenant_id=A) == 1
+    assert deliver(DSN, sink, tenant_id=A) == 0
+    delivered = json.loads(sink.read_text(encoding='utf-8'))
+    assert delivered['notification_id'] == assignment['id']
+    assert delivered['preview_text'] == 'OYDP workspace task assignment reminder'
+    assert 'Private worker task' not in sink.read_text(encoding='utf-8')
+    status = api.post(assignment_path + '/process', headers=headers).json()
+    assert status['status'] == 'delivered'
+    assert status['attempt_count'] == 2
+
+
+def test_academy_five_introductory_tracks_seed_release_withdraw_and_tenant_isolation(api, private_record):
+    """E06.1: five starter tracks, source lessons, synthetic exercises, withdraw workflow."""
+    _pid, peer, headers, _share, as_subject = private_record
+    empty = api.get('/v1/academy/editorial/tracks', headers=headers)
+    assert empty.status_code == 200, empty.text
+    assert empty.json()['items'] == []
+    assert empty.json()['accreditation_claimed'] is False
+
+    seeded = api.post('/v1/academy/editorial/seed', headers=headers)
+    assert seeded.status_code == 200, seeded.text
+    body = seeded.json()
+    assert body['seeded'] is True
+    assert body['track_count'] == 5
+    assert body['lesson_count'] == 6
+    assert body['exercise_count'] == 5
+    assert body['accreditation_claimed'] is False
+    assert body['professional_license_implied'] is False
+    assert 'not accredited' in body['notice'].lower()
+
+    again = api.post('/v1/academy/editorial/seed', headers=headers)
+    assert again.status_code == 200, again.text
+    assert again.json()['seeded'] is False
+
+    listed = api.get('/v1/academy/editorial/tracks', headers=headers)
+    assert listed.status_code == 200, listed.text
+    tracks = listed.json()['items']
+    assert {t['slug'] for t in tracks} == {'buyer', 'seller', 'owner', 'developer', 'investor'}
+    assert all(t['status'] == 'released' for t in tracks)
+    assert all(t['locale'] == 'en-IN' for t in tracks)
+    assert all(t['reviewer_subject'] == 'oydp-curriculum-reviewer-v1' for t in tracks)
+    assert all(t['accreditation_claimed'] is False for t in tracks)
+    assert all(len(t['learning_outcomes']) >= 1 for t in tracks)
+
+    buyer = next(t for t in tracks if t['slug'] == 'buyer')
+    detail = api.get(f'/v1/academy/editorial/tracks/{buyer["id"]}', headers=headers)
+    assert detail.status_code == 200, detail.text
+    payload = detail.json()
+    assert payload['accreditation_claimed'] is False
+    assert len(payload['lessons']) >= 2
+    assert all(lesson['source_refs'] for lesson in payload['lessons'])
+    assert all(lesson['status'] == 'released' for lesson in payload['lessons'])
+    assert len(payload['exercises']) >= 1
+    exercise = payload['exercises'][0]
+    assert exercise['is_synthetic'] is True
+    assert exercise['real_property_id'] is None
+    assert exercise['synthetic_property_label'].startswith('[SYNTHETIC]')
+
+    draft = api.post(
+        '/v1/academy/editorial/lessons',
+        headers=headers,
+        json={
+            'track_id': buyer['id'],
+            'lesson_slug': 'evidence-vs-title',
+            'title': 'Evidence is not title (revision)',
+            'body': 'Revised lesson still cites statute and land-record descriptions without claiming title.',
+            'source_refs': ['S10', 'S03'],
+            'source_notes': 'S10 RERA Act 2016; S03 Bhoomi description only.',
+            'locale': 'en-IN',
+            'sort_order': 1,
+            'accessibility_summary': 'Revised buyer lesson with source references',
+        },
+    )
+    assert draft.status_code == 201, draft.text
+    assert draft.json()['status'] == 'draft'
+    assert draft.json()['version_number'] == 2
+    lesson_id = draft.json()['id']
+    submitted = api.post(f'/v1/academy/editorial/lessons/{lesson_id}/submit', headers=headers)
+    assert submitted.status_code == 200, submitted.text
+    assert submitted.json()['status'] == 'in_review'
+    reviewed = api.post(
+        f'/v1/academy/editorial/lessons/{lesson_id}/review',
+        headers=headers,
+        json={'decision': 'approved'},
+    )
+    assert reviewed.status_code == 200, reviewed.text
+    assert reviewed.json()['reviewer_subject'] == 'alice'
+    released = api.post(f'/v1/academy/editorial/lessons/{lesson_id}/release', headers=headers)
+    assert released.status_code == 200, released.text
+    assert released.json()['status'] == 'released'
+
+    withdrawn = api.post(
+        f'/v1/academy/editorial/tracks/{buyer["id"]}/withdraw',
+        headers=headers,
+        json={'reason': 'Curriculum correction for synthetic buyer track'},
+    )
+    assert withdrawn.status_code == 200, withdrawn.text
+    assert withdrawn.json()['status'] == 'withdrawn'
+    assert withdrawn.json()['withdrawal_reason'] == 'Curriculum correction for synthetic buyer track'
+
+    as_subject(peer)
+    viewer_list = api.get('/v1/academy/editorial/tracks', headers=headers)
+    assert viewer_list.status_code == 200, viewer_list.text
+    viewer_slugs = {track['slug'] for track in viewer_list.json()['items']}
+    assert 'buyer' not in viewer_slugs
+    assert {'seller', 'owner', 'developer', 'investor'} <= viewer_slugs
+    assert api.get(f'/v1/academy/editorial/tracks/{buyer["id"]}', headers=headers).status_code == 404
+    assert api.post('/v1/academy/editorial/seed', headers=headers).status_code == 404
+
+    as_subject('bob')
+    cross = api.get(f'/v1/academy/editorial/tracks/{buyer["id"]}', headers={'X-Tenant-ID': str(B)})
+    assert cross.status_code == 404
+    assert api.post('/v1/academy/editorial/seed', headers={'X-Tenant-ID': str(B)}).status_code == 404
+    as_subject('alice')

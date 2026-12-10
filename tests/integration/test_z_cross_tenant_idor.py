@@ -273,6 +273,32 @@ def test_grants_reviews_consent_export_cross_tenant(api, tenants):
     _assert_hidden(api.post(f'/v1/properties/{pid}/exports', headers=hb), secret)
     _assert_hidden(api.post(f'/v1/properties/{pid}/passport-versions', headers=hb), secret)
     _assert_hidden(api.get(f'/v1/properties/{pid}/passport-versions', headers=hb), secret)
+    _assert_hidden(api.get(f'/v1/properties/{pid}/passport-timeline', headers=hb), secret)
+    _assert_hidden(api.get(f'/v1/properties/{pid}/passport-shares', headers=hb), secret)
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/passport-shares',
+            headers=hb,
+            json={
+                'passport_version_id': '00000000-0000-0000-0000-000000000001',
+                'recipient_subject': 'cross-tenant',
+                'purpose': 'diligence_review',
+                'selected_fields': ['claims'],
+                'selected_claim_ids': ['00000000-0000-0000-0000-000000000002'],
+                'valid_until': '2099-01-01T00:00:00+00:00',
+            },
+        ),
+        secret,
+    )
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/passport-lifecycle-requests',
+            headers=hb,
+            json={'request_kind': 'access', 'reason': 'Cross-tenant lifecycle probe'},
+        ),
+        secret,
+    )
+    _assert_hidden(api.get(f'/v1/properties/{pid}/passport-lifecycle-requests', headers=hb), secret)
     _assert_hidden(
         api.post(
             f'/v1/properties/{pid}/ownership-actions',
@@ -320,6 +346,10 @@ def test_grants_reviews_consent_export_cross_tenant(api, tenants):
         api.post(f'/v1/ownership-action-rules/versions/{rule_id}/publish', headers=hb),
         secret,
     )
+    inbox = api.get('/v1/ownership-actions/inbox', headers=hb, params={'scope': 'all'})
+    assert inbox.status_code == 200, inbox.text
+    assert secret not in inbox.text
+    assert all(item.get('property_id') != pid for item in inbox.json().get('items', []))
 
 
 def test_invitations_and_evidence_requests_cross_tenant(api, tenants):

@@ -55,9 +55,28 @@ export function requestsQuery(propertyId: string, cursor?: string): string
 export function notesQuery(propertyId: string, requestId: string, cursor?: string): string
 export function passportVersionsQuery(propertyId: string, cursor?: string): string
 export function passportVersionQuery(propertyId: string, versionId: string): string
+export function passportTimelineQuery(propertyId: string): string
+export function passportSharesQuery(propertyId: string, cursor?: string): string
+export function passportLifecycleQuery(propertyId: string, cursor?: string): string
+export function passportNotificationsQuery(cursor?: string): string
 export function ownershipActionsQuery(propertyId: string, cursor?: string): string
+export function ownershipActionInboxQuery(
+  cursor?: string,
+  scope?: 'assigned' | 'created' | 'all',
+  status?: 'open' | 'completed' | 'cancelled',
+): string
 export function invitationsQuery(propertyId: string, cursor?: string): string
 export function myInvitationsQuery(cursor?: string): string
 export function evidenceRequestsQuery(propertyId: string, cursor?: string): string
 export function evidenceRequestHistoryQuery(propertyId: string, requestId: string): string
 export function transactionCasesQuery(propertyId: string, cursor?: string): string
+export function academyTracksQuery(): string
+export function academyProgressQuery(trackId: string): string
+export function academyLessonsQuery(trackId: string): string
+export function academyLessonQuery(trackId: string, lessonId: string): string
+export function academyQuizQuery(trackId: string): string
+export function academyExerciseQuery(trackId: string): string
+export function academyCertificatesQuery(trackId: string): string
+
+export function academyEditorialTracksQuery(cursor?: string): string
+export function academyTrackQuery(trackId: string): string

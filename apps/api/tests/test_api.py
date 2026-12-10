@@ -74,6 +74,17 @@ def test_property_candidates_and_correction_requests_fail_closed_without_oidc():
     assert decided.status_code == 503
 
 
+def test_academy_routes_fail_closed_without_oidc():
+    tid = "00000000-0000-0000-0000-000000000001"
+    assert client.get('/v1/academy/editorial/tracks').status_code == 503
+    assert client.get(f'/v1/academy/editorial/tracks/{tid}').status_code == 503
+    assert client.post('/v1/academy/editorial/seed').status_code == 503
+    assert client.post(
+        f'/v1/academy/editorial/tracks/{tid}/withdraw',
+        json={'reason': 'Must fail closed without OIDC'},
+    ).status_code == 503
+
+
 def test_privacy_response_headers():
     response=client.get('/healthz')
     assert response.headers['cache-control']=='no-store'
@@ -112,7 +123,7 @@ def _schema_values(schema):
 
 def test_trusted_evidence_contract_does_not_grant_title():
     spec = app.openapi()
-    assert spec['info']['version'] == '0.23.0'
+    assert spec['info']['version'] == '0.25.0'
     paths = spec['paths']
     for path in (
         '/v1/properties/{property_id}/identifiers',
@@ -268,3 +279,28 @@ def test_trusted_evidence_contract_does_not_grant_title():
     assert 'document.attributed' in _schema_values(schemas['AuditRecord']['properties']['event_type'])
     assert 'case.opened' in _schema_values(schemas['AuditRecord']['properties']['event_type'])
     assert '/v1/properties/{property_id}/transaction-cases' in paths
+
+
+def test_advisor_contract_is_procedural_only():
+    spec = app.openapi()
+    paths = spec['paths']
+    for path in (
+        '/v1/advisor/rules',
+        '/v1/advisor/rules/approved',
+        '/v1/advisor/ask',
+        '/v1/advisor/history',
+        '/v1/advisor/eval-cases',
+        '/v1/advisor/evaluate',
+        '/v1/advisor/rollout-gates',
+        '/v1/advisor/rollout/expand',
+    ):
+        assert path in paths
+    schemas = spec['components']['schemas']
+    answer = schemas['AdvisorAnswerRecord']
+    assert answer['properties']['legal_advice']['const'] is False
+    assert answer['properties']['title_opinion']['const'] is False
+    assert answer['properties']['human_finish_required']['const'] is True
+    assert 'authorized human' in answer['properties']['notice']['const'].lower()
+    rule = schemas['AdvisorRuleRecord']
+    assert rule['properties']['legal_advice']['const'] is False
+    assert rule['properties']['title_opinion']['const'] is False

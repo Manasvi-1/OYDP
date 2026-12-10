@@ -17,9 +17,10 @@ const ENGINES = [
   {
     id: 'E02',
     name: 'AI Property Advisor',
-    status: 'Planned',
-    tone: 'planned',
-    summary: 'No advisor workflow is implemented in this demonstration.',
+    status: 'Partially implemented',
+    tone: 'info',
+    summary: 'Approved procedural rule corpus with cited answers, task checklists, and abstain/escalate. Not legal advice or a title opinion.',
+    href: '/advisor',
   },
   {
     id: 'E03',
@@ -42,10 +43,17 @@ const ENGINES = [
     name: 'Ownership Action Engine',
     status: 'Partially implemented',
     tone: 'info',
-    summary: 'Workspace ownership-action tasks plus acknowledged rule-driven suggestions. Tasks never change legal ownership.',
+    summary: 'Workspace task assignments, due dates, and scoped inbox plus acknowledged rule-driven suggestions. Tasks never change legal ownership.',
     href: '/properties',
   },
-  { id: 'E06', name: 'Real Estate Academy', status: 'Planned', tone: 'planned', summary: 'No academy content or enrollment workflow is implemented.' },
+  {
+    id: 'E06',
+    name: 'Real Estate Academy',
+    status: 'Partially implemented',
+    tone: 'info',
+    summary: 'Editorial starter tracks, learner progress, quizzes, and non-accredited course-completion certificates with verify/reissue.',
+    href: '/academy',
+  },
   { id: 'E07', name: 'SpatialLedger GIS Intelligence', status: 'Planned', tone: 'planned', summary: 'No GIS intelligence workflow is implemented.' },
   {
     id: 'E08',
