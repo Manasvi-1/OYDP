@@ -273,6 +273,32 @@ def test_grants_reviews_consent_export_cross_tenant(api, tenants):
     _assert_hidden(api.post(f'/v1/properties/{pid}/exports', headers=hb), secret)
     _assert_hidden(api.post(f'/v1/properties/{pid}/passport-versions', headers=hb), secret)
     _assert_hidden(api.get(f'/v1/properties/{pid}/passport-versions', headers=hb), secret)
+    _assert_hidden(api.get(f'/v1/properties/{pid}/passport-timeline', headers=hb), secret)
+    _assert_hidden(api.get(f'/v1/properties/{pid}/passport-shares', headers=hb), secret)
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/passport-shares',
+            headers=hb,
+            json={
+                'passport_version_id': '00000000-0000-0000-0000-000000000001',
+                'recipient_subject': 'cross-tenant',
+                'purpose': 'diligence_review',
+                'selected_fields': ['claims'],
+                'selected_claim_ids': ['00000000-0000-0000-0000-000000000002'],
+                'valid_until': '2099-01-01T00:00:00+00:00',
+            },
+        ),
+        secret,
+    )
+    _assert_hidden(
+        api.post(
+            f'/v1/properties/{pid}/passport-lifecycle-requests',
+            headers=hb,
+            json={'request_kind': 'access', 'reason': 'Cross-tenant lifecycle probe'},
+        ),
+        secret,
+    )
+    _assert_hidden(api.get(f'/v1/properties/{pid}/passport-lifecycle-requests', headers=hb), secret)
     _assert_hidden(
         api.post(
             f'/v1/properties/{pid}/ownership-actions',
