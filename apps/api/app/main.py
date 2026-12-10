@@ -23,6 +23,8 @@ from app.documents import (
 from app.pagination import decode_cursor, page_scope, page_result
 from app.rate_limit import enforce_rate_limit
 
+from app.advisor_routes import register_advisor_routes
+
 
 def api_docs_enabled() -> bool:
     """Interactive docs stay off unless local loopback OIDC or an explicit enable flag is set."""
@@ -43,7 +45,7 @@ async def lifespan(_app: FastAPI):
 _DOCS = api_docs_enabled()
 app = FastAPI(
     title='OYDP Property Identity API',
-    version='0.23.0',
+    version='0.24.0',
     lifespan=lifespan,
     docs_url='/docs' if _DOCS else None,
     redoc_url='/redoc' if _DOCS else None,
@@ -781,6 +783,11 @@ _TRUSTED_SQL = {
     'Invalid case offer': (422, 'Invalid case offer'),
     'Offer version conflict': (409, 'Offer version conflict'),
     'Case history consent required': (403, 'Case history consent required'),
+    'Invalid advisor rule': (422, 'Invalid advisor rule'),
+    'Invalid advisor retrieval': (422, 'Invalid advisor retrieval'),
+    'Invalid advisor answer': (422, 'Invalid advisor answer'),
+    'Advisor rollout gates missing': (422, 'Advisor rollout gates missing'),
+    'Advisor rollout thresholds unmet': (409, 'Advisor rollout thresholds unmet'),
     'Invalid request': (422, 'Invalid request'),
     'Document not found': (404, 'Document not found'),
     'Cannot revoke the last tenant owner': (409, 'Cannot revoke the last tenant owner'),
@@ -3563,3 +3570,14 @@ def export_case_history(property_id: UUID, case_id: UUID,
         'events': rows,
         'notice': CASE_HISTORY_NOTICE,
     }
+
+register_advisor_routes(
+    app,
+    authorized_db=authorized_db,
+    require_mfa=require_mfa,
+    require_writer_role=require_writer_role,
+    call_trusted=call_trusted,
+    readable_property=readable_property,
+    cursor_context=cursor_context,
+    page_result=page_result,
+)

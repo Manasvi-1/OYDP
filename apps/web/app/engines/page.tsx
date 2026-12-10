@@ -17,9 +17,10 @@ const ENGINES = [
   {
     id: 'E02',
     name: 'AI Property Advisor',
-    status: 'Planned',
-    tone: 'planned',
-    summary: 'No advisor workflow is implemented in this demonstration.',
+    status: 'Partially implemented',
+    tone: 'info',
+    summary: 'Approved procedural rule corpus with cited answers, task checklists, and abstain/escalate. Not legal advice or a title opinion.',
+    href: '/advisor',
   },
   {
     id: 'E03',
