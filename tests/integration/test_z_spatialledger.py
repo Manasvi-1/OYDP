@@ -57,6 +57,24 @@ def _property(api, tenant, label='Spatial parcel'):
     return created.json()['id'], headers
 
 
+def test_spatial_layer_requires_source_rights_attestation(api):
+    tenant = uuid4()
+    _seed_member(tenant)
+    property_id, headers = _property(api, tenant)
+    url = f'/v1/properties/{property_id}/spatial/layers'
+    payload = {
+        'name': 'Synthetic rights check', 'layer_kind': 'amenity',
+        'coverage_jurisdiction': 'Bengaluru Urban', 'epsg_srid': 4326,
+        'source_name': 'Synthetic fixture', 'source_effective_date': '2026-01-01',
+        'accuracy_limit': 'Synthetic points only',
+    }
+    assert api.post(url, headers=headers, json=payload).status_code == 422
+    denied = api.post(url, headers=headers, json=payload | {'rights_attested': False})
+    assert denied.status_code == 422
+    assert denied.json()['detail'] == 'Spatial source rights must be attested'
+    assert api.get(url, headers=headers).json()['items'] == []
+
+
 def test_proof_import_locate_jurisdiction_and_proximity(api):
     tenant = uuid4()
     _seed_member(tenant)
@@ -72,6 +90,7 @@ def test_proof_import_locate_jurisdiction_and_proximity(api):
             'epsg_srid': 4326,
             'source_name': 'Licensed partner overlay',
             'source_effective_date': '2024-06-01',
+            'rights_attested': True,
             'accuracy_limit': '±5 m authorized sketch, not cadastral',
         },
     )
@@ -107,6 +126,7 @@ def test_proof_import_locate_jurisdiction_and_proximity(api):
             'epsg_srid': 4326,
             'source_name': 'Tenant-held amenity pins',
             'source_effective_date': '2024-06-01',
+            'rights_attested': True,
             'accuracy_limit': 'consumer GPS',
         },
     )
@@ -152,7 +172,9 @@ def test_proof_import_locate_jurisdiction_and_proximity(api):
     assert proximity.status_code == 200, proximity.text
     assert proximity.json()['distance_units'] == 'meters'
     assert proximity.json()['distance_method'] == 'geodesic_wgs84'
-    assert any(item['feature_name'] == 'Park gate' for item in proximity.json()['items'])
+    park_gate = next(item for item in proximity.json()['items'] if item['feature_name'] == 'Park gate')
+    assert 77 < park_gate['longitude'] < 78
+    assert 12 < park_gate['latitude'] < 14
 
     workspace = api.get(f'/v1/properties/{property_id}/map-workspace', headers=headers)
     assert workspace.status_code == 200, workspace.text
@@ -187,6 +209,7 @@ def test_invalid_polygon_crs_mismatch_holes_boundary_missing_and_denied(api):
             'epsg_srid': 4326,
             'source_name': 'X',
             'source_effective_date': '2024-06-01',
+            'rights_attested': True,
             'accuracy_limit': 'n/a',
         },
     ).status_code == 422
@@ -201,6 +224,7 @@ def test_invalid_polygon_crs_mismatch_holes_boundary_missing_and_denied(api):
             'epsg_srid': 4326,
             'source_name': 'Partner',
             'source_effective_date': '2024-06-01',
+            'rights_attested': True,
             'accuracy_limit': '±5 m',
         },
     ).json()['id']

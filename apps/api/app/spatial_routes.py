@@ -68,6 +68,7 @@ def register_spatial_routes(app, *, deps: dict[str, Any]) -> None:
         source_id: UUID | None = None
         source_effective_date: date
         accuracy_limit: str = Field(min_length=1, max_length=500)
+        rights_attested: bool = Field(strict=True)
 
     class SpatialLayerRecord(BaseModel):
         id: UUID
@@ -82,6 +83,7 @@ def register_spatial_routes(app, *, deps: dict[str, Any]) -> None:
         source_effective_date: date
         accuracy_limit: str
         availability: Literal['available', 'unavailable', 'withdrawn']
+        rights_attested: Literal[True]
         title_verified: Literal[False]
         created_by: str
         created_at: datetime
@@ -134,6 +136,8 @@ def register_spatial_routes(app, *, deps: dict[str, Any]) -> None:
         layer_name: str
         layer_kind: str
         distance_meters: float
+        longitude: float
+        latitude: float
         distance_units: Literal['meters']
         distance_method: str
         source_name: str
@@ -199,6 +203,7 @@ def register_spatial_routes(app, *, deps: dict[str, Any]) -> None:
             'epsg_srid': row['epsg_srid'],
             'source_name': row['source_name'],
             'source_id': row['source_id'],
+            'rights_attested': row['rights_attested'],
             'source_effective_date': row['source_effective_date'],
             'accuracy_limit': row['accuracy_limit'],
             'availability': row['availability'],
@@ -251,6 +256,8 @@ def register_spatial_routes(app, *, deps: dict[str, Any]) -> None:
             'layer_name': row['layer_name'],
             'layer_kind': row['layer_kind'],
             'distance_meters': float(row['distance_meters']),
+            'longitude': row['longitude'],
+            'latitude': row['latitude'],
             'distance_units': 'meters',
             'distance_method': row['distance_method'],
             'source_name': row['source_name'],
@@ -264,7 +271,8 @@ def register_spatial_routes(app, *, deps: dict[str, Any]) -> None:
     def load_location(conn, property_id: UUID):
         return conn.execute(
             f"""SELECT id, tenant_id, property_id, epsg_srid,
-                       ST_X(geom) AS longitude, ST_Y(geom) AS latitude,
+                       ST_X(ST_Transform(geom, 4326)) AS longitude,
+                       ST_Y(ST_Transform(geom, 4326)) AS latitude,
                        uncertainty_meters, recorded_by, recorded_at, notice
                   FROM property_locations
                  WHERE property_id=%s AND tenant_id={tenant_expr}""",
@@ -402,7 +410,7 @@ def register_spatial_routes(app, *, deps: dict[str, Any]) -> None:
         row = call_trusted(
             conn,
             f"""SELECT * FROM public.import_spatial_layer(
-                {tenant_expr}, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                {tenant_expr}, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
             (
                 property_id,
                 payload.name,
@@ -413,6 +421,7 @@ def register_spatial_routes(app, *, deps: dict[str, Any]) -> None:
                 payload.source_id,
                 payload.source_effective_date,
                 payload.accuracy_limit,
+                payload.rights_attested,
             ),
         )
         return present_layer(row)

@@ -14,6 +14,1268 @@
         "title": "AccessResult",
         "type": "object"
       },
+      "AdvisorAnswerPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisorAnswerRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Procedural advisor output only. Professional legal decisions remain attributable to an authorized human.",
+            "default": "Procedural advisor output only. Professional legal decisions remain attributable to an authorized human.",
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AdvisorAnswerPage",
+        "type": "object"
+      },
+      "AdvisorAnswerRecord": {
+        "properties": {
+          "advice_type": {
+            "anyOf": [
+              {
+                "const": "procedural_checklist",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advice Type"
+          },
+          "answer_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Body"
+          },
+          "answer_state": {
+            "enum": [
+              "answered",
+              "abstained",
+              "escalated"
+            ],
+            "title": "Answer State",
+            "type": "string"
+          },
+          "asked_by": {
+            "title": "Asked By",
+            "type": "string"
+          },
+          "cited_rules": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisorCitation"
+            },
+            "title": "Cited Rules",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "escalation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalation Reason"
+          },
+          "evidence_claim_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Claim Ids",
+            "type": "array"
+          },
+          "evidence_document_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Document Ids",
+            "type": "array"
+          },
+          "geography": {
+            "enum": [
+              "bengaluru_urban",
+              "bengaluru_rural",
+              "karnataka_other",
+              "hyderabad"
+            ],
+            "title": "Geography",
+            "type": "string"
+          },
+          "human_finish_required": {
+            "const": true,
+            "default": true,
+            "title": "Human Finish Required",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "jurisdiction": {
+            "title": "Jurisdiction",
+            "type": "string"
+          },
+          "legal_advice": {
+            "const": false,
+            "default": false,
+            "title": "Legal Advice",
+            "type": "boolean"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "notice": {
+            "const": "Procedural advisor output only. Professional legal decisions remain attributable to an authorized human.",
+            "default": "Procedural advisor output only. Professional legal decisions remain attributable to an authorized human.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "prompt_injection_suspected": {
+            "title": "Prompt Injection Suspected",
+            "type": "boolean"
+          },
+          "property_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id"
+          },
+          "property_type": {
+            "title": "Property Type",
+            "type": "string"
+          },
+          "question_locale": {
+            "enum": [
+              "en-IN",
+              "kn-IN"
+            ],
+            "title": "Question Locale",
+            "type": "string"
+          },
+          "retain_until": {
+            "format": "date-time",
+            "title": "Retain Until",
+            "type": "string"
+          },
+          "rule_fingerprint": {
+            "title": "Rule Fingerprint",
+            "type": "string"
+          },
+          "task_templates": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Task Templates",
+            "type": "array"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title_opinion": {
+            "const": false,
+            "default": false,
+            "title": "Title Opinion",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "asked_by",
+          "property_id",
+          "jurisdiction",
+          "geography",
+          "property_type",
+          "question_locale",
+          "answer_state",
+          "advice_type",
+          "answer_body",
+          "escalation_reason",
+          "cited_rules",
+          "task_templates",
+          "evidence_claim_ids",
+          "evidence_document_ids",
+          "model_id",
+          "rule_fingerprint",
+          "prompt_injection_suspected",
+          "retain_until",
+          "created_at"
+        ],
+        "title": "AdvisorAnswerRecord",
+        "type": "object"
+      },
+      "AdvisorAskRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "geography": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bengaluru_urban",
+                  "bengaluru_rural",
+                  "karnataka_other",
+                  "hyderabad"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geography"
+          },
+          "jurisdiction": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Jurisdiction",
+            "type": "string"
+          },
+          "locale": {
+            "default": "en-IN",
+            "enum": [
+              "en-IN",
+              "kn-IN"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "property_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id"
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "plot",
+              "villa",
+              "commercial",
+              "agricultural"
+            ],
+            "title": "Property Type",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "jurisdiction",
+          "property_type"
+        ],
+        "title": "AdvisorAskRequest",
+        "type": "object"
+      },
+      "AdvisorCitation": {
+        "properties": {
+          "citation_anchor": {
+            "title": "Citation Anchor",
+            "type": "string"
+          },
+          "effective_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective At"
+          },
+          "geography": {
+            "enum": [
+              "bengaluru_urban",
+              "bengaluru_rural",
+              "karnataka_other",
+              "hyderabad"
+            ],
+            "title": "Geography",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "locale": {
+            "enum": [
+              "en-IN",
+              "kn-IN"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "rule_key": {
+            "title": "Rule Key",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "rule_key",
+          "version_number",
+          "title",
+          "citation_anchor",
+          "source_name",
+          "effective_at",
+          "locale",
+          "geography"
+        ],
+        "title": "AdvisorCitation",
+        "type": "object"
+      },
+      "AdvisorEvalCaseCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "case_key": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Case Key",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "supported",
+              "unsupported",
+              "withdrawn",
+              "stale",
+              "injection",
+              "multilingual",
+              "cross_tenant"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "expected_rule_keys": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Expected Rule Keys",
+            "type": "array"
+          },
+          "expected_state": {
+            "enum": [
+              "answered",
+              "abstained",
+              "escalated"
+            ],
+            "title": "Expected State",
+            "type": "string"
+          },
+          "geography": {
+            "enum": [
+              "bengaluru_urban",
+              "bengaluru_rural",
+              "karnataka_other",
+              "hyderabad"
+            ],
+            "title": "Geography",
+            "type": "string"
+          },
+          "locale": {
+            "default": "en-IN",
+            "enum": [
+              "en-IN",
+              "kn-IN"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "plot",
+              "villa",
+              "commercial",
+              "agricultural"
+            ],
+            "title": "Property Type",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_key",
+          "geography",
+          "property_type",
+          "question",
+          "expected_state",
+          "category"
+        ],
+        "title": "AdvisorEvalCaseCreate",
+        "type": "object"
+      },
+      "AdvisorEvalCaseRecord": {
+        "properties": {
+          "case_key": {
+            "title": "Case Key",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "expected_rule_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Expected Rule Keys",
+            "type": "array"
+          },
+          "expected_state": {
+            "title": "Expected State",
+            "type": "string"
+          },
+          "geography": {
+            "title": "Geography",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "property_type": {
+            "title": "Property Type",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "reviewed": {
+            "const": true,
+            "default": true,
+            "title": "Reviewed",
+            "type": "boolean"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "case_key",
+          "geography",
+          "property_type",
+          "locale",
+          "question",
+          "expected_state",
+          "expected_rule_keys",
+          "category",
+          "created_by",
+          "created_at"
+        ],
+        "title": "AdvisorEvalCaseRecord",
+        "type": "object"
+      },
+      "AdvisorEvaluateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "geography": {
+            "enum": [
+              "bengaluru_urban",
+              "bengaluru_rural",
+              "karnataka_other",
+              "hyderabad"
+            ],
+            "title": "Geography",
+            "type": "string"
+          }
+        },
+        "required": [
+          "geography"
+        ],
+        "title": "AdvisorEvaluateRequest",
+        "type": "object"
+      },
+      "AdvisorEvaluateResult": {
+        "properties": {
+          "abstention_precision": {
+            "title": "Abstention Precision",
+            "type": "number"
+          },
+          "access_expanded": {
+            "title": "Access Expanded",
+            "type": "boolean"
+          },
+          "case_count": {
+            "title": "Case Count",
+            "type": "integer"
+          },
+          "citation_accuracy": {
+            "title": "Citation Accuracy",
+            "type": "number"
+          },
+          "coverage": {
+            "title": "Coverage",
+            "type": "number"
+          },
+          "geography": {
+            "title": "Geography",
+            "type": "string"
+          },
+          "leakage": {
+            "title": "Leakage",
+            "type": "number"
+          },
+          "notice": {
+            "const": "Procedural advisor output only. Professional legal decisions remain attributable to an authorized human.",
+            "default": "Procedural advisor output only. Professional legal decisions remain attributable to an authorized human.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "thresholds_met": {
+            "title": "Thresholds Met",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "geography",
+          "case_count",
+          "citation_accuracy",
+          "coverage",
+          "abstention_precision",
+          "leakage",
+          "thresholds_met",
+          "access_expanded"
+        ],
+        "title": "AdvisorEvaluateResult",
+        "type": "object"
+      },
+      "AdvisorRolloutGatesRecord": {
+        "properties": {
+          "abstention_precision_min": {
+            "title": "Abstention Precision Min",
+            "type": "number"
+          },
+          "access_expanded": {
+            "title": "Access Expanded",
+            "type": "boolean"
+          },
+          "cases_required_per_jurisdiction": {
+            "title": "Cases Required Per Jurisdiction",
+            "type": "integer"
+          },
+          "citation_accuracy_min": {
+            "title": "Citation Accuracy Min",
+            "type": "number"
+          },
+          "coverage_min": {
+            "title": "Coverage Min",
+            "type": "number"
+          },
+          "leakage_max": {
+            "title": "Leakage Max",
+            "type": "number"
+          },
+          "notice": {
+            "title": "Notice",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "updated_by": {
+            "title": "Updated By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenant_id",
+          "citation_accuracy_min",
+          "coverage_min",
+          "abstention_precision_min",
+          "leakage_max",
+          "cases_required_per_jurisdiction",
+          "access_expanded",
+          "updated_by",
+          "updated_at",
+          "notice"
+        ],
+        "title": "AdvisorRolloutGatesRecord",
+        "type": "object"
+      },
+      "AdvisorRolloutGatesUpsert": {
+        "additionalProperties": false,
+        "properties": {
+          "abstention_precision_min": {
+            "default": 0.95,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Abstention Precision Min",
+            "type": "number"
+          },
+          "cases_required_per_jurisdiction": {
+            "default": 100,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Cases Required Per Jurisdiction",
+            "type": "integer"
+          },
+          "citation_accuracy_min": {
+            "default": 0.95,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Citation Accuracy Min",
+            "type": "number"
+          },
+          "coverage_min": {
+            "default": 0.9,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Coverage Min",
+            "type": "number"
+          },
+          "leakage_max": {
+            "default": 0.0,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Leakage Max",
+            "type": "number"
+          }
+        },
+        "title": "AdvisorRolloutGatesUpsert",
+        "type": "object"
+      },
+      "AdvisorRuleDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "authority": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Authority",
+            "type": "string"
+          },
+          "citation_anchor": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Citation Anchor",
+            "type": "string"
+          },
+          "effective_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "geography": {
+            "enum": [
+              "bengaluru_urban",
+              "bengaluru_rural",
+              "karnataka_other",
+              "hyderabad"
+            ],
+            "title": "Geography",
+            "type": "string"
+          },
+          "locale": {
+            "default": "en-IN",
+            "enum": [
+              "en-IN",
+              "kn-IN"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "procedural_body": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Procedural Body",
+            "type": "string"
+          },
+          "property_types": {
+            "items": {
+              "enum": [
+                "apartment",
+                "plot",
+                "villa",
+                "commercial",
+                "agricultural",
+                "any"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Property Types",
+            "type": "array"
+          },
+          "retrieval_purposes": {
+            "items": {
+              "enum": [
+                "advisor",
+                "academy"
+              ],
+              "type": "string"
+            },
+            "title": "Retrieval Purposes",
+            "type": "array"
+          },
+          "rule_key": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Rule Key",
+            "type": "string"
+          },
+          "source_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_rights": {
+            "enum": [
+              "licensed",
+              "public_domain",
+              "unknown"
+            ],
+            "title": "Source Rights",
+            "type": "string"
+          },
+          "task_templates": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisorTaskTemplate"
+            },
+            "maxItems": 20,
+            "title": "Task Templates",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_tags": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Topic Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rule_key",
+          "authority",
+          "geography",
+          "property_types",
+          "title",
+          "procedural_body",
+          "citation_anchor",
+          "source_name",
+          "source_rights"
+        ],
+        "title": "AdvisorRuleDraft",
+        "type": "object"
+      },
+      "AdvisorRulePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisorRuleRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Reviewed procedural rule only. Not legal advice, not a title opinion, not a government attestation.",
+            "default": "Reviewed procedural rule only. Not legal advice, not a title opinion, not a government attestation.",
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AdvisorRulePage",
+        "type": "object"
+      },
+      "AdvisorRuleRecord": {
+        "properties": {
+          "authority": {
+            "title": "Authority",
+            "type": "string"
+          },
+          "citation_anchor": {
+            "title": "Citation Anchor",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "effective_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "geography": {
+            "enum": [
+              "bengaluru_urban",
+              "bengaluru_rural",
+              "karnataka_other",
+              "hyderabad"
+            ],
+            "title": "Geography",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "legal_advice": {
+            "const": false,
+            "default": false,
+            "title": "Legal Advice",
+            "type": "boolean"
+          },
+          "locale": {
+            "enum": [
+              "en-IN",
+              "kn-IN"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "notice": {
+            "const": "Reviewed procedural rule only. Not legal advice, not a title opinion, not a government attestation.",
+            "default": "Reviewed procedural rule only. Not legal advice, not a title opinion, not a government attestation.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "procedural_body": {
+            "title": "Procedural Body",
+            "type": "string"
+          },
+          "property_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Property Types",
+            "type": "array"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By"
+          },
+          "retrieval_purposes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Retrieval Purposes",
+            "type": "array"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "rule_key": {
+            "title": "Rule Key",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_rights": {
+            "enum": [
+              "licensed",
+              "public_domain",
+              "unknown"
+            ],
+            "title": "Source Rights",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "submitted",
+              "approved",
+              "published",
+              "withdrawn",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "submitted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted By"
+          },
+          "task_templates": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Task Templates",
+            "type": "array"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "title_opinion": {
+            "const": false,
+            "default": false,
+            "title": "Title Opinion",
+            "type": "boolean"
+          },
+          "topic_tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Topic Tags",
+            "type": "array"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          },
+          "withdrawal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawal Reason"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn At"
+          },
+          "withdrawn_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn By"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "rule_key",
+          "version_number",
+          "locale",
+          "authority",
+          "geography",
+          "property_types",
+          "topic_tags",
+          "title",
+          "procedural_body",
+          "citation_anchor",
+          "source_name",
+          "source_rights",
+          "retrieval_purposes",
+          "task_templates",
+          "status",
+          "effective_at",
+          "expires_at",
+          "created_by",
+          "created_at",
+          "submitted_by",
+          "submitted_at",
+          "reviewed_by",
+          "reviewed_at",
+          "published_by",
+          "published_at",
+          "withdrawn_by",
+          "withdrawn_at",
+          "withdrawal_reason"
+        ],
+        "title": "AdvisorRuleRecord",
+        "type": "object"
+      },
+      "AdvisorRuleReview": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "AdvisorRuleReview",
+        "type": "object"
+      },
+      "AdvisorRuleWithdrawal": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "AdvisorRuleWithdrawal",
+        "type": "object"
+      },
+      "AdvisorTaskTemplate": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "title": "AdvisorTaskTemplate",
+        "type": "object"
+      },
       "AuditPage": {
         "properties": {
           "items": {
@@ -91,6 +1353,9 @@
               "evidence_request.reviewed",
               "evidence_request.closed",
               "evidence_request.cancelled",
+              "correction.requested",
+              "correction.approved",
+              "correction.rejected",
               "case.opened",
               "case.transitioned",
               "case.closed",
@@ -1338,6 +2603,49 @@
         "title": "ClaimRecord",
         "type": "object"
       },
+      "ComparableMatch": {
+        "properties": {
+          "area_sqm": {
+            "title": "Area Sqm",
+            "type": "string"
+          },
+          "consideration_paise": {
+            "title": "Consideration Paise",
+            "type": "integer"
+          },
+          "observed_on": {
+            "format": "date",
+            "title": "Observed On",
+            "type": "string"
+          },
+          "price_per_sqm_paise": {
+            "title": "Price Per Sqm Paise",
+            "type": "integer"
+          },
+          "record_reference": {
+            "title": "Record Reference",
+            "type": "string"
+          },
+          "source_kind": {
+            "enum": [
+              "manual_authorized",
+              "licensed"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_reference",
+          "source_kind",
+          "observed_on",
+          "area_sqm",
+          "consideration_paise",
+          "price_per_sqm_paise"
+        ],
+        "title": "ComparableMatch",
+        "type": "object"
+      },
       "ConsentCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1418,6 +2726,31 @@
           "changed"
         ],
         "title": "ConsentRecord",
+        "type": "object"
+      },
+      "CorrectionDecisionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "reason"
+        ],
+        "title": "CorrectionDecisionCreate",
         "type": "object"
       },
       "CorrectionPage": {
@@ -1503,6 +2836,188 @@
           "recorded_at"
         ],
         "title": "CorrectionRecord",
+        "type": "object"
+      },
+      "CorrectionRequestCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "jurisdiction": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Jurisdiction",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "jurisdiction",
+          "reason"
+        ],
+        "title": "CorrectionRequestCreate",
+        "type": "object"
+      },
+      "CorrectionRequestPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionRequestRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Correction request/decision lifecycle only. Approved decisions keep original values in property_corrections history. Not title verification.",
+            "default": "Correction request/decision lifecycle only. Approved decisions keep original values in property_corrections history. Not title verification.",
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CorrectionRequestPage",
+        "type": "object"
+      },
+      "CorrectionRequestRecord": {
+        "properties": {
+          "applied_correction_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Correction Id"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "notice": {
+            "const": "Correction request/decision lifecycle only. Approved decisions keep original values in property_corrections history. Not title verification.",
+            "default": "Correction request/decision lifecycle only. Approved decisions keep original values in property_corrections history. Not title verification.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "request_reason": {
+            "title": "Request Reason",
+            "type": "string"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "requested_jurisdiction": {
+            "title": "Requested Jurisdiction",
+            "type": "string"
+          },
+          "requested_label": {
+            "title": "Requested Label",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "requested",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "requested_label",
+          "requested_jurisdiction",
+          "request_reason",
+          "status",
+          "requested_by",
+          "requested_at",
+          "decided_by",
+          "decided_at",
+          "decision_reason",
+          "applied_correction_id"
+        ],
+        "title": "CorrectionRequestRecord",
         "type": "object"
       },
       "CorrectionResult": {
@@ -2368,6 +3883,19 @@
             "title": "Documents Citing Withdrawn Sources",
             "type": "array"
           },
+          "evidence_state_notice": {
+            "const": "Evidence state projection only. Missing, withdrawn, or disputed signals are not expiry proof; source effective/expiry dates require BB-06. Claims remain unverified assertions.",
+            "default": "Evidence state projection only. Missing, withdrawn, or disputed signals are not expiry proof; source effective/expiry dates require BB-06. Claims remain unverified assertions.",
+            "title": "Evidence State Notice",
+            "type": "string"
+          },
+          "evidence_states": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceState"
+            },
+            "title": "Evidence States",
+            "type": "array"
+          },
           "identifier_conflicts": {
             "items": {
               "$ref": "#/components/schemas/IdentifierRecord"
@@ -2431,7 +3959,8 @@
           "claims_citing_withdrawn_sources",
           "documents_citing_withdrawn_sources",
           "reviews_citing_withdrawn_sources",
-          "dispositions"
+          "dispositions",
+          "evidence_states"
         ],
         "title": "EvidenceConflicts",
         "type": "object"
@@ -2483,7 +4012,8 @@
               "document",
               "review",
               "identifier",
-              "correction"
+              "correction",
+              "correction_request"
             ],
             "title": "From Kind",
             "type": "string"
@@ -2499,7 +4029,9 @@
               "cites_identifier",
               "supersedes_identifier",
               "conflicts_with_identifier",
-              "corrects_property"
+              "corrects_property",
+              "requests_correction",
+              "applies_correction"
             ],
             "title": "Relation",
             "type": "string"
@@ -2515,7 +4047,8 @@
               "claim",
               "document",
               "identifier",
-              "property"
+              "property",
+              "correction"
             ],
             "title": "To Kind",
             "type": "string"
@@ -3049,6 +4582,64 @@
         "title": "EvidenceRequestReviewRecord",
         "type": "object"
       },
+      "EvidenceState": {
+        "properties": {
+          "code": {
+            "enum": [
+              "unverified_assertion",
+              "missing_identifier_scheme",
+              "identifier_conflict",
+              "withdrawn_source_citation",
+              "no_source_citation",
+              "open_correction_request",
+              "source_expiry_unknown"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "related_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Id"
+          },
+          "related_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "claim",
+                  "identifier",
+                  "document",
+                  "review",
+                  "correction_request",
+                  "property"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Kind"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "EvidenceState",
+        "type": "object"
+      },
       "EvidenceSubmissionCreate": {
         "additionalProperties": false,
         "properties": {
@@ -3192,6 +4783,183 @@
         "title": "ExportRequest",
         "type": "object"
       },
+      "FeasibilityReport": {
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/FeasibilityResult"
+          },
+          "currency": {
+            "const": "INR",
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "downside": {
+            "$ref": "#/components/schemas/FeasibilityResult"
+          },
+          "upside": {
+            "$ref": "#/components/schemas/FeasibilityResult"
+          }
+        },
+        "required": [
+          "base",
+          "downside",
+          "upside"
+        ],
+        "title": "FeasibilityReport",
+        "type": "object"
+      },
+      "FeasibilityResult": {
+        "properties": {
+          "break_even_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Year"
+          },
+          "cumulative_cash_flow_paise": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Cumulative Cash Flow Paise",
+            "type": "array"
+          },
+          "irr_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Irr Pct"
+          },
+          "irr_status": {
+            "enum": [
+              "calculated",
+              "no_sign_change",
+              "multiple_sign_changes",
+              "outside_range"
+            ],
+            "title": "Irr Status",
+            "type": "string"
+          },
+          "margin_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Pct"
+          },
+          "net_cash_flow_paise": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Net Cash Flow Paise",
+            "type": "array"
+          },
+          "npv_paise": {
+            "title": "Npv Paise",
+            "type": "integer"
+          },
+          "profit_paise": {
+            "title": "Profit Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "net_cash_flow_paise",
+          "cumulative_cash_flow_paise",
+          "profit_paise",
+          "npv_paise",
+          "margin_pct",
+          "irr_pct",
+          "irr_status",
+          "break_even_year"
+        ],
+        "title": "FeasibilityResult",
+        "type": "object"
+      },
+      "FeasibilityWorksheet": {
+        "additionalProperties": false,
+        "properties": {
+          "discount_bps": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Discount Bps",
+            "type": "integer"
+          },
+          "initial_capital_paise": {
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Initial Capital Paise",
+            "type": "integer"
+          },
+          "sensitivity_bps": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Sensitivity Bps",
+            "type": "integer"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/FeasibilityYear"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "initial_capital_paise",
+          "years",
+          "discount_bps",
+          "sensitivity_bps"
+        ],
+        "title": "FeasibilityWorksheet",
+        "type": "object"
+      },
+      "FeasibilityYear": {
+        "additionalProperties": false,
+        "properties": {
+          "capital_paise": {
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Capital Paise",
+            "type": "integer"
+          },
+          "operating_paise": {
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Operating Paise",
+            "type": "integer"
+          },
+          "revenue_paise": {
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Revenue Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "capital_paise",
+          "operating_paise",
+          "revenue_paise"
+        ],
+        "title": "FeasibilityYear",
+        "type": "object"
+      },
       "GeoJSONGeometry": {
         "additionalProperties": false,
         "properties": {
@@ -3310,6 +5078,10 @@
             "title": "Identifier Value",
             "type": "string"
           },
+          "jurisdiction_tag": {
+            "title": "Jurisdiction Tag",
+            "type": "string"
+          },
           "property_id": {
             "format": "uuid",
             "title": "Property Id",
@@ -3359,6 +5131,7 @@
           "property_id",
           "scheme",
           "identifier_value",
+          "jurisdiction_tag",
           "version",
           "status",
           "recorded_by",
@@ -3382,6 +5155,10 @@
             "title": "Identifier Value",
             "type": "string"
           },
+          "jurisdiction_tag": {
+            "title": "Jurisdiction Tag",
+            "type": "string"
+          },
           "property_id": {
             "format": "uuid",
             "title": "Property Id",
@@ -3431,6 +5208,7 @@
           "property_id",
           "scheme",
           "identifier_value",
+          "jurisdiction_tag",
           "version",
           "status",
           "recorded_by",
@@ -3438,6 +5216,29 @@
           "changed"
         ],
         "title": "IdentifierResult",
+        "type": "object"
+      },
+      "IndicativeRange": {
+        "properties": {
+          "high_paise": {
+            "title": "High Paise",
+            "type": "integer"
+          },
+          "low_paise": {
+            "title": "Low Paise",
+            "type": "integer"
+          },
+          "median_paise": {
+            "title": "Median Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "low_paise",
+          "median_paise",
+          "high_paise"
+        ],
+        "title": "IndicativeRange",
         "type": "object"
       },
       "InvitationCreate": {
@@ -3858,6 +5659,289 @@
           "nearby"
         ],
         "title": "MapWorkspace",
+        "type": "object"
+      },
+      "MarketComparable": {
+        "additionalProperties": false,
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Area"
+          },
+          "area_basis": {
+            "enum": [
+              "carpet",
+              "built_up",
+              "plot"
+            ],
+            "title": "Area Basis",
+            "type": "string"
+          },
+          "area_unit": {
+            "enum": [
+              "sqm",
+              "sqft"
+            ],
+            "title": "Area Unit",
+            "type": "string"
+          },
+          "authorized_use": {
+            "const": true,
+            "title": "Authorized Use",
+            "type": "boolean"
+          },
+          "consideration_paise": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000000000000.0,
+            "title": "Consideration Paise",
+            "type": "integer"
+          },
+          "market_area": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Market Area",
+            "type": "string"
+          },
+          "observation_type": {
+            "enum": [
+              "closed_sale",
+              "asking_price"
+            ],
+            "title": "Observation Type",
+            "type": "string"
+          },
+          "observed_on": {
+            "format": "date",
+            "title": "Observed On",
+            "type": "string"
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "plot",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
+          },
+          "record_reference": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Record Reference",
+            "type": "string"
+          },
+          "region": {
+            "enum": [
+              "bengaluru_urban",
+              "bengaluru_rural",
+              "other_karnataka",
+              "hyderabad"
+            ],
+            "title": "Region",
+            "type": "string"
+          },
+          "source_kind": {
+            "enum": [
+              "manual_authorized",
+              "licensed"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "market_area",
+          "property_type",
+          "area",
+          "area_unit",
+          "area_basis",
+          "observed_on",
+          "consideration_paise",
+          "observation_type",
+          "source_kind",
+          "record_reference",
+          "authorized_use"
+        ],
+        "title": "MarketComparable",
+        "type": "object"
+      },
+      "MarketProperty": {
+        "additionalProperties": false,
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Area"
+          },
+          "area_basis": {
+            "enum": [
+              "carpet",
+              "built_up",
+              "plot"
+            ],
+            "title": "Area Basis",
+            "type": "string"
+          },
+          "area_unit": {
+            "enum": [
+              "sqm",
+              "sqft"
+            ],
+            "title": "Area Unit",
+            "type": "string"
+          },
+          "market_area": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Market Area",
+            "type": "string"
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "plot",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
+          },
+          "region": {
+            "enum": [
+              "bengaluru_urban",
+              "bengaluru_rural",
+              "other_karnataka",
+              "hyderabad"
+            ],
+            "title": "Region",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "market_area",
+          "property_type",
+          "area",
+          "area_unit",
+          "area_basis"
+        ],
+        "title": "MarketProperty",
+        "type": "object"
+      },
+      "MarketRangeReport": {
+        "properties": {
+          "currency": {
+            "const": "INR",
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "excluded_count": {
+            "title": "Excluded Count",
+            "type": "integer"
+          },
+          "matched": {
+            "items": {
+              "$ref": "#/components/schemas/ComparableMatch"
+            },
+            "title": "Matched",
+            "type": "array"
+          },
+          "observation_type": {
+            "enum": [
+              "closed_sale",
+              "asking_price"
+            ],
+            "title": "Observation Type",
+            "type": "string"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IndicativeRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sparse": {
+            "title": "Sparse",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "observation_type",
+          "matched",
+          "excluded_count",
+          "sparse",
+          "range"
+        ],
+        "title": "MarketRangeReport",
+        "type": "object"
+      },
+      "MarketRangeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "comparables": {
+            "items": {
+              "$ref": "#/components/schemas/MarketComparable"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Comparables",
+            "type": "array"
+          },
+          "lookback_days": {
+            "maximum": 1095.0,
+            "minimum": 1.0,
+            "title": "Lookback Days",
+            "type": "integer"
+          },
+          "observation_type": {
+            "enum": [
+              "closed_sale",
+              "asking_price"
+            ],
+            "title": "Observation Type",
+            "type": "string"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/MarketProperty"
+          }
+        },
+        "required": [
+          "subject",
+          "as_of",
+          "lookback_days",
+          "observation_type",
+          "comparables"
+        ],
+        "title": "MarketRangeRequest",
         "type": "object"
       },
       "MembershipSessionPosture": {
@@ -5168,6 +7252,178 @@
         "title": "PassportVersionRecord",
         "type": "object"
       },
+      "PropertyCandidateHit": {
+        "properties": {
+          "ambiguous": {
+            "title": "Ambiguous",
+            "type": "boolean"
+          },
+          "identifier_id": {
+            "format": "uuid",
+            "title": "Identifier Id",
+            "type": "string"
+          },
+          "identifier_recorded_at": {
+            "format": "date-time",
+            "title": "Identifier Recorded At",
+            "type": "string"
+          },
+          "identifier_status": {
+            "enum": [
+              "current",
+              "conflict"
+            ],
+            "title": "Identifier Status",
+            "type": "string"
+          },
+          "identifier_value": {
+            "title": "Identifier Value",
+            "type": "string"
+          },
+          "identifier_version": {
+            "title": "Identifier Version",
+            "type": "integer"
+          },
+          "jurisdiction": {
+            "title": "Jurisdiction",
+            "type": "string"
+          },
+          "jurisdiction_tag": {
+            "title": "Jurisdiction Tag",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "missing_current_identifier": {
+            "title": "Missing Current Identifier",
+            "type": "boolean"
+          },
+          "open_dedup_candidate_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Dedup Candidate Id"
+          },
+          "peer_property_count": {
+            "title": "Peer Property Count",
+            "type": "integer"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "scheme": {
+            "enum": [
+              "internal",
+              "survey",
+              "municipal",
+              "khata"
+            ],
+            "title": "Scheme",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "property_id",
+          "label",
+          "jurisdiction",
+          "identifier_id",
+          "scheme",
+          "identifier_value",
+          "jurisdiction_tag",
+          "identifier_status",
+          "identifier_version",
+          "identifier_recorded_at",
+          "peer_property_count",
+          "ambiguous",
+          "missing_current_identifier",
+          "open_dedup_candidate_id"
+        ],
+        "title": "PropertyCandidateHit",
+        "type": "object"
+      },
+      "PropertyCandidatePage": {
+        "properties": {
+          "automatic_geo_scope": {
+            "const": "blocked_pending_bb06",
+            "title": "Automatic Geo Scope",
+            "type": "string"
+          },
+          "geographic_scope": {
+            "const": "caller_supplied",
+            "title": "Geographic Scope",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PropertyCandidateHit"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "jurisdiction_tag": {
+            "title": "Jurisdiction Tag",
+            "type": "string"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Bounded property-candidate search only. Caller-supplied jurisdiction tags required; automatic geographic scope depends on BB-06. Not title proof; same-looking identifiers from different authorities stay distinct. Reuse /v1/dedup-candidates for permitted pair review.",
+            "default": "Bounded property-candidate search only. Caller-supplied jurisdiction tags required; automatic geographic scope depends on BB-06. Not title proof; same-looking identifiers from different authorities stay distinct. Reuse /v1/dedup-candidates for permitted pair review.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "scheme": {
+            "enum": [
+              "internal",
+              "survey",
+              "municipal",
+              "khata"
+            ],
+            "title": "Scheme",
+            "type": "string"
+          },
+          "value_normalized": {
+            "title": "Value Normalized",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "scheme",
+          "value_normalized",
+          "jurisdiction_tag",
+          "geographic_scope",
+          "automatic_geo_scope"
+        ],
+        "title": "PropertyCandidatePage",
+        "type": "object"
+      },
       "PropertyCorrection": {
         "additionalProperties": false,
         "properties": {
@@ -5424,6 +7680,10 @@
             "title": "Feature Name",
             "type": "string"
           },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
           "layer_id": {
             "format": "uuid",
             "title": "Layer Id",
@@ -5436,6 +7696,10 @@
           "layer_name": {
             "title": "Layer Name",
             "type": "string"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
           },
           "source_effective_date": {
             "format": "date",
@@ -5460,6 +7724,8 @@
           "layer_name",
           "layer_kind",
           "distance_meters",
+          "longitude",
+          "latitude",
           "distance_units",
           "distance_method",
           "source_name",
@@ -6300,6 +8566,10 @@
             "title": "Name",
             "type": "string"
           },
+          "rights_attested": {
+            "title": "Rights Attested",
+            "type": "boolean"
+          },
           "source_effective_date": {
             "format": "date",
             "title": "Source Effective Date",
@@ -6331,7 +8601,8 @@
           "epsg_srid",
           "source_name",
           "source_effective_date",
-          "accuracy_limit"
+          "accuracy_limit",
+          "rights_attested"
         ],
         "title": "SpatialLayerCreate",
         "type": "object"
@@ -6431,6 +8702,11 @@
             "title": "Property Id",
             "type": "string"
           },
+          "rights_attested": {
+            "const": true,
+            "title": "Rights Attested",
+            "type": "boolean"
+          },
           "source_effective_date": {
             "format": "date",
             "title": "Source Effective Date",
@@ -6482,6 +8758,7 @@
           "source_effective_date",
           "accuracy_limit",
           "availability",
+          "rights_attested",
           "title_verified",
           "created_by",
           "created_at"
@@ -6834,6 +9111,1196 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/v1/advisor/ask": {
+      "post": {
+        "operationId": "ask_advisor_v1_advisor_ask_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisorAskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorAnswerRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask Advisor",
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/v1/advisor/eval-cases": {
+      "get": {
+        "operationId": "list_advisor_eval_cases_v1_advisor_eval_cases_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "geography",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "bengaluru_urban",
+                    "bengaluru_rural",
+                    "karnataka_other",
+                    "hyderabad"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Geography"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdvisorEvalCaseRecord"
+                  },
+                  "title": "Response List Advisor Eval Cases V1 Advisor Eval Cases Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Advisor Eval Cases",
+        "tags": [
+          "advisor"
+        ]
+      },
+      "post": {
+        "operationId": "create_advisor_eval_case_v1_advisor_eval_cases_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisorEvalCaseCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorEvalCaseRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Advisor Eval Case",
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/v1/advisor/evaluate": {
+      "post": {
+        "operationId": "evaluate_advisor_v1_advisor_evaluate_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisorEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorEvaluateResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evaluate Advisor",
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/v1/advisor/history": {
+      "get": {
+        "operationId": "list_advisor_history_v1_advisor_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorAnswerPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Advisor History",
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/v1/advisor/rollout-gates": {
+      "get": {
+        "operationId": "get_advisor_rollout_gates_v1_advisor_rollout_gates_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorRolloutGatesRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Advisor Rollout Gates",
+        "tags": [
+          "advisor"
+        ]
+      },
+      "put": {
+        "operationId": "upsert_advisor_rollout_gates_v1_advisor_rollout_gates_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisorRolloutGatesUpsert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorRolloutGatesRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upsert Advisor Rollout Gates",
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/v1/advisor/rollout/expand": {
+      "post": {
+        "operationId": "expand_advisor_rollout_v1_advisor_rollout_expand_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisorEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorRolloutGatesRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Expand Advisor Rollout",
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/v1/advisor/rules": {
+      "get": {
+        "operationId": "list_advisor_rules_v1_advisor_rules_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "draft",
+                    "submitted",
+                    "approved",
+                    "published",
+                    "withdrawn",
+                    "rejected"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorRulePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Advisor Rules",
+        "tags": [
+          "advisor"
+        ]
+      },
+      "post": {
+        "operationId": "draft_advisor_rule_v1_advisor_rules_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisorRuleDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorRuleRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft Advisor Rule",
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/v1/advisor/rules/approved": {
+      "get": {
+        "operationId": "list_approved_advisor_rules_v1_advisor_rules_approved_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "geography",
+            "required": true,
+            "schema": {
+              "enum": [
+                "bengaluru_urban",
+                "bengaluru_rural",
+                "karnataka_other",
+                "hyderabad"
+              ],
+              "title": "Geography",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "property_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "apartment",
+                "plot",
+                "villa",
+                "commercial",
+                "agricultural"
+              ],
+              "title": "Property Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "default": "en-IN",
+              "enum": [
+                "en-IN",
+                "kn-IN"
+              ],
+              "title": "Locale",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": false,
+            "schema": {
+              "default": "advisor",
+              "enum": [
+                "advisor",
+                "academy"
+              ],
+              "title": "Purpose",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorRulePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Approved Advisor Rules",
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/v1/advisor/rules/{rule_id}/publish": {
+      "post": {
+        "operationId": "publish_advisor_rule_v1_advisor_rules__rule_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorRuleRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish Advisor Rule",
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/v1/advisor/rules/{rule_id}/review": {
+      "post": {
+        "operationId": "review_advisor_rule_v1_advisor_rules__rule_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisorRuleReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorRuleRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Advisor Rule",
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/v1/advisor/rules/{rule_id}/submit": {
+      "post": {
+        "operationId": "submit_advisor_rule_v1_advisor_rules__rule_id__submit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorRuleRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Advisor Rule",
+        "tags": [
+          "advisor"
+        ]
+      }
+    },
+    "/v1/advisor/rules/{rule_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw_advisor_rule_v1_advisor_rules__rule_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisorRuleWithdrawal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorRuleRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Advisor Rule",
+        "tags": [
+          "advisor"
+        ]
       }
     },
     "/v1/dedup-candidates": {
@@ -7213,6 +10680,140 @@
           }
         },
         "summary": "Record Dedup Review"
+      }
+    },
+    "/v1/feasibility/worksheets/calculate": {
+      "post": {
+        "description": "Calculate annual INR cash flow, NPV, IRR and sensitivity from supplied assumptions.",
+        "operationId": "calculate_feasibility_route_v1_feasibility_worksheets_calculate_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeasibilityWorksheet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeasibilityReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calculate Feasibility Route"
+      }
+    },
+    "/v1/market-comparables/range": {
+      "post": {
+        "description": "Estimate an indicative range from tenant-authorized, comparable observations.",
+        "operationId": "calculate_market_range_route_v1_market_comparables_range_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketRangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketRangeReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calculate Market Range Route"
       }
     },
     "/v1/ownership-action-rules": {
@@ -8599,6 +12200,263 @@
           }
         },
         "summary": "Grant Consent"
+      }
+    },
+    "/v1/properties/{property_id}/correction-requests": {
+      "get": {
+        "operationId": "list_correction_requests_v1_properties__property_id__correction_requests_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionRequestPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Correction Requests"
+      },
+      "post": {
+        "description": "Request a label/jurisdiction correction. Decision stays with the property creator.",
+        "operationId": "request_correction_v1_properties__property_id__correction_requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionRequestRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Correction"
+      }
+    },
+    "/v1/properties/{property_id}/correction-requests/{request_id}/decision": {
+      "post": {
+        "description": "Creator-only approve/reject. Approve applies history-preserving correction.",
+        "operationId": "decide_correction_request_v1_properties__property_id__correction_requests__request_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionDecisionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionRequestRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Correction Request"
       }
     },
     "/v1/properties/{property_id}/corrections": {
@@ -10224,7 +14082,7 @@
         "summary": "List Identifiers"
       },
       "post": {
-        "description": "Record one identifier. The same value is unchanged. A different value needs supersede or conflict.",
+        "description": "Record one identifier. Changing its value or jurisdiction tag requires supersede or conflict.",
         "operationId": "record_identifier_v1_properties__property_id__identifiers_post",
         "parameters": [
           {
@@ -14767,6 +18625,129 @@
           }
         },
         "summary": "Grant Writer"
+      }
+    },
+    "/v1/property-candidates": {
+      "get": {
+        "description": "Bounded search by normalized jurisdiction-tagged identifiers. Not automatic geo scope.",
+        "operationId": "search_property_candidates_v1_property_candidates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scheme",
+            "required": true,
+            "schema": {
+              "enum": [
+                "internal",
+                "survey",
+                "municipal",
+                "khata"
+              ],
+              "title": "Scheme",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "value",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 1,
+              "title": "Value",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "jurisdiction",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Jurisdiction",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyCandidatePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Property Candidates"
       }
     },
     "/v1/sources": {

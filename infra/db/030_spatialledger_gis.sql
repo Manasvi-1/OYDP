@@ -26,6 +26,7 @@ ALTER TABLE public.property_audit_events ADD CONSTRAINT property_audit_events_ev
   'case_review.requested','case_review.completed','case_review.cancelled',
   'case_offer.submitted','case_offer.countered','case_offer.withdrawn','case_offer.accepted','case_offer.expired',
   'case_history.exported',
+  'correction.requested','correction.approved','correction.rejected',
   'spatial.location_recorded','spatial.layer_imported','spatial.feature_recorded',
   'spatial.export_recorded'));
 ALTER TABLE public.property_audit_events DROP CONSTRAINT access_audit_shape;
@@ -51,6 +52,7 @@ ALTER TABLE public.property_audit_events ADD CONSTRAINT access_audit_shape CHECK
       'case_comment.recorded',
       'case_review.requested','case_review.completed','case_review.cancelled',
       'case_offer.submitted','case_offer.countered','case_offer.withdrawn','case_offer.accepted','case_offer.expired',
+      'correction.requested','correction.approved','correction.rejected',
       'spatial.location_recorded','spatial.layer_imported','spatial.feature_recorded',
       'spatial.export_recorded')
      AND target_subject IS NULL AND access_expires_at IS NULL AND claim_id IS NULL AND correction_id IS NULL
@@ -111,6 +113,7 @@ CREATE TABLE public.spatial_layers (
  source_name text NOT NULL CHECK (length(btrim(source_name)) BETWEEN 1 AND 200),
  source_id uuid,
  source_effective_date date NOT NULL,
+ rights_attested boolean NOT NULL CHECK (rights_attested),
  accuracy_limit text NOT NULL CHECK (length(btrim(accuracy_limit)) BETWEEN 1 AND 500),
  availability text NOT NULL DEFAULT 'available' CHECK (availability IN ('available','unavailable','withdrawn')),
  title_verified boolean NOT NULL DEFAULT false CHECK (title_verified = false),
@@ -302,14 +305,14 @@ BEGIN
  VALUES (t, p_property_id, 'spatial.location_recorded', actor);
  RETURN QUERY
   SELECT pl.id, pl.tenant_id, pl.property_id, pl.epsg_srid,
-         ST_X(pl.geom), ST_Y(pl.geom), pl.uncertainty_meters, pl.recorded_by, pl.recorded_at, pl.notice
+         ST_X(ST_Transform(pl.geom, 4326)), ST_Y(ST_Transform(pl.geom, 4326)), pl.uncertainty_meters, pl.recorded_by, pl.recorded_at, pl.notice
   FROM public.property_locations pl WHERE pl.id = new_id;
 END $$;
 REVOKE ALL ON FUNCTION public.record_property_location(uuid, uuid, integer, text, numeric) FROM PUBLIC;
 
 CREATE FUNCTION public.import_spatial_layer(
  t uuid, property_id uuid, layer_name text, kind text, coverage text,
- srid integer, source_name text, source uuid, effective_date date, accuracy text)
+ srid integer, source_name text, source uuid, effective_date date, accuracy text, attested boolean)
  RETURNS public.spatial_layers
  LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
@@ -333,6 +336,9 @@ BEGIN
  IF kind NOT IN ('jurisdiction_polygon','overlay_feature','amenity') THEN
   RAISE EXCEPTION 'Invalid spatial layer' USING ERRCODE = '22023';
  END IF;
+ IF attested IS DISTINCT FROM true THEN
+  RAISE EXCEPTION 'Spatial source rights must be attested' USING ERRCODE = '22023';
+ END IF;
  IF btrim(source_name) = '' OR btrim(accuracy) = '' OR effective_date IS NULL THEN
   RAISE EXCEPTION 'Missing spatial source metadata' USING ERRCODE = '22023';
  END IF;
@@ -345,17 +351,17 @@ BEGIN
  END IF;
  INSERT INTO public.spatial_layers (
   tenant_id, property_id, name, layer_kind, coverage_jurisdiction, epsg_srid,
-  source_name, source_id, source_effective_date, accuracy_limit, created_by)
+  source_name, source_id, source_effective_date, accuracy_limit, rights_attested, created_by)
  VALUES (
   t, property_id, btrim(layer_name), kind, coverage, srid,
-  btrim(source_name), source, effective_date, btrim(accuracy), actor)
+  btrim(source_name), source, effective_date, btrim(accuracy), attested, actor)
  RETURNING * INTO row;
  INSERT INTO public.property_audit_events (
   tenant_id, property_id, event_type, actor_subject)
  VALUES (t, property_id, 'spatial.layer_imported', actor);
  RETURN row;
 END $$;
-REVOKE ALL ON FUNCTION public.import_spatial_layer(uuid, uuid, text, text, text, integer, text, uuid, date, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.import_spatial_layer(uuid, uuid, text, text, text, integer, text, uuid, date, text, boolean) FROM PUBLIC;
 
 CREATE FUNCTION public.record_spatial_feature(
  t uuid, p_property_id uuid, layer uuid, feature_name text, ewkt text)
@@ -514,7 +520,8 @@ CREATE FUNCTION public.property_spatial_proximity(
   feature_id uuid, layer_id uuid, feature_name text, layer_name text, layer_kind text,
   distance_meters numeric, distance_units text, distance_method text,
   source_name text, source_effective_date date, accuracy_limit text, availability text,
-  epsg_srid integer, source_limitations text
+  epsg_srid integer, source_limitations text,
+  longitude double precision, latitude double precision
  ) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
  loc public.property_locations;
@@ -554,10 +561,14 @@ BEGIN
         'meters'::text,
         method,
         l.source_name, l.source_effective_date, l.accuracy_limit, l.availability, l.epsg_srid,
-        'Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.'::text
+        'Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.'::text,
+        ST_X(display.point), ST_Y(display.point)
  FROM public.spatial_features f
  JOIN public.spatial_layers l
    ON l.tenant_id = f.tenant_id AND l.id = f.layer_id AND l.property_id = f.property_id
+ CROSS JOIN LATERAL (
+  SELECT ST_Transform(ST_ClosestPoint(f.geom, loc.geom), 4326) AS point
+ ) display
  WHERE f.tenant_id = t
    AND l.property_id = property_spatial_proximity.property_id
    AND l.availability = 'available'
@@ -568,7 +579,8 @@ BEGIN
            ST_DWithin(loc.geom::geography, f.geom::geography, radius_meters)
          ELSE ST_DWithin(loc.geom, f.geom, radius_meters)
        END
- ORDER BY distance_meters ASC, f.id ASC;
+ ORDER BY distance_meters ASC, f.id ASC
+ LIMIT 100;
 END $$;
 REVOKE ALL ON FUNCTION public.property_spatial_proximity(uuid, uuid, numeric, text, uuid) FROM PUBLIC;
 
