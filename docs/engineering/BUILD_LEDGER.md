@@ -6,7 +6,7 @@ Append-only style session ledger for autonomous execution. Newest entry first.
 
 ### Completed
 
-1. `infra/db/026_property_candidate_search_corrections.sql` — jurisdiction tags on identifiers, `property_correction_requests` lifecycle, graph/conflict hooks; automatic geographic scope stays **blocked pending BB-06**.
+1. `infra/db/028_property_candidate_search_corrections.sql` — jurisdiction tags on identifiers, `property_correction_requests` lifecycle, graph/conflict hooks; automatic geographic scope stays **blocked pending BB-06**.
 2. Active API **0.23.0** — `GET /v1/property-candidates`, correction-request POST/list/decision; `jurisdiction_tag` on identifiers; `evidence_states` on conflicts; correction-request evidence-graph edges.
 3. Web — `contract.mjs` helpers, `/search`, workspace Search nav, identity-tab correction requests/actions, contract unit coverage.
 4. Tests — unit OpenAPI/MFA/static migration **026**; integration candidate search, approve/reject, viewer denials, concurrent open request **409**, cross-tenant hide, graph edges (when disposable PostgreSQL available).

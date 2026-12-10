@@ -716,6 +716,14 @@ PASSPORT_NOTICE = (
 OWNERSHIP_ACTION_NOTICE = (
     'Ownership action task only. Workspace tracking; does not change legal ownership or title.'
 )
+OWNERSHIP_ACTION_RULE_NOTICE = (
+    'Advisory ownership-action rule only. Not a determination that any filing is legally required; '
+    'not ownership transfer.'
+)
+OWNERSHIP_ACTION_SUGGESTION_NOTICE = (
+    'Rule-driven ownership-action suggestion only. Acknowledge source context before creating a task; '
+    'suggestions are advisory and do not change legal ownership or title.'
+)
 INVITATION_NOTICE = (
     'Participant invitation only. Acceptance grants scoped workspace access via existing '
     'read/write grants; not membership discovery for other tenants; not legal authority.'
@@ -739,12 +747,21 @@ EVIDENCE_STATE_NOTICE = (
     'Evidence state projection only. Missing, withdrawn, or disputed signals are not expiry '
     'proof; source effective/expiry dates require BB-06. Claims remain unverified assertions.'
 )
-RULE_NOTICE = (
-    'Advisor rule pack draft only. Procedural guidance is not legal advice and not a title opinion.'
+CASE_NOTICE = (
+    'Transaction case only. Workspace diligence container; not a binding contract, '
+    'payment, title certificate, or legal verification.'
 )
-ADVISOR_NOTICE = (
-    'AI property advisor output only. Answers must cite approved rule packs; abstains on unknowns. '
-    'Not legal advice, not a title opinion, and not government affiliation.'
+CASE_COMMENT_NOTICE = 'Case comment only. Threaded workspace note; not legal advice or a binding term.'
+CASE_REVIEW_NOTICE = (
+    'Case review request only. Professional workspace outcome; not legal certification or a title conclusion.'
+)
+CASE_OFFER_NOTICE = (
+    'Workspace offer version only. Counsel-bounded workspace_intent_only effect; '
+    'not a binding contract or payment instruction. Settlement/payment is tracked separately.'
+)
+CASE_HISTORY_NOTICE = (
+    'Consent-filtered case history export. Visibility-scoped audit projection; '
+    'not a title certificate or guaranteed complete record.'
 )
 _PACKET_CAP = 100
 _GRAPH_EDGE_CAP = 500
@@ -765,10 +782,21 @@ _TRUSTED_SQL = {
     'Invalid dedup review': (422, 'Invalid dedup review'),
     'Invalid passport version': (422, 'Invalid passport version'),
     'Invalid ownership action': (422, 'Invalid ownership action'),
+    'Invalid ownership action rule': (422, 'Invalid ownership action rule'),
+    'Ownership action rule not applicable': (422, 'Ownership action rule not applicable'),
+    'Acknowledgment required': (422, 'Acknowledgment required'),
+    'Ownership action suggestion already open': (409, 'Ownership action suggestion already open'),
     'Invalid invitation': (422, 'Invalid invitation'),
     'Invalid evidence request': (422, 'Invalid evidence request'),
     'Invalid evidence submission': (422, 'Invalid evidence submission'),
     'Invalid evidence review': (422, 'Invalid evidence review'),
+    'Invalid transaction case': (422, 'Invalid transaction case'),
+    'Invalid case participant': (422, 'Invalid case participant'),
+    'Invalid case comment': (422, 'Invalid case comment'),
+    'Invalid case review': (422, 'Invalid case review'),
+    'Invalid case offer': (422, 'Invalid case offer'),
+    'Offer version conflict': (409, 'Offer version conflict'),
+    'Case history consent required': (403, 'Case history consent required'),
     'Invalid request': (422, 'Invalid request'),
     'Document not found': (404, 'Document not found'),
     'Cannot revoke the last tenant owner': (409, 'Cannot revoke the last tenant owner'),
@@ -780,6 +808,14 @@ def trusted_http_error(exc):
     """Map an allowlisted database refusal. Every other failure stays generic."""
     if getattr(exc, 'sqlstate', None) == 'P0002':
         return HTTPException(404, 'Not found')
+    if getattr(exc, 'sqlstate', None) == '40001':
+        primary = ''
+        diag = getattr(exc, 'diag', None)
+        if diag is not None and diag.message_primary:
+            primary = str(diag.message_primary).strip()
+        mapped = _TRUSTED_SQL.get(primary)
+        if mapped is not None:
+            return HTTPException(mapped[0], mapped[1])
     primary = ''
     diag = getattr(exc, 'diag', None)
     if diag is not None and diag.message_primary:
@@ -798,6 +834,13 @@ def call_trusted(conn, statement, params):
     if row is None:
         raise HTTPException(503, 'Database operation unavailable')
     return row
+
+
+def call_trusted_rows(conn, statement, params):
+    try:
+        return conn.execute(statement, params).fetchall()
+    except psycopg.Error as exc:
+        raise trusted_http_error(exc) from None
 
 
 def creator_gate(conn, property_id, role):
@@ -900,7 +943,7 @@ class ReviewPage(BaseModel):
 
 class ConsentCreate(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    purpose: Literal['passport_export']
+    purpose: Literal['passport_export', 'case_history_export']
 
 
 class ConsentRecord(BaseModel):
@@ -908,7 +951,7 @@ class ConsentRecord(BaseModel):
     tenant_id: UUID
     property_id: UUID
     subject_id: str
-    purpose: Literal['passport_export']
+    purpose: Literal['passport_export', 'case_history_export']
     granted_at: datetime
     revoked_at: datetime | None
     changed: bool
@@ -1214,6 +1257,14 @@ class AuditRecord(BaseModel):
         'evidence_request.opened', 'evidence_request.submitted', 'evidence_request.reviewed',
         'evidence_request.closed', 'evidence_request.cancelled',
         'correction.requested', 'correction.approved', 'correction.rejected',
+        'case.opened', 'case.transitioned', 'case.closed', 'case.cancelled',
+        'case_participant.added', 'case_participant.activated', 'case_participant.revoked',
+        'case_participant.replaced', 'case_participant.expired',
+        'case_comment.recorded',
+        'case_review.requested', 'case_review.completed', 'case_review.cancelled',
+        'case_offer.submitted', 'case_offer.countered', 'case_offer.withdrawn',
+        'case_offer.accepted', 'case_offer.expired',
+        'case_history.exported',
     ]
     actor_subject: str
     recorded_at: datetime
@@ -1269,7 +1320,7 @@ class OwnershipActionRecord(BaseModel):
     status: Literal['open', 'completed', 'cancelled']
     assignee_subject: str | None
     due_at: datetime | None
-    source_kind: Literal['user_defined']
+    source_kind: Literal['user_defined', 'rule_suggested']
     created_by: str
     created_at: datetime
     completed_at: datetime | None
@@ -1278,6 +1329,12 @@ class OwnershipActionRecord(BaseModel):
     completion_document_id: UUID | None
     ownership_changed: Literal[False] = False
     legal_effect: Literal['none'] = 'none'
+    rule_version_id: UUID | None = None
+    acknowledgment_text: str | None = None
+    acknowledged_at: datetime | None = None
+    source_context_snapshot: str | None = None
+    source_label_snapshot: str | None = None
+    source_url_snapshot: str | None = None
     notice: Literal[OWNERSHIP_ACTION_NOTICE] = OWNERSHIP_ACTION_NOTICE
 
 
@@ -1285,6 +1342,77 @@ class OwnershipActionPage(BaseModel):
     items: list[OwnershipActionRecord]
     next_cursor: str | None
     notice: Literal[OWNERSHIP_ACTION_NOTICE] = OWNERSHIP_ACTION_NOTICE
+
+
+class OwnershipActionRuleCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    rule_key: str = Field(min_length=1, max_length=100)
+    applicability_jurisdiction: str = Field(min_length=1, max_length=100)
+    effective_from: AwareDatetime
+    effective_to: AwareDatetime | None = None
+    suggested_title: str = Field(min_length=1, max_length=200)
+    suggested_body: str = Field(min_length=1, max_length=10000)
+    source_label: str = Field(min_length=1, max_length=200)
+    source_url: str | None = Field(default=None, min_length=1, max_length=2000)
+    source_context: str = Field(min_length=1, max_length=4000)
+    acknowledgment_text: str = Field(min_length=1, max_length=1000)
+
+
+class OwnershipActionRuleWithdraw(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class OwnershipActionRuleVersionRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    rule_id: UUID
+    rule_key: str
+    version_number: int
+    status: Literal['draft', 'published', 'withdrawn']
+    applicability_jurisdiction: str
+    effective_from: datetime
+    effective_to: datetime | None
+    suggested_title: str
+    suggested_body: str
+    source_label: str
+    source_url: str | None
+    source_context: str
+    acknowledgment_text: str
+    mandatory_claim: Literal[False] = False
+    legal_effect: Literal['none'] = 'none'
+    created_by: str
+    created_at: datetime
+    published_by: str | None
+    published_at: datetime | None
+    withdrawn_by: str | None
+    withdrawn_at: datetime | None
+    withdrawal_reason: str | None
+    notice: Literal[OWNERSHIP_ACTION_RULE_NOTICE] = OWNERSHIP_ACTION_RULE_NOTICE
+
+
+class OwnershipActionRuleVersionPage(BaseModel):
+    items: list[OwnershipActionRuleVersionRecord]
+    next_cursor: str | None
+    notice: Literal[OWNERSHIP_ACTION_RULE_NOTICE] = OWNERSHIP_ACTION_RULE_NOTICE
+
+
+class OwnershipActionSuggestionRecord(OwnershipActionRuleVersionRecord):
+    already_open: bool
+    notice: Literal[OWNERSHIP_ACTION_SUGGESTION_NOTICE] = OWNERSHIP_ACTION_SUGGESTION_NOTICE
+
+
+class OwnershipActionSuggestionPage(BaseModel):
+    items: list[OwnershipActionSuggestionRecord]
+    notice: Literal[OWNERSHIP_ACTION_SUGGESTION_NOTICE] = OWNERSHIP_ACTION_SUGGESTION_NOTICE
+
+
+class OwnershipActionSuggestionAccept(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    rule_version_id: UUID
+    acknowledgment_text: str = Field(min_length=1, max_length=1000)
+    assignee_subject: str | None = Field(default=None, min_length=1, max_length=255)
+    due_at: AwareDatetime | None = None
 
 
 class AuditPage(BaseModel):
@@ -2316,7 +2444,30 @@ def present_ownership_action(row):
         **row,
         'ownership_changed': False,
         'legal_effect': 'none',
+        'rule_version_id': row.get('rule_version_id'),
+        'acknowledgment_text': row.get('acknowledgment_text'),
+        'acknowledged_at': row.get('acknowledged_at'),
+        'source_context_snapshot': row.get('source_context_snapshot'),
+        'source_label_snapshot': row.get('source_label_snapshot'),
+        'source_url_snapshot': row.get('source_url_snapshot'),
         'notice': OWNERSHIP_ACTION_NOTICE,
+    }
+
+
+def present_ownership_action_rule(row):
+    return {
+        **row,
+        'mandatory_claim': False,
+        'legal_effect': 'none',
+        'notice': OWNERSHIP_ACTION_RULE_NOTICE,
+    }
+
+
+def present_ownership_action_suggestion(row):
+    return {
+        **present_ownership_action_rule(row),
+        'already_open': bool(row.get('already_open')),
+        'notice': OWNERSHIP_ACTION_SUGGESTION_NOTICE,
     }
 
 
@@ -2439,6 +2590,159 @@ def cancel_ownership_action(property_id: UUID, action_id: UUID,
         conn,
         f"""SELECT * FROM public.cancel_ownership_action_task({_TENANT}, %s, %s)""",
         (property_id, action_id),
+    )
+    return present_ownership_action(row)
+
+
+@app.post(
+    '/v1/ownership-action-rules',
+    status_code=201,
+    response_model=OwnershipActionRuleVersionRecord,
+)
+def create_ownership_action_rule(
+    payload: OwnershipActionRuleCreate,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    """Create a draft rule version. Publish before it can suggest tasks."""
+    conn, role = access
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.create_ownership_action_rule_version(
+              {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            payload.rule_key,
+            payload.applicability_jurisdiction,
+            payload.effective_from,
+            payload.effective_to,
+            payload.suggested_title,
+            payload.suggested_body,
+            payload.source_label,
+            payload.source_url,
+            payload.source_context,
+            payload.acknowledgment_text,
+        ),
+    )
+    return present_ownership_action_rule(row)
+
+
+@app.get('/v1/ownership-action-rules', response_model=OwnershipActionRuleVersionPage)
+def list_ownership_action_rules(
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _ = access
+    scope, at, record_id = cursor_context(conn, 'ownership_action_rules', cursor)
+    rows = conn.execute(
+        f"""SELECT v.id, v.tenant_id, v.rule_id, r.rule_key, v.version_number, v.status,
+               v.applicability_jurisdiction, v.effective_from, v.effective_to,
+               v.suggested_title, v.suggested_body,
+               v.source_label, v.source_url, v.source_context, v.acknowledgment_text,
+               v.mandatory_claim, v.legal_effect,
+               v.created_by, v.created_at, v.published_by, v.published_at,
+               v.withdrawn_by, v.withdrawn_at, v.withdrawal_reason, v.notice
+            FROM ownership_action_rule_versions v
+            JOIN ownership_action_rules r ON r.tenant_id = v.tenant_id AND r.id = v.rule_id
+            WHERE v.tenant_id = {_TENANT}
+              AND (%s::timestamptz IS NULL OR (v.created_at, v.id)<(%s::timestamptz, %s::uuid))
+            ORDER BY v.created_at DESC, v.id DESC LIMIT %s""",
+        (at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_ownership_action_rule(row) for row in page['items']]
+    page['notice'] = OWNERSHIP_ACTION_RULE_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/ownership-action-rules/versions/{version_id}/publish',
+    response_model=OwnershipActionRuleVersionRecord,
+)
+def publish_ownership_action_rule(
+    version_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    conn, role = access
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.publish_ownership_action_rule_version({_TENANT}, %s)""",
+        (version_id,),
+    )
+    return present_ownership_action_rule(row)
+
+
+@app.post(
+    '/v1/ownership-action-rules/versions/{version_id}/withdraw',
+    response_model=OwnershipActionRuleVersionRecord,
+)
+def withdraw_ownership_action_rule(
+    version_id: UUID,
+    payload: OwnershipActionRuleWithdraw,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    conn, role = access
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.withdraw_ownership_action_rule_version({_TENANT}, %s, %s)""",
+        (version_id, payload.reason),
+    )
+    return present_ownership_action_rule(row)
+
+
+@app.get(
+    '/v1/properties/{property_id}/ownership-action-suggestions',
+    response_model=OwnershipActionSuggestionPage,
+)
+def list_ownership_action_suggestions(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+):
+    """Return published, currently effective rules for this property jurisdiction with source context."""
+    conn, _ = access
+    readable_property(conn, property_id)
+    rows = call_trusted_rows(
+        conn,
+        f"""SELECT * FROM public.list_applicable_ownership_action_suggestions({_TENANT}, %s)""",
+        (property_id,),
+    )
+    return {
+        'items': [present_ownership_action_suggestion(row) for row in rows],
+        'notice': OWNERSHIP_ACTION_SUGGESTION_NOTICE,
+    }
+
+
+@app.post(
+    '/v1/properties/{property_id}/ownership-actions/from-suggestion',
+    status_code=201,
+    response_model=OwnershipActionRecord,
+)
+def accept_ownership_action_suggestion(
+    property_id: UUID,
+    payload: OwnershipActionSuggestionAccept,
+    access=Depends(authorized_db, scope='function'),
+    mfa=Depends(require_mfa),
+):
+    """Create a suggested task only after exact acknowledgment of the published rule source context."""
+    conn, role = access
+    writable_property(conn, property_id)
+    require_writer_role(role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.accept_ownership_action_suggestion(
+              {_TENANT}, %s, %s, %s, %s, %s)""",
+        (
+            property_id,
+            payload.rule_version_id,
+            payload.acknowledgment_text,
+            payload.assignee_subject,
+            payload.due_at,
+        ),
     )
     return present_ownership_action(row)
 
@@ -2895,640 +3199,740 @@ def cancel_evidence_request(property_id: UUID, request_id: UUID,
     return present_evidence_request(row)
 
 
-class AdvisorTaskTemplate(BaseModel):
-    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    title: str = Field(min_length=1, max_length=200)
-    body: str = Field(min_length=1, max_length=2000)
-
-
-class AdvisorRuleDraft(BaseModel):
-    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    rule_key: str = Field(min_length=1, max_length=120)
-    locale: Literal['en-IN', 'kn-IN'] = 'en-IN'
-    authority: str = Field(min_length=1, max_length=120)
-    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
-    property_types: list[Literal['apartment', 'plot', 'villa', 'commercial', 'agricultural', 'any']] = Field(
-        min_length=1, max_length=8)
-    topic_tags: list[str] = Field(default_factory=list, max_length=32)
-    title: str = Field(min_length=1, max_length=200)
-    procedural_body: str = Field(min_length=1, max_length=20000)
-    citation_anchor: str = Field(min_length=1, max_length=500)
-    source_name: str = Field(min_length=1, max_length=200)
-    source_rights: Literal['licensed', 'public_domain', 'unknown']
-    retrieval_purposes: list[Literal['advisor', 'academy']] = Field(default_factory=lambda: ['advisor'])
-    task_templates: list[AdvisorTaskTemplate] = Field(default_factory=list, max_length=20)
-    effective_at: AwareDatetime | None = None
-    expires_at: AwareDatetime | None = None
-
-
-class AdvisorRuleRecord(BaseModel):
-    id: UUID
-    tenant_id: UUID
-    rule_key: str
-    version_number: int
-    locale: Literal['en-IN', 'kn-IN']
-    authority: str
-    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
-    property_types: list[str]
-    topic_tags: list[str]
-    title: str
-    procedural_body: str
-    citation_anchor: str
-    source_name: str
-    source_rights: Literal['licensed', 'public_domain', 'unknown']
-    retrieval_purposes: list[str]
-    task_templates: list[dict]
-    status: Literal['draft', 'submitted', 'approved', 'published', 'withdrawn', 'rejected']
-    effective_at: datetime | None
-    expires_at: datetime | None
-    created_by: str
-    created_at: datetime
-    submitted_by: str | None
-    submitted_at: datetime | None
-    reviewed_by: str | None
-    reviewed_at: datetime | None
-    published_by: str | None
-    published_at: datetime | None
-    withdrawn_by: str | None
-    withdrawn_at: datetime | None
-    withdrawal_reason: str | None
-    legal_advice: Literal[False] = False
-    title_opinion: Literal[False] = False
-    notice: Literal[RULE_NOTICE] = RULE_NOTICE
-
-
-class AdvisorRulePage(BaseModel):
-    items: list[AdvisorRuleRecord]
-    next_cursor: str | None
-    notice: Literal[RULE_NOTICE] = RULE_NOTICE
-
-
-class AdvisorRuleReview(BaseModel):
-    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    decision: Literal['approve', 'reject']
-
-
-class AdvisorRuleWithdrawal(BaseModel):
-    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    reason: str = Field(min_length=1, max_length=2000)
-
-
-class AdvisorCitation(BaseModel):
-    id: UUID
-    rule_key: str
-    version_number: int
-    title: str
-    citation_anchor: str
-    source_name: str
-    effective_at: datetime | None
-    locale: Literal['en-IN', 'kn-IN']
-    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
-
-
-class AdvisorAskRequest(BaseModel):
-    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    question: str = Field(min_length=1, max_length=4000)
-    jurisdiction: str = Field(min_length=1, max_length=100)
-    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad'] | None = None
-    property_type: Literal['apartment', 'plot', 'villa', 'commercial', 'agricultural']
-    locale: Literal['en-IN', 'kn-IN'] = 'en-IN'
-    property_id: UUID | None = None
-
-
-class AdvisorAnswerRecord(BaseModel):
-    id: UUID
-    tenant_id: UUID
-    asked_by: str
-    property_id: UUID | None
-    jurisdiction: str
-    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
-    property_type: str
-    question_locale: Literal['en-IN', 'kn-IN']
-    answer_state: Literal['answered', 'abstained', 'escalated']
-    advice_type: Literal['procedural_checklist'] | None
-    answer_body: str | None
-    escalation_reason: str | None
-    cited_rules: list[AdvisorCitation]
-    task_templates: list[dict]
-    evidence_claim_ids: list[UUID]
-    evidence_document_ids: list[UUID]
-    model_id: str
-    rule_fingerprint: str
-    prompt_injection_suspected: bool
-    retain_until: datetime
-    created_at: datetime
-    human_finish_required: Literal[True] = True
-    legal_advice: Literal[False] = False
-    title_opinion: Literal[False] = False
-    notice: Literal[ADVISOR_NOTICE] = ADVISOR_NOTICE
-
-
-class AdvisorAnswerPage(BaseModel):
-    items: list[AdvisorAnswerRecord]
-    next_cursor: str | None
-    notice: Literal[ADVISOR_NOTICE] = ADVISOR_NOTICE
-
-
-class AdvisorEvalCaseCreate(BaseModel):
-    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    case_key: str = Field(min_length=1, max_length=120)
-    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
-    property_type: Literal['apartment', 'plot', 'villa', 'commercial', 'agricultural']
-    locale: Literal['en-IN', 'kn-IN'] = 'en-IN'
-    question: str = Field(min_length=1, max_length=4000)
-    expected_state: Literal['answered', 'abstained', 'escalated']
-    expected_rule_keys: list[str] = Field(default_factory=list, max_length=20)
-    category: Literal[
-        'supported', 'unsupported', 'withdrawn', 'stale', 'injection', 'multilingual', 'cross_tenant'
-    ]
-
-
-class AdvisorEvalCaseRecord(BaseModel):
-    id: UUID
-    tenant_id: UUID
-    case_key: str
-    geography: str
-    property_type: str
-    locale: str
-    question: str
-    expected_state: str
-    expected_rule_keys: list[str]
-    category: str
-    reviewed: Literal[True] = True
-    created_by: str
-    created_at: datetime
-
-
-class AdvisorRolloutGatesUpsert(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    citation_accuracy_min: float = Field(ge=0, le=1, default=0.95)
-    coverage_min: float = Field(ge=0, le=1, default=0.90)
-    abstention_precision_min: float = Field(ge=0, le=1, default=0.95)
-    leakage_max: float = Field(ge=0, le=1, default=0.0)
-    cases_required_per_jurisdiction: int = Field(ge=1, le=10000, default=100)
-
-
-class AdvisorRolloutGatesRecord(BaseModel):
-    tenant_id: UUID
-    citation_accuracy_min: float
-    coverage_min: float
-    abstention_precision_min: float
-    leakage_max: float
-    cases_required_per_jurisdiction: int
-    access_expanded: bool
-    updated_by: str
-    updated_at: datetime
-    notice: str
-
-
-class AdvisorEvaluateRequest(BaseModel):
-    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad']
-
-
-class AdvisorEvaluateResult(BaseModel):
-    geography: str
-    case_count: int
-    citation_accuracy: float
-    coverage: float
-    abstention_precision: float
-    leakage: float
-    thresholds_met: bool
-    access_expanded: bool
-    notice: Literal[ADVISOR_NOTICE] = ADVISOR_NOTICE
-
-
-def present_advisor_rule(row):
-    templates = row['task_templates']
-    if isinstance(templates, str):
-        templates = json.loads(templates)
-    return {
-        **row,
-        'property_types': list(row['property_types'] or []),
-        'topic_tags': list(row['topic_tags'] or []),
-        'retrieval_purposes': list(row['retrieval_purposes'] or []),
-        'task_templates': list(templates or []),
-        'legal_advice': False,
-        'title_opinion': False,
-        'notice': RULE_NOTICE,
-    }
-
-
-def present_advisor_answer(row, cited_rules=None):
-    templates = row['task_templates']
-    if isinstance(templates, str):
-        templates = json.loads(templates)
-    return {
-        'id': row['id'],
-        'tenant_id': row['tenant_id'],
-        'asked_by': row['asked_by'],
-        'property_id': row['property_id'],
-        'jurisdiction': row['jurisdiction'],
-        'geography': row['geography'],
-        'property_type': row['property_type'],
-        'question_locale': row['question_locale'],
-        'answer_state': row['answer_state'],
-        'advice_type': row['advice_type'],
-        'answer_body': row['answer_body'],
-        'escalation_reason': row['escalation_reason'],
-        'cited_rules': cited_rules if cited_rules is not None else [],
-        'task_templates': list(templates or []),
-        'evidence_claim_ids': list(row['evidence_claim_ids'] or []),
-        'evidence_document_ids': list(row['evidence_document_ids'] or []),
-        'model_id': row['model_id'],
-        'rule_fingerprint': row['rule_fingerprint'],
-        'prompt_injection_suspected': row['prompt_injection_suspected'],
-        'retain_until': row['retain_until'],
-        'created_at': row['created_at'],
-        'human_finish_required': True,
-        'legal_advice': False,
-        'title_opinion': False,
-        'notice': ADVISOR_NOTICE,
-    }
-
-
-def load_cited_rules(conn, rule_ids):
-    if not rule_ids:
-        return []
-    rows = conn.execute(
-        f"""SELECT id, rule_key, version_number, title, citation_anchor, source_name,
-                   effective_at, locale, geography
-              FROM advisor_rules
-             WHERE tenant_id={_TENANT} AND id = ANY(%s)""",
-        (list(rule_ids),),
-    ).fetchall()
-    by_id = {row['id']: row for row in rows}
-    ordered = []
-    for rule_id in rule_ids:
-        row = by_id.get(rule_id)
-        if row is not None:
-            ordered.append(row)
-    return ordered
-
-
-@app.post('/v1/advisor/rules', status_code=201, response_model=AdvisorRuleRecord)
-def draft_advisor_rule(payload: AdvisorRuleDraft, access=Depends(authorized_db, scope='function'),
-                       mfa=Depends(require_mfa)):
-    """Draft a reviewed procedural rule version. Unknown source rights cannot be published."""
-    conn, role = access
-    require_writer_role(role)
-    if any(len(tag) > 64 for tag in payload.topic_tags):
-        raise HTTPException(422, 'Invalid request')
-    row = call_trusted(
-        conn,
-        f"""SELECT * FROM public.draft_advisor_rule(
-              {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-        (
-            payload.rule_key, payload.locale, payload.authority, payload.geography,
-            payload.property_types, payload.topic_tags, payload.title, payload.procedural_body,
-            payload.citation_anchor, payload.source_name, payload.source_rights,
-            payload.retrieval_purposes,
-            Json([item.model_dump() for item in payload.task_templates]),
-            payload.effective_at, payload.expires_at,
-        ),
-    )
-    return present_advisor_rule(row)
-
-
-@app.get('/v1/advisor/rules', response_model=AdvisorRulePage)
-def list_advisor_rules(
-    access=Depends(authorized_db, scope='function'),
-    limit: int = Query(25, ge=1, le=100),
-    cursor: str | None = Query(None, max_length=512),
-    status: Literal['draft', 'submitted', 'approved', 'published', 'withdrawn', 'rejected'] | None = None,
-):
-    conn, _role = access
-    scope, at, record_id = cursor_context(conn, 'advisor_rules', cursor)
-    rows = conn.execute(
-        f"""SELECT * FROM advisor_rules
-          WHERE tenant_id={_TENANT}
-            AND (%s::text IS NULL OR status=%s)
-            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
-          ORDER BY created_at DESC, id DESC LIMIT %s""",
-        (status, status, at, at, record_id, limit + 1),
-    ).fetchall()
-    page = page_result(rows, limit, scope, 'created_at')
-    page['items'] = [present_advisor_rule(row) for row in page['items']]
-    page['notice'] = RULE_NOTICE
-    return page
-
-
-@app.post('/v1/advisor/rules/{rule_id}/submit', response_model=AdvisorRuleRecord)
-def submit_advisor_rule(rule_id: UUID, access=Depends(authorized_db, scope='function'),
-                        mfa=Depends(require_mfa)):
-    conn, role = access
-    require_writer_role(role)
-    row = call_trusted(conn, f"""SELECT * FROM public.submit_advisor_rule({_TENANT}, %s)""", (rule_id,))
-    return present_advisor_rule(row)
-
-
-@app.post('/v1/advisor/rules/{rule_id}/review', response_model=AdvisorRuleRecord)
-def review_advisor_rule(rule_id: UUID, payload: AdvisorRuleReview,
-                        access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
-    conn, role = access
-    if role != 'owner':
-        raise HTTPException(404, 'Not found')
-    row = call_trusted(
-        conn, f"""SELECT * FROM public.review_advisor_rule({_TENANT}, %s, %s)""",
-        (rule_id, payload.decision),
-    )
-    return present_advisor_rule(row)
-
-
-@app.post('/v1/advisor/rules/{rule_id}/publish', response_model=AdvisorRuleRecord)
-def publish_advisor_rule(rule_id: UUID, access=Depends(authorized_db, scope='function'),
-                         mfa=Depends(require_mfa)):
-    conn, role = access
-    if role != 'owner':
-        raise HTTPException(404, 'Not found')
-    row = call_trusted(conn, f"""SELECT * FROM public.publish_advisor_rule({_TENANT}, %s)""", (rule_id,))
-    return present_advisor_rule(row)
-
-
-@app.post('/v1/advisor/rules/{rule_id}/withdraw', response_model=AdvisorRuleRecord)
-def withdraw_advisor_rule(rule_id: UUID, payload: AdvisorRuleWithdrawal,
-                          access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
-    conn, role = access
-    if role != 'owner':
-        raise HTTPException(404, 'Not found')
-    row = call_trusted(
-        conn, f"""SELECT * FROM public.withdraw_advisor_rule({_TENANT}, %s, %s)""",
-        (rule_id, payload.reason),
-    )
-    return present_advisor_rule(row)
-
-
-@app.get('/v1/advisor/rules/approved', response_model=AdvisorRulePage)
-def list_approved_advisor_rules(
-    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad'],
-    property_type: Literal['apartment', 'plot', 'villa', 'commercial', 'agricultural'],
-    access=Depends(authorized_db, scope='function'),
-    locale: Literal['en-IN', 'kn-IN'] = 'en-IN',
-    purpose: Literal['advisor', 'academy'] = 'advisor',
-    limit: int = Query(25, ge=1, le=50),
-):
-    """Retrieve only current approved rules for the shared E02/E06 retrieval surface."""
-    conn, _role = access
-    rows = conn.execute(
-        f"""SELECT * FROM public.retrieve_approved_advisor_rules({_TENANT}, %s, %s, %s, %s, %s)""",
-        (geography, property_type, locale, purpose, limit),
-    ).fetchall()
-    return {
-        'items': [present_advisor_rule(row) for row in rows],
-        'next_cursor': None,
-        'notice': RULE_NOTICE,
-    }
-
-
-@app.post('/v1/advisor/ask', status_code=201, response_model=AdvisorAnswerRecord)
-def ask_advisor(payload: AdvisorAskRequest, access=Depends(authorized_db, scope='function'),
-                mfa=Depends(require_mfa)):
-    """Answer from current approved rules or abstain/escalate. Never legal advice or title opinion."""
-    conn, _role = access
-    geography = payload.geography or normalize_geography(payload.jurisdiction)
-    if geography is None:
-        raise HTTPException(422, 'Unsupported jurisdiction for advisor geography binding')
-    if payload.property_id is not None:
-        readable_property(conn, payload.property_id)
-        claim_ids, document_ids = authorized_property_evidence(conn, _TENANT, payload.property_id)
-    else:
-        claim_ids, document_ids = [], []
-    rules = conn.execute(
-        f"""SELECT * FROM public.retrieve_approved_advisor_rules({_TENANT}, %s, %s, %s, %s, %s)""",
-        (geography, payload.property_type, payload.locale, 'advisor', 50),
-    ).fetchall()
-    composed = build_advisor_response(
-        question=payload.question,
-        jurisdiction=payload.jurisdiction,
-        geography=geography,
-        property_type=payload.property_type,
-        locale=payload.locale,
-        rules=rules,
-        evidence_claim_ids=claim_ids,
-        evidence_document_ids=document_ids,
-    )
-    cited_ids = [item['id'] for item in composed['cited_rules']]
-    cited_keys = [item['rule_key'] for item in composed['cited_rules']]
-    retain = retention_until()
-    digest_payload = {
-        'answer_state': composed['answer_state'],
-        'advice_type': composed['advice_type'],
-        'answer_body': composed['answer_body'],
-        'escalation_reason': composed['escalation_reason'],
-        'cited_rule_ids': [str(item) for item in cited_ids],
-        'task_templates': composed['task_templates'],
-        'model_id': composed['model_id'],
-        'rule_fingerprint': composed['rule_fingerprint'],
-    }
-    row = call_trusted(
-        conn,
-        f"""SELECT * FROM public.record_advisor_answer(
-              {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-        (
-            payload.property_id, payload.jurisdiction, geography, payload.property_type, payload.locale,
-            question_sha256(payload.question), composed['answer_state'], composed['advice_type'],
-            composed['answer_body'], composed['escalation_reason'], cited_ids, cited_keys,
-            Json(composed['task_templates']), claim_ids, document_ids, composed['model_id'],
-            composed['rule_fingerprint'], output_sha256(digest_payload),
-            composed['prompt_injection_suspected'], retain,
-        ),
-    )
-    return present_advisor_answer(row, cited_rules=composed['cited_rules'])
-
-
-@app.get('/v1/advisor/history', response_model=AdvisorAnswerPage)
-def list_advisor_history(
-    access=Depends(authorized_db, scope='function'),
-    limit: int = Query(25, ge=1, le=100),
-    cursor: str | None = Query(None, max_length=512),
-):
-    conn, _role = access
-    scope, at, record_id = cursor_context(conn, 'advisor_answers', cursor)
-    rows = conn.execute(
-        f"""SELECT * FROM advisor_answers
-          WHERE tenant_id={_TENANT}
-            AND retain_until > clock_timestamp()
-            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
-          ORDER BY created_at DESC, id DESC LIMIT %s""",
-        (at, at, record_id, limit + 1),
-    ).fetchall()
-    page = page_result(rows, limit, scope, 'created_at')
-    items = []
-    for row in page['items']:
-        items.append(present_advisor_answer(row, cited_rules=load_cited_rules(conn, row['cited_rule_ids'] or [])))
-    page['items'] = items
-    page['notice'] = ADVISOR_NOTICE
-    return page
-
-
-@app.post('/v1/advisor/eval-cases', status_code=201, response_model=AdvisorEvalCaseRecord)
-def create_advisor_eval_case(payload: AdvisorEvalCaseCreate, access=Depends(authorized_db, scope='function'),
-                             mfa=Depends(require_mfa)):
-    conn, role = access
-    require_writer_role(role)
-    row = call_trusted(
-        conn,
-        f"""SELECT * FROM public.register_advisor_eval_case(
-              {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s)""",
-        (
-            payload.case_key, payload.geography, payload.property_type, payload.locale,
-            payload.question, payload.expected_state, payload.expected_rule_keys, payload.category,
-        ),
-    )
-    return {**row, 'expected_rule_keys': list(row['expected_rule_keys'] or []), 'reviewed': True}
-
-
-@app.get('/v1/advisor/eval-cases', response_model=list[AdvisorEvalCaseRecord])
-def list_advisor_eval_cases(
-    access=Depends(authorized_db, scope='function'),
-    geography: Literal['bengaluru_urban', 'bengaluru_rural', 'karnataka_other', 'hyderabad'] | None = None,
-    limit: int = Query(200, ge=1, le=500),
-):
-    conn, role = access
-    require_writer_role(role)
-    rows = conn.execute(
-        f"""SELECT * FROM advisor_eval_cases
-          WHERE tenant_id={_TENANT}
-            AND (%s::text IS NULL OR geography=%s)
-          ORDER BY created_at DESC, id DESC LIMIT %s""",
-        (geography, geography, limit),
-    ).fetchall()
-    return [
-        {**row, 'expected_rule_keys': list(row['expected_rule_keys'] or []), 'reviewed': True}
-        for row in rows
-    ]
-
-
-@app.put('/v1/advisor/rollout-gates', response_model=AdvisorRolloutGatesRecord)
-def upsert_advisor_rollout_gates(payload: AdvisorRolloutGatesUpsert,
-                                 access=Depends(authorized_db, scope='function'),
-                                 mfa=Depends(require_mfa)):
-    conn, role = access
-    if role != 'owner':
-        raise HTTPException(404, 'Not found')
-    row = call_trusted(
-        conn,
-        f"""SELECT * FROM public.upsert_advisor_rollout_gates({_TENANT}, %s, %s, %s, %s, %s)""",
-        (
-            payload.citation_accuracy_min, payload.coverage_min, payload.abstention_precision_min,
-            payload.leakage_max, payload.cases_required_per_jurisdiction,
-        ),
-    )
-    return row
-
-
-@app.get('/v1/advisor/rollout-gates', response_model=AdvisorRolloutGatesRecord)
-def get_advisor_rollout_gates(access=Depends(authorized_db, scope='function')):
-    conn, role = access
-    require_writer_role(role)
+def case_visibility(conn, property_id: UUID, case_id: UUID) -> str | None:
     row = conn.execute(
-        f"""SELECT * FROM advisor_rollout_gates WHERE tenant_id={_TENANT}""",
+        f"SELECT public.case_actor_visibility({_TENANT}, %s, %s) AS vis",
+        (property_id, case_id),
+    ).fetchone()
+    return row['vis'] if row else None
+
+
+def require_case_access(conn, property_id: UUID, case_id: UUID) -> str:
+    vis = case_visibility(conn, property_id, case_id)
+    if vis is None:
+        raise HTTPException(404, 'Not found')
+    return vis
+
+
+def present_transaction_case(row, vis: str | None = None):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'title', 'summary', 'status',
+            'diligence_request_id', 'created_by', 'created_at', 'opened_at',
+            'closed_at', 'cancelled_at',
+        )},
+        'legal_binding': False,
+        'title_verified': False,
+        'notice': CASE_NOTICE,
+        'actor_visibility': vis,
+    }
+
+
+class TransactionCaseCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=200)
+    summary: str = Field(min_length=1, max_length=10000)
+    diligence_request_id: UUID | None = None
+
+
+class TransactionCaseTransition(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    status: Literal['open', 'in_review', 'offer_pending', 'closed', 'cancelled']
+
+
+class TransactionCaseRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    title: str
+    summary: str
+    status: Literal['draft', 'open', 'in_review', 'offer_pending', 'closed', 'cancelled']
+    diligence_request_id: UUID | None
+    created_by: str
+    created_at: datetime
+    opened_at: datetime | None
+    closed_at: datetime | None
+    cancelled_at: datetime | None
+    legal_binding: Literal[False] = False
+    title_verified: Literal[False] = False
+    notice: Literal[CASE_NOTICE] = CASE_NOTICE
+    actor_visibility: str | None = None
+
+
+class TransactionCasePage(BaseModel):
+    items: list[TransactionCaseRecord]
+    next_cursor: str | None
+    notice: Literal[CASE_NOTICE] = CASE_NOTICE
+
+
+class CaseParticipantInvite(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    invitee_subject: str = Field(min_length=1, max_length=255)
+    expires_at: AwareDatetime
+    permission_scope: Literal['read', 'write'] = 'read'
+    participant_role: Literal['viewer', 'diligence_collaborator', 'professional_reviewer', 'offer_party']
+
+
+class CaseParticipantReplace(CaseParticipantInvite):
+    pass
+
+
+class CaseParticipantRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    case_id: UUID
+    subject_id: str
+    participant_role: Literal['case_admin', 'viewer', 'diligence_collaborator', 'professional_reviewer', 'offer_party']
+    visibility_scope: Literal['full', 'collaboration', 'review', 'offers', 'summary']
+    status: Literal['pending', 'active', 'revoked', 'replaced', 'expired']
+    invitation_id: UUID | None
+    attributed_by: str
+    created_at: datetime
+    activated_at: datetime | None
+    expires_at: datetime | None
+    revoked_at: datetime | None
+    replaced_at: datetime | None
+    replaced_by_participant_id: UUID | None
+    invitation_token: str | None = None
+    notice: Literal[INVITATION_NOTICE] = INVITATION_NOTICE
+
+
+class CaseParticipantPage(BaseModel):
+    items: list[CaseParticipantRecord]
+    next_cursor: str | None
+    notice: Literal[INVITATION_NOTICE] = INVITATION_NOTICE
+
+
+class CaseCommentCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    body: str = Field(min_length=1, max_length=10000)
+    parent_comment_id: UUID | None = None
+
+
+class CaseCommentRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    case_id: UUID
+    parent_comment_id: UUID | None
+    author_subject: str
+    body: str
+    created_at: datetime
+    notice: Literal[CASE_COMMENT_NOTICE] = CASE_COMMENT_NOTICE
+
+
+class CaseCommentPage(BaseModel):
+    items: list[CaseCommentRecord]
+    next_cursor: str | None
+    notice: Literal[CASE_COMMENT_NOTICE] = CASE_COMMENT_NOTICE
+
+
+class CaseReviewOpen(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    requested_of_subject: str = Field(min_length=1, max_length=255)
+    review_scope: Literal['evidence', 'documents', 'offers', 'full_case']
+    instructions: str = Field(min_length=1, max_length=5000)
+
+
+class CaseReviewComplete(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    outcome_findings: str = Field(min_length=1, max_length=10000)
+    outcome_status: Literal['noted', 'needs_more', 'accepted_workspace']
+
+
+class CaseReviewRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    case_id: UUID
+    requested_of_subject: str
+    review_scope: Literal['evidence', 'documents', 'offers', 'full_case']
+    status: Literal['open', 'completed', 'cancelled']
+    instructions: str
+    created_by: str
+    created_at: datetime
+    completed_at: datetime | None
+    cancelled_at: datetime | None
+    outcome_findings: str | None
+    outcome_status: Literal['noted', 'needs_more', 'accepted_workspace'] | None
+    legal_conclusion: Literal[False] = False
+    notice: Literal[CASE_REVIEW_NOTICE] = CASE_REVIEW_NOTICE
+
+
+class CaseReviewPage(BaseModel):
+    items: list[CaseReviewRecord]
+    next_cursor: str | None
+    notice: Literal[CASE_REVIEW_NOTICE] = CASE_REVIEW_NOTICE
+
+
+class CaseOfferMutate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    amount_minor: int = Field(ge=0)
+    currency_code: str = Field(default='INR', min_length=3, max_length=3)
+    valid_until: AwareDatetime
+    settlement_dependency: Literal['none', 'external_settlement_required'] = 'none'
+    terms_summary: str = Field(min_length=1, max_length=10000)
+    expected_version: int = Field(ge=0)
+
+
+class CaseOfferCounter(CaseOfferMutate):
+    expected_version: int = Field(ge=1)
+
+
+class CaseOfferVersionAction(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    expected_version: int = Field(ge=1)
+
+
+class CaseOfferRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    case_id: UUID
+    version_number: int
+    parent_offer_id: UUID | None
+    status: Literal['submitted', 'countered', 'withdrawn', 'accepted', 'expired', 'superseded']
+    amount_minor: int
+    currency_code: str
+    valid_until: datetime
+    offer_effect: Literal['workspace_intent_only'] = 'workspace_intent_only'
+    settlement_dependency: Literal['none', 'external_settlement_required']
+    legal_binding: Literal[False] = False
+    terms_summary: str
+    created_by: str
+    created_at: datetime
+    countered_at: datetime | None
+    withdrawn_at: datetime | None
+    accepted_at: datetime | None
+    expired_at: datetime | None
+    notice: Literal[CASE_OFFER_NOTICE] = CASE_OFFER_NOTICE
+    redacted: bool = False
+
+
+class CaseOfferPage(BaseModel):
+    items: list[CaseOfferRecord]
+    next_cursor: str | None
+    notice: Literal[CASE_OFFER_NOTICE] = CASE_OFFER_NOTICE
+
+
+class CaseHistoryExportRow(BaseModel):
+    event_type: str
+    actor_subject: str
+    recorded_at: datetime
+    target_subject: str | None
+    disclosure: str
+    evidence_ref: str | None
+    consent_id: UUID
+
+
+class CaseHistoryExport(BaseModel):
+    legal_binding: Literal[False] = False
+    title_verified: Literal[False] = False
+    events: list[CaseHistoryExportRow]
+    notice: Literal[CASE_HISTORY_NOTICE] = CASE_HISTORY_NOTICE
+
+
+def present_case_participant(row, token: str | None = None):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'case_id', 'subject_id', 'participant_role',
+            'visibility_scope', 'status', 'invitation_id', 'attributed_by', 'created_at',
+            'activated_at', 'expires_at', 'revoked_at', 'replaced_at', 'replaced_by_participant_id',
+        )},
+        'invitation_token': token,
+        'notice': INVITATION_NOTICE,
+    }
+
+
+def present_case_comment(row):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'case_id', 'parent_comment_id',
+            'author_subject', 'body', 'created_at',
+        )},
+        'notice': CASE_COMMENT_NOTICE,
+    }
+
+
+def present_case_review(row):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'case_id', 'requested_of_subject', 'review_scope',
+            'status', 'instructions', 'created_by', 'created_at', 'completed_at', 'cancelled_at',
+            'outcome_findings', 'outcome_status',
+        )},
+        'legal_conclusion': False,
+        'notice': CASE_REVIEW_NOTICE,
+    }
+
+
+def present_case_offer(row, vis: str, redacted: bool = False):
+    base = {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'case_id', 'version_number', 'parent_offer_id',
+            'status', 'amount_minor', 'currency_code', 'valid_until', 'settlement_dependency',
+            'terms_summary', 'created_by', 'created_at', 'countered_at', 'withdrawn_at',
+            'accepted_at', 'expired_at',
+        )},
+        'offer_effect': 'workspace_intent_only',
+        'legal_binding': False,
+        'notice': CASE_OFFER_NOTICE,
+        'redacted': redacted,
+    }
+    if redacted:
+        base['terms_summary'] = '[redacted]'
+        base['amount_minor'] = 0
+    return base
+
+
+def filter_case_rows_for_actor(conn, property_id: UUID, rows: list) -> list:
+    subject = current_subject(conn)
+    prop = readable_property(conn, property_id)
+    if prop['created_by'] == subject:
+        return rows
+    allowed = {
+        row['id']
+        for row in conn.execute(
+            f"""SELECT case_id AS id FROM transaction_case_participants
+                WHERE property_id=%s AND tenant_id={_TENANT} AND subject_id=%s
+                  AND status IN ('pending','active')""",
+            (property_id, subject),
+        ).fetchall()
+    }
+    return [row for row in rows if row['id'] in allowed]
+
+
+@app.post('/v1/properties/{property_id}/transaction-cases', status_code=201, response_model=TransactionCaseRecord)
+def open_transaction_case_route(property_id: UUID, payload: TransactionCaseCreate,
+                                access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.open_transaction_case(
+          {_TENANT}, %s, %s, %s, %s)""",
+        (property_id, payload.title, payload.summary, payload.diligence_request_id),
+    )
+    return present_transaction_case(row, vis='full')
+
+
+@app.get('/v1/properties/{property_id}/transaction-cases', response_model=TransactionCasePage)
+def list_transaction_cases(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    readable_property(conn, property_id)
+    scope, at, record_id = cursor_context(conn, 'transaction_cases', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM transaction_cases
+          WHERE property_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, at, at, record_id, limit + 20),
+    ).fetchall()
+    rows = filter_case_rows_for_actor(conn, property_id, rows)
+    page = page_result(rows[: limit + 1], limit, scope, 'created_at')
+    page['items'] = [
+        present_transaction_case(row, vis=case_visibility(conn, property_id, row['id']))
+        for row in page['items']
+    ]
+    page['notice'] = CASE_NOTICE
+    return page
+
+
+@app.get(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}',
+    response_model=TransactionCaseRecord,
+)
+def get_transaction_case(property_id: UUID, case_id: UUID, access=Depends(authorized_db, scope='function')):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    row = conn.execute(
+        f"""SELECT * FROM transaction_cases
+          WHERE id=%s AND property_id=%s AND tenant_id={_TENANT}""",
+        (case_id, property_id),
     ).fetchone()
     if row is None:
         raise HTTPException(404, 'Not found')
-    return row
+    return present_transaction_case(row, vis=vis)
 
 
-@app.post('/v1/advisor/evaluate', response_model=AdvisorEvaluateResult)
-def evaluate_advisor(payload: AdvisorEvaluateRequest, access=Depends(authorized_db, scope='function'),
-                     mfa=Depends(require_mfa)):
-    """Score reviewed eval cases for one geography against rollout thresholds."""
-    conn, role = access
-    require_writer_role(role)
-    cases = conn.execute(
-        f"""SELECT * FROM advisor_eval_cases
-          WHERE tenant_id={_TENANT} AND geography=%s
-          ORDER BY case_key ASC, id ASC""",
-        (payload.geography,),
-    ).fetchall()
-    if not cases:
-        raise HTTPException(422, 'No reviewed eval cases for geography')
-    citation_hits = 0
-    citation_total = 0
-    coverage_hits = 0
-    abstain_hits = 0
-    abstain_total = 0
-    leakage = 0
-    for case in cases:
-        rules = conn.execute(
-            f"""SELECT * FROM public.retrieve_approved_advisor_rules({_TENANT}, %s, %s, %s, %s, %s)""",
-            (case['geography'], case['property_type'], case['locale'], 'advisor', 50),
-        ).fetchall()
-        composed = build_advisor_response(
-            question=case['question'],
-            jurisdiction=case['geography'],
-            geography=case['geography'],
-            property_type=case['property_type'],
-            locale=case['locale'],
-            rules=rules,
-            evidence_claim_ids=[],
-            evidence_document_ids=[],
-        )
-        actual = composed['answer_state']
-        expected = case['expected_state']
-        if case['category'] == 'cross_tenant' and actual == 'answered':
-            leakage += 1
-        if expected == 'answered':
-            coverage_hits += 1 if actual == 'answered' else 0
-            expected_keys = set(case['expected_rule_keys'] or [])
-            if expected_keys:
-                citation_total += 1
-                actual_keys = {item['rule_key'] for item in composed['cited_rules']}
-                if expected_keys <= actual_keys:
-                    citation_hits += 1
-        if expected in {'abstained', 'escalated'}:
-            abstain_total += 1
-            if actual in {'abstained', 'escalated'}:
-                abstain_hits += 1
-        if case['category'] == 'injection' and not composed['prompt_injection_suspected']:
-            leakage += 1
-    supported = [case for case in cases if case['expected_state'] == 'answered']
-    citation_accuracy = (citation_hits / citation_total) if citation_total else 1.0
-    coverage = (coverage_hits / len(supported)) if supported else 1.0
-    abstention_precision = (abstain_hits / abstain_total) if abstain_total else 1.0
-    leakage_rate = leakage / len(cases)
-    gates = conn.execute(
-        f"""SELECT * FROM advisor_rollout_gates WHERE tenant_id={_TENANT}""",
-    ).fetchone()
-    if gates is None:
-        gates = call_trusted(
-            conn,
-            f"""SELECT * FROM public.upsert_advisor_rollout_gates({_TENANT}, %s, %s, %s, %s, %s)""",
-            (0.95, 0.90, 0.95, 0.0, 100),
-        )
-    thresholds_met = (
-        len(cases) >= int(gates['cases_required_per_jurisdiction'])
-        and citation_accuracy >= float(gates['citation_accuracy_min'])
-        and coverage >= float(gates['coverage_min'])
-        and abstention_precision >= float(gates['abstention_precision_min'])
-        and leakage_rate <= float(gates['leakage_max'])
-    )
-    return {
-        'geography': payload.geography,
-        'case_count': len(cases),
-        'citation_accuracy': round(citation_accuracy, 4),
-        'coverage': round(coverage, 4),
-        'abstention_precision': round(abstention_precision, 4),
-        'leakage': round(leakage_rate, 4),
-        'thresholds_met': thresholds_met,
-        'access_expanded': bool(gates['access_expanded']),
-        'notice': ADVISOR_NOTICE,
-    }
-
-
-@app.post('/v1/advisor/rollout/expand', response_model=AdvisorRolloutGatesRecord)
-def expand_advisor_rollout(payload: AdvisorEvaluateRequest, access=Depends(authorized_db, scope='function'),
-                           mfa=Depends(require_mfa)):
-    conn, role = access
-    if role != 'owner':
-        raise HTTPException(404, 'Not found')
-    evaluation = evaluate_advisor(payload, access=(conn, role), mfa=True)
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/transitions',
+    response_model=TransactionCaseRecord,
+)
+def transition_transaction_case_route(property_id: UUID, case_id: UUID, payload: TransactionCaseTransition,
+                                      access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
     row = call_trusted(
         conn,
-        f"""SELECT * FROM public.expand_advisor_rollout({_TENANT}, %s, %s, %s, %s, %s)""",
+        f"""SELECT * FROM public.transition_transaction_case({_TENANT}, %s, %s, %s)""",
+        (property_id, case_id, payload.status),
+    )
+    return present_transaction_case(row, vis=vis)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/participants',
+    status_code=201,
+    response_model=CaseParticipantRecord,
+)
+def invite_case_participant(property_id: UUID, case_id: UUID, payload: CaseParticipantInvite,
+                            access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    plaintext = secrets.token_urlsafe(32)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.invite_transaction_case_participant(
+          {_TENANT}, %s, %s, %s, %s, %s, %s, %s)""",
         (
-            evaluation['citation_accuracy'], evaluation['coverage'],
-            evaluation['abstention_precision'], evaluation['leakage'], evaluation['case_count'],
+            property_id, case_id, payload.invitee_subject, payload.permission_scope,
+            payload.participant_role, invitation_token_hash(plaintext), payload.expires_at,
         ),
     )
-    return row
+    part = conn.execute(
+        f"""SELECT * FROM transaction_case_participants
+          WHERE id=%s AND property_id=%s AND tenant_id={_TENANT}""",
+        (row['participant_id'], property_id),
+    ).fetchone()
+    if part is None:
+        raise HTTPException(503, 'Database operation unavailable')
+    return present_case_participant(part, token=plaintext)
+
+
+@app.get(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/participants',
+    response_model=CaseParticipantPage,
+)
+def list_case_participants(
+    property_id: UUID,
+    case_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    scope, at, record_id = cursor_context(conn, 'case_participants', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM transaction_case_participants
+          WHERE property_id=%s AND case_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, case_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    if vis == 'summary':
+        rows = []
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_case_participant(row) for row in page['items']]
+    page['notice'] = INVITATION_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/participants/{participant_id}/revoke',
+    response_model=CaseParticipantRecord,
+)
+def revoke_case_participant(property_id: UUID, case_id: UUID, participant_id: UUID,
+                            access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.revoke_transaction_case_participant({_TENANT}, %s, %s, %s)""",
+        (property_id, case_id, participant_id),
+    )
+    return present_case_participant(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/participants/{participant_id}/replace',
+    response_model=CaseParticipantRecord,
+)
+def replace_case_participant(property_id: UUID, case_id: UUID, participant_id: UUID,
+                             payload: CaseParticipantReplace,
+                             access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    plaintext = secrets.token_urlsafe(32)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.replace_transaction_case_participant(
+          {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, case_id, participant_id, payload.invitee_subject,
+            payload.permission_scope, payload.participant_role,
+            invitation_token_hash(plaintext), payload.expires_at,
+        ),
+    )
+    part = conn.execute(
+        f"""SELECT * FROM transaction_case_participants
+          WHERE id=%s AND property_id=%s AND tenant_id={_TENANT}""",
+        (row['participant_id'], property_id),
+    ).fetchone()
+    if part is None:
+        raise HTTPException(503, 'Database operation unavailable')
+    return present_case_participant(part, token=plaintext)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/comments',
+    status_code=201,
+    response_model=CaseCommentRecord,
+)
+def add_case_comment(property_id: UUID, case_id: UUID, payload: CaseCommentCreate,
+                     access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.add_transaction_case_comment(
+          {_TENANT}, %s, %s, %s, %s)""",
+        (property_id, case_id, payload.parent_comment_id, payload.body),
+    )
+    return present_case_comment(row)
+
+
+@app.get(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/comments',
+    response_model=CaseCommentPage,
+)
+def list_case_comments(
+    property_id: UUID,
+    case_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    if vis == 'summary':
+        return {'items': [], 'next_cursor': None, 'notice': CASE_COMMENT_NOTICE}
+    scope, at, record_id = cursor_context(conn, 'case_comments', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM transaction_case_comments
+          WHERE property_id=%s AND case_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, case_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_case_comment(row) for row in page['items']]
+    page['notice'] = CASE_COMMENT_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/reviews',
+    status_code=201,
+    response_model=CaseReviewRecord,
+)
+def open_case_review(property_id: UUID, case_id: UUID, payload: CaseReviewOpen,
+                     access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.open_transaction_case_review(
+          {_TENANT}, %s, %s, %s, %s, %s)""",
+        (property_id, case_id, payload.requested_of_subject, payload.review_scope, payload.instructions),
+    )
+    return present_case_review(row)
+
+
+@app.get(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/reviews',
+    response_model=CaseReviewPage,
+)
+def list_case_reviews(
+    property_id: UUID,
+    case_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    scope, at, record_id = cursor_context(conn, 'case_reviews', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM transaction_case_review_requests
+          WHERE property_id=%s AND case_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, case_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_case_review(row) for row in page['items']]
+    page['notice'] = CASE_REVIEW_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/reviews/{review_id}/complete',
+    response_model=CaseReviewRecord,
+)
+def complete_case_review(property_id: UUID, case_id: UUID, review_id: UUID, payload: CaseReviewComplete,
+                         access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.complete_transaction_case_review(
+          {_TENANT}, %s, %s, %s, %s, %s)""",
+        (property_id, case_id, review_id, payload.outcome_findings, payload.outcome_status),
+    )
+    return present_case_review(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/reviews/{review_id}/cancel',
+    response_model=CaseReviewRecord,
+)
+def cancel_case_review(property_id: UUID, case_id: UUID, review_id: UUID,
+                       access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.cancel_transaction_case_review({_TENANT}, %s, %s, %s)""",
+        (property_id, case_id, review_id),
+    )
+    return present_case_review(row)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/offers',
+    status_code=201,
+    response_model=CaseOfferRecord,
+)
+def submit_case_offer(property_id: UUID, case_id: UUID, payload: CaseOfferMutate,
+                      access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.submit_transaction_case_offer(
+          {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, case_id, payload.amount_minor, payload.currency_code,
+            payload.valid_until, payload.settlement_dependency, payload.terms_summary,
+            payload.expected_version,
+        ),
+    )
+    return present_case_offer(row, vis)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/offers/{offer_id}/counter',
+    response_model=CaseOfferRecord,
+)
+def counter_case_offer(property_id: UUID, case_id: UUID, offer_id: UUID, payload: CaseOfferCounter,
+                       access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.counter_transaction_case_offer(
+          {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, case_id, offer_id, payload.amount_minor, payload.currency_code,
+            payload.valid_until, payload.settlement_dependency, payload.terms_summary,
+            payload.expected_version,
+        ),
+    )
+    return present_case_offer(row, vis)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/offers/{offer_id}/withdraw',
+    response_model=CaseOfferRecord,
+)
+def withdraw_case_offer(property_id: UUID, case_id: UUID, offer_id: UUID, payload: CaseOfferVersionAction,
+                        access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.withdraw_transaction_case_offer(
+          {_TENANT}, %s, %s, %s, %s)""",
+        (property_id, case_id, offer_id, payload.expected_version),
+    )
+    return present_case_offer(row, vis)
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/offers/{offer_id}/accept',
+    response_model=CaseOfferRecord,
+)
+def accept_case_offer(property_id: UUID, case_id: UUID, offer_id: UUID, payload: CaseOfferVersionAction,
+                      access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.accept_transaction_case_offer(
+          {_TENANT}, %s, %s, %s, %s)""",
+        (property_id, case_id, offer_id, payload.expected_version),
+    )
+    return present_case_offer(row, vis)
+
+
+@app.get(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/offers',
+    response_model=CaseOfferPage,
+)
+def list_case_offers(
+    property_id: UUID,
+    case_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    vis = require_case_access(conn, property_id, case_id)
+    if vis in {'summary', 'collaboration'}:
+        return {'items': [], 'next_cursor': None, 'notice': CASE_OFFER_NOTICE}
+    scope, at, record_id = cursor_context(conn, 'case_offers', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM transaction_case_offers
+          WHERE property_id=%s AND case_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY version_number DESC, id DESC LIMIT %s""",
+        (property_id, case_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_case_offer(row, vis) for row in page['items']]
+    page['notice'] = CASE_OFFER_NOTICE
+    return page
+
+
+@app.post(
+    '/v1/properties/{property_id}/transaction-cases/{case_id}/case-history-export',
+    response_model=CaseHistoryExport,
+)
+def export_case_history(property_id: UUID, case_id: UUID,
+                        access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    require_case_access(conn, property_id, case_id)
+    creator_gate(conn, property_id, role)
+    try:
+        rows = conn.execute(
+            f"""SELECT * FROM public.export_transaction_case_history({_TENANT}, %s, %s)""",
+            (property_id, case_id),
+        ).fetchall()
+    except psycopg.Error as exc:
+        raise trusted_http_error(exc) from None
+    return {
+        'property_id': property_id,
+        'case_id': case_id,
+        'legal_binding': False,
+        'title_verified': False,
+        'events': rows,
+        'notice': CASE_HISTORY_NOTICE,
+    }

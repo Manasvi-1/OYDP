@@ -61,9 +61,9 @@ Thirteen engines are **planned release commitments**. None are production-comple
 | :---: | --- | --- |
 | **E01** | Property Identity & Evidence Graph | Partial. Private properties, unverified claims, grants, corrections, delegated write, quarantined documents, identifiers, sources, reviews, consent-gated export, read-only evidence graph, and unresolved conflict signals. Not title, and not a complete evidence graph |
 | **E02** | AI Property Advisor | Planned. Not built |
-| **E03** | Transaction & Legal Workspace | Bounded diligence requests and notes only. Not offers, payments, or legal conclusions |
+| **E03** | Transaction & Legal Workspace | Partial. Cases, participants, versioned workspace-intent offers, and diligence/collaboration; not binding contracts, payments, or title |
 | **E04** | Living Property Passport | Planned |
-| **E05** | Ownership Action Engine | Planned |
+| **E05** | Ownership Action Engine | Partial. Manual tasks plus acknowledged rule-driven suggestions; not ownership transfer |
 | **E06** | OYDP Real Estate Academy | Planned |
 | **E07** | SpatialLedger GIS Intelligence | Planned |
 | **E08** | Property Valuation & Market Intelligence | Planned |
@@ -127,7 +127,7 @@ Honest status. Amber means a bounded slice exists in this repo and is not produc
 | Next.js `apps/web` | ![amber](https://img.shields.io/badge/-pre--alpha-F59E0B?style=flat-square) | Authenticated workspace with evidence graph / conflict reads. Not a finished product UI |
 | OIDC and MFA freshness | ![amber](https://img.shields.io/badge/-partial-F59E0B?style=flat-square) | High-risk routes require a fresh MFA `auth_time`. Loopback HTTP is an explicit dev flag |
 | Separate evidence platform / workers | ![slate](https://img.shields.io/badge/-planned-64748B?style=flat-square) | Document bytes stay encrypted in Postgres |
-| Engines E02–E13 | ![slate](https://img.shields.io/badge/-not%20complete-64748B?style=flat-square) | Launch commitments. Only E03 diligence requests exist, and only in a bounded form |
+| Engines E02–E13 | ![slate](https://img.shields.io/badge/-not%20complete-64748B?style=flat-square) | Launch commitments. E03/E04/E05 have partial executable slices; E02 and E06–E13 are not built |
 | Government data feeds | ![red](https://img.shields.io/badge/-not%20claimed-DC2626?style=flat-square) | No state or central land-portal integration |
 
 ### What this checkout does

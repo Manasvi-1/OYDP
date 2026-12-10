@@ -583,6 +583,27 @@ export async function createPassportVersion(propertyId: string) {
   refreshProperty(propertyId)
 }
 
+export async function openTransactionCase(propertyId: string, formData: FormData) {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const diligenceRaw = String(formData.get('diligence_request_id') ?? '').trim()
+  const body: Record<string, string> = {
+    title: String(formData.get('title') ?? ''),
+    summary: String(formData.get('summary') ?? ''),
+  }
+  if (diligenceRaw && UUID.test(diligenceRaw)) body.diligence_request_id = diligenceRaw
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/transaction-cases`, {
+      method: 'POST',
+      body,
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=transaction`, error)
+  }
+  refreshProperty(propertyId)
+}
+
 export async function openOwnershipAction(propertyId: string, formData: FormData) {
   if (!UUID.test(propertyId)) redirect('/properties')
   const session = await readSession()

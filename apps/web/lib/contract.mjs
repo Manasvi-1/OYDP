@@ -97,6 +97,7 @@ export function messageFromApi(status, payload) {
   if (status === 401) return 'Bearer access token required'
   if (status === 403) return 'This session cannot perform that action'
   if (status === 404) return 'Property not found'
+  if (status === 409) return detail || 'Offer version conflict'
   if (status === 422) return 'Invalid request'
   if (status === 503) return 'Property service unavailable'
   return 'The property service could not complete this request'
@@ -233,6 +234,10 @@ export function evidenceRequestsQuery(propertyId, cursor) {
 
 export function evidenceRequestHistoryQuery(propertyId, requestId) {
   return `/v1/properties/${propertyId}/evidence-requests/${requestId}`
+}
+
+export function transactionCasesQuery(propertyId, cursor) {
+  return propertyQuery(propertyId, 'transaction-cases', cursor)
 }
 
 export { SESSION_COOKIE, UUID }

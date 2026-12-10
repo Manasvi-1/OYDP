@@ -1,7 +1,7 @@
 -- E01.1 / E01.2: jurisdiction-tagged identifiers, correction request/decision lifecycle.
 -- Search is API-side against readable identifiers; 023 remains the review store for pairs.
 -- Automatic geographic scope stays deferred to BB-06; callers must supply jurisdiction_tag.
--- Follows 025_collaboration_invitations_evidence_requests.sql.
+-- Follows 027_transaction_legal_workspace.sql.
 
 ALTER TABLE public.property_audit_events DROP CONSTRAINT property_audit_events_event_type_check;
 ALTER TABLE public.property_audit_events ADD CONSTRAINT property_audit_events_event_type_check
@@ -18,6 +18,13 @@ ALTER TABLE public.property_audit_events ADD CONSTRAINT property_audit_events_ev
   'invitation.created','invitation.accepted','invitation.rejected','invitation.revoked',
   'evidence_request.opened','evidence_request.submitted','evidence_request.reviewed',
   'evidence_request.closed','evidence_request.cancelled',
+  'case.opened','case.transitioned','case.closed','case.cancelled',
+  'case_participant.added','case_participant.activated','case_participant.revoked',
+  'case_participant.replaced','case_participant.expired',
+  'case_comment.recorded',
+  'case_review.requested','case_review.completed','case_review.cancelled',
+  'case_offer.submitted','case_offer.countered','case_offer.withdrawn','case_offer.accepted','case_offer.expired',
+  'case_history.exported',
   'correction.requested','correction.approved','correction.rejected'));
 ALTER TABLE public.property_audit_events DROP CONSTRAINT access_audit_shape;
 ALTER TABLE public.property_audit_events ADD CONSTRAINT access_audit_shape CHECK (
@@ -31,17 +38,24 @@ ALTER TABLE public.property_audit_events ADD CONSTRAINT access_audit_shape CHECK
  OR (event_type IN ('document.quarantined','document.scan_passed','document.scan_failed','document.attributed') AND target_subject IS NULL AND access_expires_at IS NULL AND claim_id IS NULL AND correction_id IS NULL AND document_id IS NOT NULL AND identifier_id IS NULL AND review_id IS NULL AND consent_id IS NULL)
  OR (event_type IN ('identifier.recorded','identifier.conflict') AND target_subject IS NULL AND access_expires_at IS NULL AND claim_id IS NULL AND correction_id IS NULL AND document_id IS NULL AND identifier_id IS NOT NULL AND review_id IS NULL AND consent_id IS NULL)
  OR (event_type = 'review.recorded' AND target_subject IS NULL AND access_expires_at IS NULL AND claim_id IS NULL AND correction_id IS NULL AND document_id IS NULL AND identifier_id IS NULL AND review_id IS NOT NULL AND consent_id IS NULL)
- OR (event_type IN ('consent.recorded','consent.revoked','packet.exported','passport.version_recorded') AND target_subject IS NULL AND access_expires_at IS NULL AND claim_id IS NULL AND correction_id IS NULL AND document_id IS NULL AND identifier_id IS NULL AND review_id IS NULL AND consent_id IS NOT NULL)
+ OR (event_type IN ('consent.recorded','consent.revoked','packet.exported','passport.version_recorded','case_history.exported') AND target_subject IS NULL AND access_expires_at IS NULL AND claim_id IS NULL AND correction_id IS NULL AND document_id IS NULL AND identifier_id IS NULL AND review_id IS NULL AND consent_id IS NOT NULL)
  OR (event_type IN (
       'diligence.opened','diligence.noted','diligence.closed','conflict.disposition_recorded',
       'dedup.candidate_recorded','dedup.review_recorded',
       'ownership_action.opened','ownership_action.completed','ownership_action.cancelled',
       'evidence_request.opened','evidence_request.submitted','evidence_request.reviewed',
       'evidence_request.closed','evidence_request.cancelled',
+      'case.opened','case.transitioned','case.closed','case.cancelled',
+      'case_comment.recorded',
+      'case_review.requested','case_review.completed','case_review.cancelled',
+      'case_offer.submitted','case_offer.countered','case_offer.withdrawn','case_offer.accepted','case_offer.expired',
       'correction.requested','correction.approved','correction.rejected')
      AND target_subject IS NULL AND access_expires_at IS NULL AND claim_id IS NULL AND correction_id IS NULL
      AND document_id IS NULL AND identifier_id IS NULL AND review_id IS NULL AND consent_id IS NULL)
- OR (event_type IN ('invitation.created','invitation.accepted','invitation.rejected','invitation.revoked')
+ OR (event_type IN (
+      'invitation.created','invitation.accepted','invitation.rejected','invitation.revoked',
+      'case_participant.added','case_participant.activated','case_participant.revoked',
+      'case_participant.replaced','case_participant.expired')
      AND target_subject IS NOT NULL AND access_expires_at IS NULL AND claim_id IS NULL AND correction_id IS NULL
      AND document_id IS NULL AND identifier_id IS NULL AND review_id IS NULL AND consent_id IS NULL));
 

@@ -19,6 +19,7 @@ import {
   openDiligenceRequest,
   openEvidenceRequest,
   openOwnershipAction,
+  openTransactionCase,
   recordClaim,
   recordIdentifier,
   recordReview,
@@ -61,6 +62,7 @@ import {
   passportVersionsQuery,
   requestsQuery,
   reviewsQuery,
+  transactionCasesQuery,
   sourcesQuery,
   UUID,
 } from '../../../lib/contract.mjs'
@@ -244,6 +246,20 @@ interface PassportVersionItem {
   notice: string
 }
 
+interface TransactionCaseItem {
+  id: string
+  title: string
+  summary: string
+  status: string
+  diligence_request_id: string | null
+  created_by: string
+  created_at: string
+  legal_binding: boolean
+  title_verified: boolean
+  notice: string
+  actor_visibility: string | null
+}
+
 interface OwnershipActionItem {
   id: string
   title: string
@@ -352,6 +368,9 @@ export default async function PropertyPage({ params, searchParams }: {
   const evidenceRequests = tab === 'collaboration'
     ? await loadPage<PageResult<EvidenceRequestItem>>(session, evidenceRequestsQuery(id, undefined))
     : { value: null, error: '' }
+  const transactionCases = tab === 'transaction'
+    ? await loadPage<PageResult<TransactionCaseItem>>(session, transactionCasesQuery(id, undefined))
+    : { value: null, error: '' }
   const evidenceGraph = tab === 'graph'
     ? await loadPage<EvidenceGraphPayload>(session, evidenceGraphQuery(id))
     : { value: null, error: '' }
@@ -388,6 +407,7 @@ export default async function PropertyPage({ params, searchParams }: {
     'ownership-action-opened': 'Ownership action task opened. Workspace tracking only; ownership is unchanged.',
     'ownership-action-completed': 'Ownership action task completed. Completion does not change legal ownership.',
     'ownership-action-cancelled': 'Ownership action task cancelled. Cancellation does not change legal ownership.',
+    'transaction-case-opened': 'Transaction case opened. Workspace container only; not a binding contract or payment.',
     'invitation-created': query.invite_token
       ? `Participant invitation created. One-time token (copy now; not stored in plaintext): ${bounded(query.invite_token)}`
       : 'Participant invitation created. Copy the one-time token from the API response; it is not stored in plaintext.',
@@ -467,6 +487,9 @@ export default async function PropertyPage({ params, searchParams }: {
       ) : null}
       {tab === 'access' ? <AccessTab propertyId={id} /> : null}
       {tab === 'diligence' ? <DiligenceTab propertyId={id} session={session} requests={requests} /> : null}
+      {tab === 'transaction' ? (
+        <TransactionTab propertyId={id} cases={transactionCases} />
+      ) : null}
       {tab === 'collaboration' ? (
         <CollaborationTab
           propertyId={id}
@@ -1779,6 +1802,57 @@ function OwnershipTasksTab({ propertyId, actions }: {
               ) : null}
             </article>
           )) : <p className="muted">No ownership action tasks yet.</p>}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function TransactionTab({ propertyId, cases }: {
+  propertyId: string
+  cases: LoadedPage<PageResult<TransactionCaseItem>>
+}) {
+  return (
+    <div className="workspace">
+      <section className="panel stack" aria-label="Transaction workspace">
+        <h2>Transaction &amp; legal workspace</h2>
+        <p className="muted">
+          Property-linked diligence cases with participants, threaded review, and versioned offers.
+          Offers record workspace intent only — not binding contracts, payments, title, or legal verification.
+        </p>
+        <RefreshForm
+          className="stack"
+          action={openTransactionCase.bind(null, propertyId)}
+          next={`/properties/${propertyId}?tab=transaction&notice=transaction-case-opened`}
+        >
+          <label>
+            Case title
+            <input name="title" required maxLength={200} />
+          </label>
+          <label>
+            Case summary
+            <textarea name="summary" required maxLength={10000} />
+          </label>
+          <label>
+            Linked diligence request id (optional)
+            <input name="diligence_request_id" maxLength={36} autoComplete="off" spellCheck={false} />
+          </label>
+          <button className="primary" type="submit">Open transaction case</button>
+        </RefreshForm>
+        {cases.error ? <p className="banner" role="alert">{cases.error}</p> : null}
+        <div className="stack">
+          {cases.value?.items?.length ? cases.value.items.map((item) => (
+            <article key={item.id} className="card stack">
+              <h3>{item.title}</h3>
+              <p className="claim">{item.summary}</p>
+              <div className="meta">
+                <span>Status <StatusPill label={item.status} /></span>
+                <span>Visibility {item.actor_visibility ?? 'restricted'}</span>
+                <span>Opened {formatWhen(item.created_at)}</span>
+              </div>
+              <p className="muted">{item.notice}</p>
+            </article>
+          )) : <p className="muted">No transaction cases yet.</p>}
         </div>
       </section>
     </div>

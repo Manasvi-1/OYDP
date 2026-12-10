@@ -10,6 +10,7 @@ const TABS = [
   { id: 'access', label: 'Access / sharing' },
   { id: 'diligence', label: 'Diligence' },
   { id: 'collaboration', label: 'Collaboration' },
+  { id: 'transaction', label: 'Transaction' },
   { id: 'passport', label: 'Passport' },
   { id: 'tasks', label: 'Ownership tasks' },
   { id: 'audit', label: 'Audit' },

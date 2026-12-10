@@ -60,3 +60,4 @@ export function invitationsQuery(propertyId: string, cursor?: string): string
 export function myInvitationsQuery(cursor?: string): string
 export function evidenceRequestsQuery(propertyId: string, cursor?: string): string
 export function evidenceRequestHistoryQuery(propertyId: string, requestId: string): string
+export function transactionCasesQuery(propertyId: string, cursor?: string): string

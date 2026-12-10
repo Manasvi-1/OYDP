@@ -368,6 +368,28 @@ def test_no_mfa_sensitive_routes_denied(api, private_record):
     denied_export = api.post('/v1/properties/'+pid+'/exports', headers=h)
     assert denied_export.status_code == 403
     assert 'Private record' not in denied_export.text
+    assert api.post(
+        '/v1/ownership-action-rules',
+        headers=h,
+        json={
+            'rule_key': 'mfa-blocked',
+            'applicability_jurisdiction': 'KA',
+            'effective_from': '2020-01-01T00:00:00+00:00',
+            'suggested_title': 'Blocked suggestion',
+            'suggested_body': 'Must require MFA',
+            'source_label': 'Synthetic source',
+            'source_context': 'Synthetic advisory context for MFA gate',
+            'acknowledgment_text': 'I acknowledge this is advisory only',
+        },
+    ).status_code == 403
+    assert api.post(
+        '/v1/properties/'+pid+'/ownership-actions/from-suggestion',
+        headers=h,
+        json={
+            'rule_version_id': str(uuid4()),
+            'acknowledgment_text': 'I acknowledge this is advisory only',
+        },
+    ).status_code == 403
 
 
 def test_share_audit_failure_is_atomic(api, private_record):
@@ -430,7 +452,7 @@ def test_migration_attributes_only_audited_records(tmp_path):
             for pid in (known,unknown):
                 conn.execute("INSERT INTO properties(id,tenant_id,label,jurisdiction) VALUES(%s,%s,'Legacy','KA')",(pid,A))
             conn.execute("INSERT INTO property_audit_events(tenant_id,property_id,actor_subject,event_type) VALUES(%s,%s,'alice','property.created')",(A,known))
-        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_property_candidate_search_corrections.sql']
+        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_ownership_action_rule_suggestions.sql','027_transaction_legal_workspace.sql','028_property_candidate_search_corrections.sql']
         provision_runtime(upgrade,PASSWORD)
         with psycopg.connect(make_conninfo(upgrade,user='oydp_app',password=PASSWORD)) as conn:
             conn.execute("SELECT set_config('app.tenant_id',%s,true),set_config('app.subject_id','alice',true)",(str(A),))
@@ -2179,7 +2201,7 @@ def test_ledger_row_follows_property_create_and_rejects_rewrite(api, private_rec
 
 
 def test_property_lifecycle_passport_and_ownership_actions(api, private_record):
-    """Coherent vertical slice: evidence → review → diligence → passport → task → audit."""
+    """Coherent vertical slice: evidence â†’ review â†’ diligence â†’ passport â†’ task â†’ audit."""
     pid, peer, headers, _share_data, _as_subject = private_record
     claim = api.post(
         f'/v1/properties/{pid}/claims',
@@ -2305,6 +2327,7 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
     assert task['legal_effect'] == 'none'
     assert task['source_kind'] == 'user_defined'
     assert task['assignee_subject'] == peer
+    assert task['rule_version_id'] is None
     assert 'does not change legal ownership' in task['notice'].lower()
     action_id = task['id']
 
@@ -2364,8 +2387,170 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
     as_subject('alice')
 
 
+def test_ownership_action_rule_suggestions_require_ack_and_source_context(api, private_record):
+    """E05.2: published versioned rules suggest tasks only after acknowledgment of source context."""
+    from datetime import datetime, timedelta, timezone
+
+    pid, peer, headers, share_data, as_subject = private_record
+    now = datetime.now(timezone.utc)
+    ack = 'I acknowledge this suggestion is advisory and not a legal filing requirement'
+    draft = api.post(
+        '/v1/ownership-action-rules',
+        headers=headers,
+        json={
+            'rule_key': 'ka-mutation-followup',
+            'applicability_jurisdiction': 'KA',
+            'effective_from': (now - timedelta(days=1)).isoformat(),
+            'effective_to': (now + timedelta(days=30)).isoformat(),
+            'suggested_title': 'Confirm mutation paperwork readiness',
+            'suggested_body': 'Review whether mutation papers are complete for this workspace property.',
+            'source_label': 'Synthetic KA procedural note',
+            'source_url': 'https://example.invalid/ka-mutation-note',
+            'source_context': (
+                'Synthetic source context for KA workspace follow-up. '
+                'Not a determination that mutation filing is legally required.'
+            ),
+            'acknowledgment_text': ack,
+        },
+    )
+    assert draft.status_code == 201, draft.text
+    version = draft.json()
+    assert version['status'] == 'draft'
+    assert version['mandatory_claim'] is False
+    assert version['legal_effect'] == 'none'
+    assert version['version_number'] == 1
+    version_id = version['id']
+
+    before_publish = api.get(f'/v1/properties/{pid}/ownership-action-suggestions', headers=headers)
+    assert before_publish.status_code == 200, before_publish.text
+    assert before_publish.json()['items'] == []
+
+    published = api.post(f'/v1/ownership-action-rules/versions/{version_id}/publish', headers=headers)
+    assert published.status_code == 200, published.text
+    assert published.json()['status'] == 'published'
+    assert published.json()['published_by'] == 'alice'
+
+    suggestions = api.get(f'/v1/properties/{pid}/ownership-action-suggestions', headers=headers)
+    assert suggestions.status_code == 200, suggestions.text
+    body = suggestions.json()
+    assert body['notice']
+    assert len(body['items']) == 1
+    suggestion = body['items'][0]
+    assert suggestion['id'] == version_id
+    assert suggestion['source_context']
+    assert suggestion['acknowledgment_text'] == ack
+    assert suggestion['already_open'] is False
+    assert suggestion['mandatory_claim'] is False
+
+    missing_ack = api.post(
+        f'/v1/properties/{pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={'rule_version_id': version_id, 'acknowledgment_text': 'Wrong acknowledgment'},
+    )
+    assert missing_ack.status_code == 422, missing_ack.text
+    assert missing_ack.json()['detail'] == 'Acknowledgment required'
+
+    accepted = api.post(
+        f'/v1/properties/{pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={
+            'rule_version_id': version_id,
+            'acknowledgment_text': ack,
+            'assignee_subject': peer,
+        },
+    )
+    assert accepted.status_code == 201, accepted.text
+    task = accepted.json()
+    assert task['source_kind'] == 'rule_suggested'
+    assert task['rule_version_id'] == version_id
+    assert task['acknowledgment_text'] == ack
+    assert task['acknowledged_at'] is not None
+    assert task['source_context_snapshot'] == suggestion['source_context']
+    assert task['source_label_snapshot'] == 'Synthetic KA procedural note'
+    assert task['source_url_snapshot'] == 'https://example.invalid/ka-mutation-note'
+    assert task['ownership_changed'] is False
+    assert task['legal_effect'] == 'none'
+    assert task['assignee_subject'] == peer
+
+    duplicate = api.post(
+        f'/v1/properties/{pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={'rule_version_id': version_id, 'acknowledgment_text': ack},
+    )
+    assert duplicate.status_code == 409, duplicate.text
+
+    other_jurisdiction = api.post(
+        '/v1/properties',
+        headers=headers,
+        json={'label': 'Hyderabad property', 'jurisdiction': 'Hyderabad'},
+    )
+    assert other_jurisdiction.status_code == 201, other_jurisdiction.text
+    other_pid = other_jurisdiction.json()['id']
+    mismatched = api.get(f'/v1/properties/{other_pid}/ownership-action-suggestions', headers=headers)
+    assert mismatched.status_code == 200, mismatched.text
+    assert mismatched.json()['items'] == []
+    denied_jurisdiction = api.post(
+        f'/v1/properties/{other_pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={'rule_version_id': version_id, 'acknowledgment_text': ack},
+    )
+    assert denied_jurisdiction.status_code == 422, denied_jurisdiction.text
+    assert denied_jurisdiction.json()['detail'] == 'Ownership action rule not applicable'
+
+    withdrawn = api.post(
+        f'/v1/ownership-action-rules/versions/{version_id}/withdraw',
+        headers=headers,
+        json={'reason': 'Superseded synthetic note'},
+    )
+    assert withdrawn.status_code == 200, withdrawn.text
+    assert withdrawn.json()['status'] == 'withdrawn'
+    after_withdraw = api.get(f'/v1/properties/{pid}/ownership-action-suggestions', headers=headers)
+    assert after_withdraw.status_code == 200, after_withdraw.text
+    assert after_withdraw.json()['items'] == []
+
+    stale = api.post(
+        '/v1/ownership-action-rules',
+        headers=headers,
+        json={
+            'rule_key': 'ka-expired',
+            'applicability_jurisdiction': 'KA',
+            'effective_from': (now - timedelta(days=10)).isoformat(),
+            'effective_to': (now - timedelta(days=1)).isoformat(),
+            'suggested_title': 'Expired suggestion',
+            'suggested_body': 'Must not appear after effective_to',
+            'source_label': 'Expired note',
+            'source_context': 'Expired synthetic context',
+            'acknowledgment_text': ack,
+        },
+    )
+    assert stale.status_code == 201, stale.text
+    stale_id = stale.json()['id']
+    assert api.post(f'/v1/ownership-action-rules/versions/{stale_id}/publish', headers=headers).status_code == 200
+    stale_list = api.get(f'/v1/properties/{pid}/ownership-action-suggestions', headers=headers)
+    assert stale_list.status_code == 200, stale_list.text
+    assert stale_list.json()['items'] == []
+    stale_accept = api.post(
+        f'/v1/properties/{pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={'rule_version_id': stale_id, 'acknowledgment_text': ack},
+    )
+    assert stale_accept.status_code == 422, stale_accept.text
+
+    assert api.put(f'/v1/properties/{pid}/access', headers=headers, json=share_data).status_code == 200
+    as_subject(peer)
+    reader_list = api.get(f'/v1/properties/{pid}/ownership-action-suggestions', headers=headers)
+    assert reader_list.status_code == 200, reader_list.text
+    reader_accept = api.post(
+        f'/v1/properties/{pid}/ownership-actions/from-suggestion',
+        headers=headers,
+        json={'rule_version_id': version_id, 'acknowledgment_text': ack},
+    )
+    assert reader_accept.status_code == 404, reader_accept.text
+    as_subject('alice')
+
+
 def test_collaboration_invitation_evidence_request_lifecycle(api, private_record):
-    """E03 collaboration: invite → accept → evidence request → submit → review → passport → task → audit."""
+    """E03 collaboration: invite â†’ accept â†’ evidence request â†’ submit â†’ review â†’ passport â†’ task â†’ audit."""
     from datetime import datetime, timedelta, timezone
 
     pid, peer, headers, _share_data, as_subject = private_record
@@ -2552,7 +2737,7 @@ def test_property_candidate_search_correction_requests_and_graph(api, private_re
         headers=headers,
         json={'scheme': 'survey', 'identifier_value': match_value},
     )
-    assert recorded.status_code == 201, recorded.text
+    assert recorded.status_code == 200, recorded.text
     assert recorded.json()['jurisdiction_tag'] == 'KA'
     identifier_id = recorded.json()['id']
 
@@ -2567,7 +2752,7 @@ def test_property_candidate_search_correction_requests_and_graph(api, private_re
         f'/v1/properties/{peer_id}/identifiers',
         headers=headers,
         json={'scheme': 'survey', 'identifier_value': match_value},
-    ).status_code == 201
+    ).status_code == 200
 
     search = api.get(
         '/v1/property-candidates',
@@ -2583,6 +2768,7 @@ def test_property_candidate_search_correction_requests_and_graph(api, private_re
     assert all(item['title_verified'] is False for item in hits)
     assert all(item['jurisdiction_tag'] == 'KA' for item in hits)
 
+    as_subject('bob')
     hidden = api.get(
         '/v1/property-candidates',
         headers={'X-Tenant-ID': str(B)},
@@ -2590,6 +2776,7 @@ def test_property_candidate_search_correction_requests_and_graph(api, private_re
     )
     assert hidden.status_code == 200
     assert hidden.json()['items'] == []
+    as_subject('alice')
 
     writer = 'writer-' + str(uuid4())[:8]
     with psycopg.connect(DSN) as conn:
@@ -2643,6 +2830,7 @@ def test_property_candidate_search_correction_requests_and_graph(api, private_re
         for edge in edges_before
     )
 
+    as_subject('alice')
     assert api.put(f'/v1/properties/{pid}/access', headers=headers, json=share).status_code == 200
     as_subject(peer)
     assert api.post(
@@ -2710,3 +2898,270 @@ def test_property_candidate_search_correction_requests_and_graph(api, private_re
             'DELETE FROM tenant_memberships WHERE tenant_id=%s AND subject_id=%s',
             (A, writer),
         )
+
+
+def test_transaction_case_workspace_lifecycle(api, private_record):
+    """E03: case â†’ invite â†’ evidence â†’ comment/review â†’ versioned offer â†’ export."""
+    from datetime import datetime, timedelta, timezone
+
+    pid, peer, headers, _share, as_subject = private_record
+    expiry = (datetime.now(timezone.utc) + timedelta(days=5)).isoformat()
+    offer_valid = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+
+    diligence = api.post(
+        f'/v1/properties/{pid}/requests',
+        headers=headers,
+        json={'title': 'Transaction diligence', 'body': 'Case-linked diligence only'},
+    )
+    assert diligence.status_code == 201, diligence.text
+    diligence_id = diligence.json()['id']
+
+    opened = api.post(
+        f'/v1/properties/{pid}/transaction-cases',
+        headers=headers,
+        json={
+            'title': 'Resale workspace case',
+            'summary': 'Workspace container only; not a binding contract.',
+            'diligence_request_id': diligence_id,
+        },
+    )
+    assert opened.status_code == 201, opened.text
+    case = opened.json()
+    case_id = case['id']
+    assert case['legal_binding'] is False
+    assert case['title_verified'] is False
+    assert case['actor_visibility'] == 'full'
+
+    claim = api.post(
+        f'/v1/properties/{pid}/claims',
+        headers=headers,
+        json={'statement': 'Unverified claim for case evidence'},
+    )
+    assert claim.status_code == 201, claim.text
+    claim_id = claim.json()['id']
+
+    invited = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/participants',
+        headers=headers,
+        json={
+            'invitee_subject': peer,
+            'expires_at': expiry,
+            'permission_scope': 'write',
+            'participant_role': 'diligence_collaborator',
+        },
+    )
+    assert invited.status_code == 201, invited.text
+    invitation_id = invited.json()['invitation_id']
+    token = invited.json()['invitation_token']
+
+    as_subject(peer)
+    accepted = api.post(
+        f'/v1/participant-invitations/{invitation_id}/accept',
+        headers=headers,
+        json={'invitation_token': token},
+    )
+    assert accepted.status_code == 200, accepted.text
+
+    as_subject('alice')
+    evidence_req = api.post(
+        f'/v1/properties/{pid}/evidence-requests',
+        headers=headers,
+        json={
+            'diligence_request_id': diligence_id,
+            'category': 'other',
+            'description': 'Case-linked evidence item',
+            'responsible_subject': peer,
+        },
+    )
+    assert evidence_req.status_code == 201, evidence_req.text
+    request_id = evidence_req.json()['id']
+
+    as_subject(peer)
+    submitted = api.post(
+        f'/v1/properties/{pid}/evidence-requests/{request_id}/submit',
+        headers=headers,
+        json={'claim_id': claim_id, 'note': 'Case evidence link'},
+    )
+    assert submitted.status_code == 200, submitted.text
+
+    comment = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/comments',
+        headers=headers,
+        json={'body': 'Collaborator thread note; not legal advice.'},
+    )
+    assert comment.status_code == 201, comment.text
+
+    as_subject('alice')
+    reviewed = api.post(
+        f'/v1/properties/{pid}/evidence-requests/{request_id}/reviews',
+        headers=headers,
+        json={'findings': 'Workspace review only', 'review_status': 'noted'},
+    )
+    assert reviewed.status_code == 200, reviewed.text
+
+    reviewer_invite = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/participants',
+        headers=headers,
+        json={
+            'invitee_subject': peer,
+            'expires_at': expiry,
+            'permission_scope': 'read',
+            'participant_role': 'professional_reviewer',
+        },
+    )
+    assert reviewer_invite.status_code == 201, reviewer_invite.text
+    as_subject(peer)
+    reviewer_accepted = api.post(
+        f'/v1/participant-invitations/{reviewer_invite.json()["invitation_id"]}/accept',
+        headers=headers,
+        json={'invitation_token': reviewer_invite.json()['invitation_token']},
+    )
+    assert reviewer_accepted.status_code == 200, reviewer_accepted.text
+
+    as_subject('alice')
+    review_open = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/reviews',
+        headers=headers,
+        json={
+            'requested_of_subject': peer,
+            'review_scope': 'evidence',
+            'instructions': 'Professional workspace review; not legal certification.',
+        },
+    )
+    assert review_open.status_code == 201, review_open.text
+    review_id = review_open.json()['id']
+
+    as_subject(peer)
+    review_done = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/reviews/{review_id}/complete',
+        headers=headers,
+        json={'outcome_findings': 'Workspace outcome noted', 'outcome_status': 'noted'},
+    )
+    assert review_done.status_code == 200, review_done.text
+    assert review_done.json()['legal_conclusion'] is False
+
+    as_subject('alice')
+    offer_party = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/participants',
+        headers=headers,
+        json={
+            'invitee_subject': peer,
+            'expires_at': expiry,
+            'permission_scope': 'read',
+            'participant_role': 'offer_party',
+        },
+    )
+    assert offer_party.status_code == 201, offer_party.text
+    as_subject(peer)
+    api.post(
+        f'/v1/participant-invitations/{offer_party.json()["invitation_id"]}/accept',
+        headers=headers,
+        json={'invitation_token': offer_party.json()['invitation_token']},
+    )
+    offer = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/offers',
+        headers=headers,
+        json={
+            'amount_minor': 50_000_000,
+            'currency_code': 'INR',
+            'valid_until': offer_valid,
+            'terms_summary': 'Workspace intent only; counsel-bounded.',
+            'expected_version': 0,
+        },
+    )
+    assert offer.status_code == 201, offer.text
+    assert offer.json()['offer_effect'] == 'workspace_intent_only'
+    assert offer.json()['legal_binding'] is False
+    offer_id = offer.json()['id']
+    version = offer.json()['version_number']
+
+    as_subject('alice')
+    accepted_offer = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/offers/{offer_id}/accept',
+        headers=headers,
+        json={'expected_version': version},
+    )
+    assert accepted_offer.status_code == 200, accepted_offer.text
+
+    consent = api.post(
+        f'/v1/properties/{pid}/consents',
+        headers=headers,
+        json={'purpose': 'case_history_export'},
+    )
+    assert consent.status_code == 200, consent.text
+    exported = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/case-history-export',
+        headers=headers,
+    )
+    assert exported.status_code == 200, exported.text
+    assert exported.json()['legal_binding'] is False
+    assert exported.json()['title_verified'] is False
+    event_types = {row['event_type'] for row in exported.json()['events']}
+    assert 'case.opened' in event_types
+    assert 'case_offer.accepted' in event_types
+    assert 'case_history.exported' in event_types
+
+
+def test_transaction_case_offer_conflict_and_participant_removal(api, private_record):
+    from datetime import datetime, timedelta, timezone
+
+    pid, peer, headers, _share, as_subject = private_record
+    expiry = (datetime.now(timezone.utc) + timedelta(days=4)).isoformat()
+    offer_valid = (datetime.now(timezone.utc) + timedelta(days=20)).isoformat()
+
+    case = api.post(
+        f'/v1/properties/{pid}/transaction-cases',
+        headers=headers,
+        json={'title': 'Offer guard case', 'summary': 'Concurrency and revocation checks'},
+    )
+    assert case.status_code == 201, case.text
+    case_id = case.json()['id']
+
+    invite = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/participants',
+        headers=headers,
+        json={
+            'invitee_subject': peer,
+            'expires_at': expiry,
+            'permission_scope': 'read',
+            'participant_role': 'offer_party',
+        },
+    )
+    assert invite.status_code == 201, invite.text
+    part_id = invite.json()['id']
+    as_subject(peer)
+    api.post(
+        f'/v1/participant-invitations/{invite.json()["invitation_id"]}/accept',
+        headers=headers,
+        json={'invitation_token': invite.json()['invitation_token']},
+    )
+    first = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/offers',
+        headers=headers,
+        json={
+            'amount_minor': 1,
+            'valid_until': offer_valid,
+            'terms_summary': 'v1 intent only',
+            'expected_version': 0,
+        },
+    )
+    assert first.status_code == 201, first.text
+    stale = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/offers',
+        headers=headers,
+        json={
+            'amount_minor': 2,
+            'valid_until': offer_valid,
+            'terms_summary': 'stale version',
+            'expected_version': 0,
+        },
+    )
+    assert stale.status_code == 409, stale.text
+
+    as_subject('alice')
+    revoked = api.post(
+        f'/v1/properties/{pid}/transaction-cases/{case_id}/participants/{part_id}/revoke',
+        headers=headers,
+    )
+    assert revoked.status_code == 200, revoked.text
+    assert revoked.json()['status'] == 'revoked'
