@@ -65,7 +65,10 @@ async def privacy_headers(request, call_next):
 
 @app.middleware('http')
 async def abuse_throttle(request, call_next):
-    """Process-local throttle for mutating methods. Not a distributed edge limiter."""
+    """Process-local throttle for mutating methods. Not a distributed edge limiter.
+
+    Two workers do not share buckets. Design: docs/engineering/phases/phase2/RATE_LIMIT_AND_INCIDENTS.md.
+    """
     if request.method in {'POST', 'PUT', 'PATCH', 'DELETE'}:
         try:
             enforce_rate_limit(request, request.headers.get('authorization'))
