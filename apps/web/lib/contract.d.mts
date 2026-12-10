@@ -55,7 +55,16 @@ export function requestsQuery(propertyId: string, cursor?: string): string
 export function notesQuery(propertyId: string, requestId: string, cursor?: string): string
 export function passportVersionsQuery(propertyId: string, cursor?: string): string
 export function passportVersionQuery(propertyId: string, versionId: string): string
+export function passportTimelineQuery(propertyId: string): string
+export function passportSharesQuery(propertyId: string, cursor?: string): string
+export function passportLifecycleQuery(propertyId: string, cursor?: string): string
+export function passportNotificationsQuery(cursor?: string): string
 export function ownershipActionsQuery(propertyId: string, cursor?: string): string
+export function ownershipActionInboxQuery(
+  cursor?: string,
+  scope?: 'assigned' | 'created' | 'all',
+  status?: 'open' | 'completed' | 'cancelled',
+): string
 export function invitationsQuery(propertyId: string, cursor?: string): string
 export function myInvitationsQuery(cursor?: string): string
 export function evidenceRequestsQuery(propertyId: string, cursor?: string): string

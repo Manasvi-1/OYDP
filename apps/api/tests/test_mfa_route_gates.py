@@ -132,6 +132,36 @@ def _headers(token: str):
         ('post', '/v1/properties/{pid}/passport-versions', {}),
         (
             'post',
+            '/v1/properties/{pid}/passport-shares',
+            {
+                'json': {
+                    'passport_version_id': '00000000-0000-0000-0000-000000000001',
+                    'recipient_subject': 'bob',
+                    'purpose': 'diligence_review',
+                    'selected_fields': ['claims'],
+                    'selected_claim_ids': ['00000000-0000-0000-0000-000000000002'],
+                    'valid_until': '2099-01-01T00:00:00+00:00',
+                }
+            },
+        ),
+        ('post', '/v1/properties/{pid}/passport-shares/{sid}/revoke', {}),
+        (
+            'post',
+            '/v1/passport-shares/{sid}/retrieve',
+            {'json': {'retrieval_token': 'synthetic-retrieval-token'}},
+        ),
+        (
+            'post',
+            '/v1/properties/{pid}/passport-lifecycle-requests',
+            {'json': {'request_kind': 'access', 'reason': 'MFA gate access request'}},
+        ),
+        (
+            'post',
+            '/v1/properties/{pid}/passport-lifecycle-requests/{lid}/decide',
+            {'json': {'decision': 'deny', 'decision_note': 'MFA gate denial'}},
+        ),
+        (
+            'post',
             '/v1/properties/{pid}/ownership-actions',
             {'json': {'title': 'Task gate', 'body': 'Ownership action MFA gate'}},
         ),
@@ -233,7 +263,7 @@ def test_high_risk_routes_reject_password_only_amr(mfa_client, method, path, kwa
     case_id = str(uuid4())
     target = path.format(
         pid=pid, did=str(uuid4()), cid=case_id, aid=str(uuid4()),
-        iid=str(uuid4()), rid=str(uuid4()),
+        iid=str(uuid4()), rid=str(uuid4()), sid=str(uuid4()), lid=str(uuid4()),
     )
     response = getattr(client, method)(
         target,
