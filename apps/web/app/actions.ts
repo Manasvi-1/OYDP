@@ -7,7 +7,7 @@ function refreshProperty(propertyId: string) {
   revalidatePath(`/properties/${propertyId}`)
 }
 import { ApiError, callPropertyApi, callPropertyUpload, MAX_DOCUMENT_BYTES } from '../lib/api'
-import { parseSessionInput, UUID } from '../lib/contract.mjs'
+import { correctionRequestDecisionPath, parseSessionInput, UUID } from '../lib/contract.mjs'
 import { parseDedupReviewInput } from '../lib/dedup.mjs'
 import { parseDispositionInput } from '../lib/disposition.mjs'
 import { clearPendingAuth, readPendingAuth } from '../lib/pending-auth'
@@ -140,6 +140,55 @@ export async function correctProperty(propertyId: string, formData: FormData) {
     bounce(`/properties/${propertyId}?tab=identity`, error)
   }
   redirect(`/properties/${propertyId}?tab=identity&notice=property-corrected`)
+}
+
+export async function requestPropertyCorrection(propertyId: string, formData: FormData) {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/correction-requests`, {
+      method: 'POST',
+      body: {
+        label: String(formData.get('label') ?? ''),
+        jurisdiction: String(formData.get('jurisdiction') ?? ''),
+        reason: String(formData.get('reason') ?? ''),
+      },
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=identity`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=identity&notice=correction-requested`)
+}
+
+export async function decidePropertyCorrection(
+  propertyId: string,
+  requestId: string,
+  formData: FormData,
+) {
+  if (!UUID.test(propertyId) || !UUID.test(requestId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const outcome = String(formData.get('outcome') ?? '')
+  if (outcome !== 'approve' && outcome !== 'reject') {
+    bounce(`/properties/${propertyId}?tab=identity`, new ApiError(422, 'Decision must be approve or reject'))
+  }
+  try {
+    await callPropertyApi(session, correctionRequestDecisionPath(propertyId, requestId), {
+      method: 'POST',
+      body: {
+        outcome,
+        reason: String(formData.get('reason') ?? ''),
+      },
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=identity`, error)
+  }
+  redirect(
+    `/properties/${propertyId}?tab=identity&notice=${
+      outcome === 'approve' ? 'correction-approved' : 'correction-rejected'
+    }`,
+  )
 }
 
 export async function grantWriteAccess(propertyId: string, formData: FormData) {
@@ -555,18 +604,122 @@ export async function openTransactionCase(propertyId: string, formData: FormData
   refreshProperty(propertyId)
 }
 
+type PassportShareFormState = { error: string } | { shareId: string; retrievalToken: string } | null
+
+export async function createPassportShare(
+  propertyId: string,
+  _previous: PassportShareFormState,
+  formData: FormData,
+): Promise<PassportShareFormState> {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const versionId = String(formData.get('passport_version_id') ?? '').trim()
+  const fields = String(formData.get('selected_fields') ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const claimIds = String(formData.get('selected_claim_ids') ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const documentIds = String(formData.get('selected_document_ids') ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  try {
+    const share = await callPropertyApi(session, `/v1/properties/${propertyId}/passport-shares`, {
+      method: 'POST',
+      body: {
+        passport_version_id: versionId,
+        recipient_subject: String(formData.get('recipient_subject') ?? ''),
+        purpose: String(formData.get('purpose') ?? 'diligence_review'),
+        selected_fields: fields,
+        selected_claim_ids: claimIds,
+        selected_document_ids: documentIds,
+        valid_until: String(formData.get('valid_until') ?? ''),
+      },
+    }) as { id?: string; retrieval_token?: string }
+    if (!share.id || !share.retrieval_token) return { error: 'The API did not return the share credentials.' }
+    revalidatePath('/properties/' + propertyId)
+    return { shareId: share.id, retrievalToken: share.retrieval_token }
+  } catch (error) {
+    return { error: error instanceof ApiError ? error.message : 'Passport share could not be created.' }
+  }
+}
+
+export async function revokePassportShare(propertyId: string, shareId: string) {
+  if (!UUID.test(propertyId) || !UUID.test(shareId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/passport-shares/${shareId}/revoke`, {
+      method: 'POST',
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=passport`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=passport&notice=passport-share-revoked`)
+}
+
+export async function openPassportLifecycle(propertyId: string, formData: FormData) {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const kind = String(formData.get('request_kind') ?? '').trim()
+  const body: Record<string, string> = {
+    request_kind: kind,
+    reason: String(formData.get('reason') ?? ''),
+  }
+  const holdUntil = String(formData.get('hold_until') ?? '').trim()
+  if (holdUntil) body.hold_until = holdUntil
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/passport-lifecycle-requests`, {
+      method: 'POST',
+      body,
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=passport`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=passport&notice=passport-lifecycle-recorded`)
+}
+
+export async function decidePassportLifecycle(propertyId: string, requestId: string, formData: FormData) {
+  if (!UUID.test(propertyId) || !UUID.test(requestId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(
+      session,
+      `/v1/properties/${propertyId}/passport-lifecycle-requests/${requestId}/decide`,
+      {
+        method: 'POST',
+        body: {
+          decision: String(formData.get('decision') ?? ''),
+          decision_note: String(formData.get('decision_note') ?? ''),
+        },
+      },
+    )
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=passport`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=passport&notice=passport-lifecycle-decided`)
+}
+
 export async function openOwnershipAction(propertyId: string, formData: FormData) {
   if (!UUID.test(propertyId)) redirect('/properties')
   const session = await readSession()
   if (!session) redirect('/')
   const assignee = String(formData.get('assignee_subject') ?? '').trim()
   const dueRaw = String(formData.get('due_at') ?? '').trim()
+  const dueTimezone = String(formData.get('due_timezone') ?? '').trim()
   const body: Record<string, string> = {
     title: String(formData.get('title') ?? ''),
     body: String(formData.get('body') ?? ''),
   }
   if (assignee) body.assignee_subject = assignee
   if (dueRaw) body.due_at = dueRaw
+  if (dueTimezone) body.due_timezone = dueTimezone
   try {
     await callPropertyApi(session, `/v1/properties/${propertyId}/ownership-actions`, {
       method: 'POST',
@@ -807,4 +960,21 @@ export async function withdrawAcademyTrack(trackId: string, reason: string) {
   })
   revalidatePath('/academy/editorial')
   revalidatePath(`/academy/editorial/${trackId}`)
+}
+
+export async function askAdvisor(formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  const body = {
+    question: String(formData.get('question') ?? ''),
+    jurisdiction: String(formData.get('jurisdiction') ?? ''),
+    property_type: String(formData.get('property_type') ?? 'apartment'),
+    locale: String(formData.get('locale') ?? 'en-IN'),
+  }
+  try {
+    await callPropertyApi(session, '/v1/advisor/ask', { method: 'POST', body })
+  } catch (error) {
+    bounce('/advisor', error)
+  }
+  redirect('/advisor?asked=1')
 }

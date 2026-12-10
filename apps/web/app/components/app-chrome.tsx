@@ -62,6 +62,8 @@ function breadcrumbs(pathname: string) {
   if (pathname.startsWith('/properties')) return ['Properties']
   if (pathname.startsWith('/evidence')) return ['Evidence']
   if (pathname.startsWith('/diligence')) return ['Diligence']
+  if (pathname.startsWith('/advisor')) return ['Advisor']
+  if (pathname.startsWith('/tasks')) return ['Ownership tasks']
   if (pathname.startsWith('/activity')) return ['Activity']
   if (pathname.startsWith('/engines')) return ['Engine directory']
   if (pathname.startsWith('/decision')) return ['Decision preview']

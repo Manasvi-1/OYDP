@@ -171,6 +171,25 @@ export function dedupReviewsQuery(candidateId, cursor) {
   return `/v1/dedup-candidates/${candidateId}/reviews?${params.toString()}`
 }
 
+export function propertyCandidatesQuery(scheme, value, jurisdiction, cursor) {
+  const params = new URLSearchParams({
+    scheme: String(scheme ?? ''),
+    value: String(value ?? ''),
+    jurisdiction: String(jurisdiction ?? ''),
+    limit: '25',
+  })
+  if (cursor) params.set('cursor', cursor)
+  return `/v1/property-candidates?${params.toString()}`
+}
+
+export function correctionRequestsQuery(propertyId, cursor) {
+  return propertyQuery(propertyId, 'correction-requests', cursor)
+}
+
+export function correctionRequestDecisionPath(propertyId, requestId) {
+  return `/v1/properties/${propertyId}/correction-requests/${requestId}/decision`
+}
+
 export function sourcesQuery(cursor) {
   const params = new URLSearchParams({ limit: '25' })
   if (cursor) params.set('cursor', cursor)
@@ -195,8 +214,33 @@ export function passportVersionQuery(propertyId, versionId) {
   return `/v1/properties/${propertyId}/passport-versions/${versionId}`
 }
 
+export function passportTimelineQuery(propertyId) {
+  return `/v1/properties/${propertyId}/passport-timeline?limit=50`
+}
+
+export function passportSharesQuery(propertyId, cursor) {
+  return propertyQuery(propertyId, 'passport-shares', cursor)
+}
+
+export function passportLifecycleQuery(propertyId, cursor) {
+  return propertyQuery(propertyId, 'passport-lifecycle-requests', cursor)
+}
+
+export function passportNotificationsQuery(cursor) {
+  const params = new URLSearchParams({ limit: '25' })
+  if (cursor) params.set('cursor', cursor)
+  return `/v1/passport-notifications?${params.toString()}`
+}
+
 export function ownershipActionsQuery(propertyId, cursor) {
   return propertyQuery(propertyId, 'ownership-actions', cursor)
+}
+
+export function ownershipActionInboxQuery(cursor, scope = 'assigned', status) {
+  const params = new URLSearchParams({ limit: '25', scope })
+  if (cursor) params.set('cursor', cursor)
+  if (status) params.set('status', status)
+  return `/v1/ownership-actions/inbox?${params.toString()}`
 }
 
 export function invitationsQuery(propertyId, cursor) {

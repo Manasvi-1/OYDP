@@ -37,8 +37,8 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo  # noqa: E402
 
 from scripts.migrate import ROOT as MIGRATION_ROOT, migrate, provision_runtime  # noqa: E402
 
-CEILING_VERSION = 28
-CEILING_NAME = '028_academy_introductory_tracks.sql'
+CEILING_VERSION = 33
+CEILING_NAME = '033_academy_introductory_tracks.sql'
 DISPOSABLE_MARKERS = ('demo', 'e2e', 'test', 'walkthrough')
 REDIRECT_URI = 'http://127.0.0.1:3000/auth/callback'
 SYNTHETIC_PDF = b'%PDF-1.4\n%OYDP-SYNTHETIC-WALKTHROUGH\n'

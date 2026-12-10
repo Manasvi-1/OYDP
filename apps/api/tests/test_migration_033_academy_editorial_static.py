@@ -1,10 +1,10 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-MIGRATION = ROOT / 'infra' / 'db' / '028_academy_introductory_tracks.sql'
+MIGRATION = ROOT / 'infra' / 'db' / '033_academy_introductory_tracks.sql'
 
 
-def test_migration_028_defines_academy_curriculum_and_workflow():
+def test_migration_033_defines_academy_curriculum_and_workflow():
     text = MIGRATION.read_text(encoding='utf-8')
     assert 'CREATE TABLE public.academy_tracks' in text
     assert 'CREATE TABLE public.academy_lesson_versions' in text
@@ -23,7 +23,7 @@ def test_migration_028_defines_academy_curriculum_and_workflow():
     assert 'Not accredited education' in text
 
 
-def test_migration_028_and_provision_runtime_expose_academy_helpers():
+def test_migration_033_and_provision_runtime_expose_academy_helpers():
     migrate_py = (ROOT / 'scripts' / 'migrate.py').read_text(encoding='utf-8')
     assert 'seed_academy_introductory_tracks(uuid)' in migrate_py
     assert 'withdraw_academy_track(uuid,uuid,text)' in migrate_py
