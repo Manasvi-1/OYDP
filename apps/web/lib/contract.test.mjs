@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { auditQuery, claimsQuery, correctionsQuery, dedupCandidateQuery, dedupCandidatesQuery, dedupReviewsQuery, documentsQuery, evidenceConflictDispositionsQuery, evidenceConflictsQuery, evidenceGraphQuery, evidenceRequestHistoryQuery, evidenceRequestsQuery, identifiersQuery, invitationsQuery, messageFromApi, myInvitationsQuery, ownershipActionsQuery, passportVersionQuery, passportVersionsQuery, parseSessionInput, propertiesQuery, reviewsQuery, sourcesQuery, transactionCasesQuery } from './contract.mjs'
+import { auditQuery, claimsQuery, correctionsQuery, dedupCandidateQuery, dedupCandidatesQuery, dedupReviewsQuery, documentsQuery, evidenceConflictDispositionsQuery, evidenceConflictsQuery, evidenceGraphQuery, evidenceRequestHistoryQuery, evidenceRequestsQuery, identifiersQuery, invitationsQuery, messageFromApi, myInvitationsQuery, ownershipActionsQuery, passportLifecycleQuery, passportNotificationsQuery, passportSharesQuery, passportTimelineQuery, passportVersionQuery, passportVersionsQuery, parseSessionInput, propertiesQuery, reviewsQuery, sourcesQuery, transactionCasesQuery } from './contract.mjs'
 
 const tenant = '11111111-1111-4111-8111-111111111111'
 
@@ -51,6 +51,10 @@ test('builds bounded property and claim queries', () => {
   assert.equal(dedupReviewsQuery(tenant, undefined), `/v1/dedup-candidates/${tenant}/reviews?limit=25`)
   assert.equal(passportVersionsQuery(tenant, undefined), `/v1/properties/${tenant}/passport-versions?limit=25`)
   assert.equal(passportVersionQuery(tenant, tenant), `/v1/properties/${tenant}/passport-versions/${tenant}`)
+  assert.equal(passportTimelineQuery(tenant), `/v1/properties/${tenant}/passport-timeline?limit=50`)
+  assert.equal(passportSharesQuery(tenant, undefined), `/v1/properties/${tenant}/passport-shares?limit=25`)
+  assert.equal(passportLifecycleQuery(tenant, undefined), `/v1/properties/${tenant}/passport-lifecycle-requests?limit=25`)
+  assert.equal(passportNotificationsQuery(undefined), '/v1/passport-notifications?limit=25')
   assert.equal(ownershipActionsQuery(tenant, 'next'), `/v1/properties/${tenant}/ownership-actions?limit=25&cursor=next`)
   assert.equal(invitationsQuery(tenant, undefined), `/v1/properties/${tenant}/invitations?limit=25`)
   assert.equal(myInvitationsQuery(undefined), '/v1/participant-invitations?limit=25')

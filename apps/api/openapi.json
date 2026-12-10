@@ -79,6 +79,16 @@
               "dedup.candidate_recorded",
               "dedup.review_recorded",
               "passport.version_recorded",
+              "passport.share_created",
+              "passport.share_revoked",
+              "passport.manifest_signed",
+              "passport.share_retrieved",
+              "passport.lifecycle_requested",
+              "passport.lifecycle_held",
+              "passport.lifecycle_completed",
+              "passport.lifecycle_denied",
+              "passport.erasure_applied",
+              "passport.notification_recorded",
               "ownership_action.opened",
               "ownership_action.completed",
               "ownership_action.cancelled",
@@ -2024,6 +2034,18 @@
           "byte_size": {
             "title": "Byte Size",
             "type": "integer"
+          },
+          "bytes_erased_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Erased At"
           },
           "claim_id": {
             "anyOf": [
@@ -4778,6 +4800,1270 @@
         "title": "PacketClaim",
         "type": "object"
       },
+      "PassportLifecycleCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "hold_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Until"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_kind": {
+            "enum": [
+              "access",
+              "deletion",
+              "hold"
+            ],
+            "title": "Request Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_kind",
+          "reason"
+        ],
+        "title": "PassportLifecycleCreate",
+        "type": "object"
+      },
+      "PassportLifecycleDecide": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "complete",
+              "deny",
+              "cancel"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "decision_note": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Decision Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "decision_note"
+        ],
+        "title": "PassportLifecycleDecide",
+        "type": "object"
+      },
+      "PassportLifecyclePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PassportLifecycleRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Passport data-rights request only. Not a title change; erasure follows policy and legal holds.",
+            "default": "Passport data-rights request only. Not a title change; erasure follows policy and legal holds.",
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "PassportLifecyclePage",
+        "type": "object"
+      },
+      "PassportLifecycleRecord": {
+        "properties": {
+          "active_shares_revoked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Shares Revoked"
+          },
+          "backup_policy": {
+            "enum": [
+              "retain_encrypted_backup_until_policy_window",
+              "no_eligible_erasure_under_hold",
+              "erasure_applied_primary_store"
+            ],
+            "title": "Backup Policy",
+            "type": "string"
+          },
+          "ciphertext_cleared": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ciphertext Cleared"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note"
+          },
+          "hold_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Until"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "indices_retained": {
+            "const": true,
+            "default": true,
+            "title": "Indices Retained",
+            "type": "boolean"
+          },
+          "legal_ownership_asserted": {
+            "const": false,
+            "default": false,
+            "title": "Legal Ownership Asserted",
+            "type": "boolean"
+          },
+          "notice": {
+            "const": "Passport data-rights request only. Not a title change; erasure follows policy and legal holds.",
+            "default": "Passport data-rights request only. Not a title change; erasure follows policy and legal holds.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_kind": {
+            "enum": [
+              "access",
+              "deletion",
+              "hold"
+            ],
+            "title": "Request Kind",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "held",
+              "completed",
+              "denied",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "request_kind",
+          "status",
+          "reason",
+          "created_by",
+          "created_at",
+          "hold_until",
+          "decision_note",
+          "decided_by",
+          "decided_at",
+          "active_shares_revoked",
+          "ciphertext_cleared",
+          "backup_policy"
+        ],
+        "title": "PassportLifecycleRecord",
+        "type": "object"
+      },
+      "PassportManifestRecord": {
+        "properties": {
+          "canonical_json": {
+            "title": "Canonical Json",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "evidence_scope": {
+            "const": "oydp_held_evidence",
+            "default": "oydp_held_evidence",
+            "title": "Evidence Scope",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          },
+          "legal_ownership_asserted": {
+            "const": false,
+            "default": false,
+            "title": "Legal Ownership Asserted",
+            "type": "boolean"
+          },
+          "manifest_schema": {
+            "const": "oydp.passport.manifest.v1",
+            "title": "Manifest Schema",
+            "type": "string"
+          },
+          "notice": {
+            "const": "Signed passport manifest of OYDP-held evidence references. Not a title certificate; not governmental attestation.",
+            "default": "Signed passport manifest of OYDP-held evidence references. Not a title certificate; not governmental attestation.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "report_date": {
+            "format": "date",
+            "title": "Report Date",
+            "type": "string"
+          },
+          "share_id": {
+            "format": "uuid",
+            "title": "Share Id",
+            "type": "string"
+          },
+          "signature": {
+            "title": "Signature",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          },
+          "verification_instructions": {
+            "title": "Verification Instructions",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "share_id",
+          "manifest_schema",
+          "key_id",
+          "report_date",
+          "canonical_json",
+          "digest",
+          "signature",
+          "verification_instructions",
+          "created_at"
+        ],
+        "title": "PassportManifestRecord",
+        "type": "object"
+      },
+      "PassportManifestVerifyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "canonical_json": {
+            "maxLength": 200000,
+            "minLength": 1,
+            "title": "Canonical Json",
+            "type": "string"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Digest",
+            "type": "string"
+          },
+          "key_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key Id",
+            "type": "string"
+          },
+          "signature": {
+            "maxLength": 256,
+            "minLength": 64,
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key_id",
+          "canonical_json",
+          "digest",
+          "signature"
+        ],
+        "title": "PassportManifestVerifyRequest",
+        "type": "object"
+      },
+      "PassportManifestVerifyResult": {
+        "properties": {
+          "digest_matches": {
+            "title": "Digest Matches",
+            "type": "boolean"
+          },
+          "evidence_scope": {
+            "const": "oydp_held_evidence",
+            "default": "oydp_held_evidence",
+            "title": "Evidence Scope",
+            "type": "string"
+          },
+          "known_key": {
+            "title": "Known Key",
+            "type": "boolean"
+          },
+          "notice": {
+            "const": "Signed passport manifest of OYDP-held evidence references. Not a title certificate; not governmental attestation.",
+            "default": "Signed passport manifest of OYDP-held evidence references. Not a title certificate; not governmental attestation.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "signature_valid": {
+            "title": "Signature Valid",
+            "type": "boolean"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "digest_matches",
+          "signature_valid",
+          "known_key"
+        ],
+        "title": "PassportManifestVerifyResult",
+        "type": "object"
+      },
+      "PassportNotificationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PassportNotificationRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "PassportNotificationPage",
+        "type": "object"
+      },
+      "PassportNotificationRecord": {
+        "properties": {
+          "audience_subject": {
+            "title": "Audience Subject",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event_kind": {
+            "title": "Event Kind",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lifecycle_request_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle Request Id"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "share_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Id"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "audience_subject",
+          "event_kind",
+          "body",
+          "share_id",
+          "lifecycle_request_id",
+          "created_at",
+          "read_at"
+        ],
+        "title": "PassportNotificationRecord",
+        "type": "object"
+      },
+      "PassportRetrievePackage": {
+        "properties": {
+          "claims": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "documents": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "identifiers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Identifiers",
+            "type": "array"
+          },
+          "legal_ownership_asserted": {
+            "const": false,
+            "default": false,
+            "title": "Legal Ownership Asserted",
+            "type": "boolean"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/PassportManifestRecord"
+          },
+          "notice": {
+            "const": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "default": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "old_export_policy": {
+            "const": "fresh_retrieval_blocked_after_revoke_or_expiry; prior recipient copies are not re-issued",
+            "default": "fresh_retrieval_blocked_after_revoke_or_expiry; prior recipient copies are not re-issued",
+            "title": "Old Export Policy",
+            "type": "string"
+          },
+          "property_jurisdiction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Jurisdiction"
+          },
+          "property_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Label"
+          },
+          "reviews": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Reviews",
+            "type": "array"
+          },
+          "share": {
+            "$ref": "#/components/schemas/PassportShareRecord"
+          },
+          "sources": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "share",
+          "manifest"
+        ],
+        "title": "PassportRetrievePackage",
+        "type": "object"
+      },
+      "PassportRetrieveRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "retrieval_token": {
+            "maxLength": 128,
+            "minLength": 16,
+            "title": "Retrieval Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "retrieval_token"
+        ],
+        "title": "PassportRetrieveRequest",
+        "type": "object"
+      },
+      "PassportShareCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "passport_version_id": {
+            "format": "uuid",
+            "title": "Passport Version Id",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "diligence_review",
+              "lender_packet",
+              "professional_advice",
+              "owner_archive"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "recipient_subject": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Recipient Subject",
+            "type": "string"
+          },
+          "selected_claim_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Selected Claim Ids",
+            "type": "array"
+          },
+          "selected_document_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Selected Document Ids",
+            "type": "array"
+          },
+          "selected_fields": {
+            "items": {
+              "enum": [
+                "property_label",
+                "property_jurisdiction",
+                "claims",
+                "identifiers",
+                "reviews",
+                "documents",
+                "sources",
+                "scan_state"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Selected Fields",
+            "type": "array"
+          },
+          "selected_identifier_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Selected Identifier Ids",
+            "type": "array"
+          },
+          "selected_review_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Selected Review Ids",
+            "type": "array"
+          },
+          "selected_source_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Selected Source Ids",
+            "type": "array"
+          },
+          "valid_until": {
+            "format": "date-time",
+            "title": "Valid Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "passport_version_id",
+          "recipient_subject",
+          "purpose",
+          "selected_fields",
+          "valid_until"
+        ],
+        "title": "PassportShareCreate",
+        "type": "object"
+      },
+      "PassportSharePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PassportShareRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "default": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "PassportSharePage",
+        "type": "object"
+      },
+      "PassportShareRecord": {
+        "properties": {
+          "consent_id": {
+            "format": "uuid",
+            "title": "Consent Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_retrieved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Retrieved At"
+          },
+          "legal_ownership_asserted": {
+            "const": false,
+            "default": false,
+            "title": "Legal Ownership Asserted",
+            "type": "boolean"
+          },
+          "manifest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PassportManifestRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notice": {
+            "const": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "default": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "passport_version_id": {
+            "format": "uuid",
+            "title": "Passport Version Id",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "diligence_review",
+              "lender_packet",
+              "professional_advice",
+              "owner_archive"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "recipient_subject": {
+            "title": "Recipient Subject",
+            "type": "string"
+          },
+          "retrieval_count": {
+            "title": "Retrieval Count",
+            "type": "integer"
+          },
+          "retrieval_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Token"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "revoked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked By"
+          },
+          "selected_claim_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Claim Ids",
+            "type": "array"
+          },
+          "selected_document_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Document Ids",
+            "type": "array"
+          },
+          "selected_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Selected Fields",
+            "type": "array"
+          },
+          "selected_identifier_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Identifier Ids",
+            "type": "array"
+          },
+          "selected_review_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Review Ids",
+            "type": "array"
+          },
+          "selected_source_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Source Ids",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "revoked",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "title": "Valid From",
+            "type": "string"
+          },
+          "valid_until": {
+            "format": "date-time",
+            "title": "Valid Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "passport_version_id",
+          "recipient_subject",
+          "purpose",
+          "selected_fields",
+          "selected_claim_ids",
+          "selected_identifier_ids",
+          "selected_review_ids",
+          "selected_document_ids",
+          "selected_source_ids",
+          "consent_id",
+          "valid_from",
+          "valid_until",
+          "created_by",
+          "created_at",
+          "revoked_at",
+          "revoked_by",
+          "retrieval_count",
+          "last_retrieved_at",
+          "status"
+        ],
+        "title": "PassportShareRecord",
+        "type": "object"
+      },
+      "PassportSigningKeyRecord": {
+        "properties": {
+          "algorithm": {
+            "const": "Ed25519",
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "evidence_scope": {
+            "const": "oydp_held_evidence",
+            "default": "oydp_held_evidence",
+            "title": "Evidence Scope",
+            "type": "string"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          },
+          "notice": {
+            "title": "Notice",
+            "type": "string"
+          },
+          "public_key": {
+            "title": "Public Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key_id",
+          "algorithm",
+          "public_key",
+          "notice"
+        ],
+        "title": "PassportSigningKeyRecord",
+        "type": "object"
+      },
+      "PassportTimelineEvent": {
+        "properties": {
+          "actor_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Subject"
+          },
+          "bytes_erased_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Erased At"
+          },
+          "consent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent Id"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "document_scan_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Scan State"
+          },
+          "document_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Sha256"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "evidence_document_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Document Ids",
+            "type": "array"
+          },
+          "lifecycle_request_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle Request Id"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "parent_version_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Version Number"
+          },
+          "passport_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passport Version Id"
+          },
+          "passport_version_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passport Version Number"
+          },
+          "provenance": {
+            "title": "Provenance",
+            "type": "string"
+          },
+          "share_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Id"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "occurred_at",
+          "event_type",
+          "summary",
+          "provenance"
+        ],
+        "title": "PassportTimelineEvent",
+        "type": "object"
+      },
+      "PassportTimelinePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PassportTimelineEvent"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Owner-facing passport timeline of document metadata and lifecycle events with provenance. OYDP-held evidence links only; not a title certificate.",
+            "default": "Owner-facing passport timeline of document metadata and lifecycle events with provenance. OYDP-held evidence links only; not a title certificate.",
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PassportTimelinePage",
+        "type": "object"
+      },
       "PassportVersionPage": {
         "properties": {
           "items": {
@@ -5909,7 +7195,7 @@
   },
   "info": {
     "title": "OYDP Property Identity API",
-    "version": "0.23.0"
+    "version": "0.24.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -6837,6 +8123,311 @@
           }
         },
         "summary": "Reject Invitation"
+      }
+    },
+    "/v1/passport-manifests/verify": {
+      "post": {
+        "description": "Confirm digest and Ed25519 signature for an OYDP-held evidence manifest.",
+        "operationId": "verify_passport_manifest_v1_passport_manifests_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportManifestVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportManifestVerifyResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Passport Manifest"
+      }
+    },
+    "/v1/passport-notifications": {
+      "get": {
+        "operationId": "list_passport_notifications_v1_passport_notifications_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportNotificationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Passport Notifications"
+      }
+    },
+    "/v1/passport-notifications/{notification_id}/read": {
+      "post": {
+        "operationId": "read_passport_notification_v1_passport_notifications__notification_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notification Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportNotificationRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Passport Notification"
+      }
+    },
+    "/v1/passport-shares/{share_id}/retrieve": {
+      "post": {
+        "operationId": "retrieve_passport_share_route_v1_passport_shares__share_id__retrieve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Share Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportRetrieveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportRetrievePackage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve Passport Share Route"
+      }
+    },
+    "/v1/passport-signing-keys/{key_id}": {
+      "get": {
+        "operationId": "get_passport_signing_key_v1_passport_signing_keys__key_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "title": "Key Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportSigningKeyRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Passport Signing Key"
       }
     },
     "/v1/properties": {
@@ -10112,6 +11703,585 @@
           }
         },
         "summary": "Complete Ownership Action"
+      }
+    },
+    "/v1/properties/{property_id}/passport-lifecycle-requests": {
+      "get": {
+        "operationId": "list_passport_lifecycle_v1_properties__property_id__passport_lifecycle_requests_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportLifecyclePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Passport Lifecycle"
+      },
+      "post": {
+        "operationId": "open_passport_lifecycle_v1_properties__property_id__passport_lifecycle_requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportLifecycleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportLifecycleRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Passport Lifecycle"
+      }
+    },
+    "/v1/properties/{property_id}/passport-lifecycle-requests/{request_id}/decide": {
+      "post": {
+        "operationId": "decide_passport_lifecycle_v1_properties__property_id__passport_lifecycle_requests__request_id__decide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportLifecycleDecide"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportLifecycleRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Passport Lifecycle"
+      }
+    },
+    "/v1/properties/{property_id}/passport-shares": {
+      "get": {
+        "operationId": "list_passport_shares_v1_properties__property_id__passport_shares_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportSharePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Passport Shares"
+      },
+      "post": {
+        "operationId": "create_passport_share_route_v1_properties__property_id__passport_shares_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportShareCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportShareRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Passport Share Route"
+      }
+    },
+    "/v1/properties/{property_id}/passport-shares/{share_id}/revoke": {
+      "post": {
+        "operationId": "revoke_passport_share_route_v1_properties__property_id__passport_shares__share_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Share Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportShareRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Passport Share Route"
+      }
+    },
+    "/v1/properties/{property_id}/passport-timeline": {
+      "get": {
+        "description": "Owner-facing dated record of document metadata and passport lifecycle events.",
+        "operationId": "list_passport_timeline_v1_properties__property_id__passport_timeline_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportTimelinePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Passport Timeline"
       }
     },
     "/v1/properties/{property_id}/passport-versions": {

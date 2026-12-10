@@ -2,7 +2,7 @@ import hashlib
 import os
 import secrets
 from contextlib import asynccontextmanager, contextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from uuid import UUID, uuid4
 from typing import Literal
 
@@ -22,6 +22,11 @@ from app.documents import (
 )
 from app.pagination import decode_cursor, page_scope, page_result
 from app.rate_limit import enforce_rate_limit
+from app.passport_signing import (
+    PassportSigningUnavailable, VERIFICATION_INSTRUCTIONS, build_manifest_payload,
+    canonical_manifest_json, digest_canonical, load_active_signing_key, public_key_record,
+    sign_digest, verify_manifest_signature,
+)
 
 
 def api_docs_enabled() -> bool:
@@ -43,7 +48,7 @@ async def lifespan(_app: FastAPI):
 _DOCS = api_docs_enabled()
 app = FastAPI(
     title='OYDP Property Identity API',
-    version='0.23.0',
+    version='0.24.0',
     lifespan=lifespan,
     docs_url='/docs' if _DOCS else None,
     redoc_url='/redoc' if _DOCS else None,
@@ -493,6 +498,7 @@ class DocumentRecord(BaseModel):
     byte_size: int
     sha256: str = Field(min_length=64, max_length=64)
     scan_state: Literal['quarantined', 'pass', 'fail']
+    bytes_erased_at: datetime | None = None
     created_at: datetime
     scanned_at: datetime | None
     claim_id: UUID | None = None
@@ -509,7 +515,7 @@ class DocumentAttribution(BaseModel):
 
 _DOCUMENT_META = (
     'id,tenant_id,property_id,created_by,media_type,byte_size,sha256,scan_state,'
-    'created_at,scanned_at,claim_id,source_id,identifier_id'
+    'created_at,scanned_at,claim_id,source_id,identifier_id,ciphertext_erased_at'
 )
 
 
@@ -526,7 +532,9 @@ def document_db_error(exc):
 
 
 def document_view(row):
-    return {**row, 'sha256': bytes(row['sha256']).hex()}
+    view = {**row, 'sha256': bytes(row['sha256']).hex()}
+    view['bytes_erased_at'] = view.pop('ciphertext_erased_at', None)
+    return view
 
 
 def document_meta(conn, property_id, document_id):
@@ -665,6 +673,8 @@ def download_document(property_id: UUID, document_id: UUID, access=Depends(autho
     conn, _role = access
     parent = readable_property(conn, property_id)
     current = document_meta(conn, property_id, document_id)
+    if current.get('ciphertext_erased_at') is not None:
+        raise HTTPException(410, 'Document bytes erased under policy')
     try:
         gate_download(current['scan_state'])
     except DocumentRejected as exc:
@@ -712,6 +722,21 @@ DEDUP_REVIEW_NOTICE = (
 PASSPORT_NOTICE = (
     'Living property passport version only. OYDP-held evidence snapshot; not a title certificate; '
     'not independent legal ownership.'
+)
+PASSPORT_SHARE_NOTICE = (
+    'Selective passport share of OYDP-held evidence only. Not a title certificate; '
+    'not independent legal ownership.'
+)
+PASSPORT_MANIFEST_NOTICE = (
+    'Signed passport manifest of OYDP-held evidence references. Not a title certificate; '
+    'not governmental attestation.'
+)
+PASSPORT_LIFECYCLE_NOTICE = (
+    'Passport data-rights request only. Not a title change; erasure follows policy and legal holds.'
+)
+PASSPORT_TIMELINE_NOTICE = (
+    'Owner-facing passport timeline of document metadata and lifecycle events with provenance. '
+    'OYDP-held evidence links only; not a title certificate.'
 )
 OWNERSHIP_ACTION_NOTICE = (
     'Ownership action task only. Workspace tracking; does not change legal ownership or title.'
@@ -765,6 +790,10 @@ _TRUSTED_SQL = {
     'Invalid conflict disposition': (422, 'Invalid conflict disposition'),
     'Invalid dedup review': (422, 'Invalid dedup review'),
     'Invalid passport version': (422, 'Invalid passport version'),
+    'Invalid passport share': (422, 'Invalid passport share'),
+    'Invalid passport manifest': (422, 'Invalid passport manifest'),
+    'Invalid passport lifecycle request': (422, 'Invalid passport lifecycle request'),
+    'Passport hold active': (409, 'Passport hold active'),
     'Invalid ownership action': (422, 'Invalid ownership action'),
     'Invalid ownership action rule': (422, 'Invalid ownership action rule'),
     'Ownership action rule not applicable': (422, 'Ownership action rule not applicable'),
@@ -1151,6 +1180,10 @@ class AuditRecord(BaseModel):
         'conflict.disposition_recorded',
         'dedup.candidate_recorded', 'dedup.review_recorded',
         'passport.version_recorded',
+        'passport.share_created', 'passport.share_revoked', 'passport.manifest_signed',
+        'passport.share_retrieved', 'passport.lifecycle_requested', 'passport.lifecycle_held',
+        'passport.lifecycle_completed', 'passport.lifecycle_denied', 'passport.erasure_applied',
+        'passport.notification_recorded',
         'ownership_action.opened', 'ownership_action.completed', 'ownership_action.cancelled',
         'invitation.created', 'invitation.accepted', 'invitation.rejected', 'invitation.revoked',
         'evidence_request.opened', 'evidence_request.submitted', 'evidence_request.reviewed',
@@ -2147,6 +2180,702 @@ def get_passport_version(property_id: UUID, version_id: UUID, access=Depends(aut
     if row is None:
         raise HTTPException(404, 'Not found')
     return present_passport_version(row)
+
+
+class PassportShareCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    passport_version_id: UUID
+    recipient_subject: str = Field(min_length=1, max_length=255)
+    purpose: Literal['diligence_review', 'lender_packet', 'professional_advice', 'owner_archive']
+    selected_fields: list[Literal[
+        'property_label', 'property_jurisdiction', 'claims', 'identifiers',
+        'reviews', 'documents', 'sources', 'scan_state',
+    ]] = Field(min_length=1, max_length=8)
+    selected_claim_ids: list[UUID] = Field(default_factory=list, max_length=100)
+    selected_identifier_ids: list[UUID] = Field(default_factory=list, max_length=100)
+    selected_review_ids: list[UUID] = Field(default_factory=list, max_length=100)
+    selected_document_ids: list[UUID] = Field(default_factory=list, max_length=100)
+    selected_source_ids: list[UUID] = Field(default_factory=list, max_length=100)
+    valid_until: AwareDatetime
+
+
+class PassportManifestRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    share_id: UUID
+    manifest_schema: Literal['oydp.passport.manifest.v1']
+    key_id: str
+    report_date: date
+    canonical_json: str
+    digest: str
+    signature: str
+    verification_instructions: str
+    evidence_scope: Literal['oydp_held_evidence'] = 'oydp_held_evidence'
+    created_at: datetime
+    legal_ownership_asserted: Literal[False] = False
+    title_verified: Literal[False] = False
+    notice: Literal[PASSPORT_MANIFEST_NOTICE] = PASSPORT_MANIFEST_NOTICE
+
+
+class PassportShareRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    passport_version_id: UUID
+    recipient_subject: str
+    purpose: Literal['diligence_review', 'lender_packet', 'professional_advice', 'owner_archive']
+    selected_fields: list[str]
+    selected_claim_ids: list[UUID]
+    selected_identifier_ids: list[UUID]
+    selected_review_ids: list[UUID]
+    selected_document_ids: list[UUID]
+    selected_source_ids: list[UUID]
+    consent_id: UUID
+    valid_from: datetime
+    valid_until: datetime
+    created_by: str
+    created_at: datetime
+    revoked_at: datetime | None
+    revoked_by: str | None
+    retrieval_count: int
+    last_retrieved_at: datetime | None
+    retrieval_token: str | None = None
+    status: Literal['active', 'revoked', 'expired']
+    manifest: PassportManifestRecord | None = None
+    legal_ownership_asserted: Literal[False] = False
+    title_verified: Literal[False] = False
+    notice: Literal[PASSPORT_SHARE_NOTICE] = PASSPORT_SHARE_NOTICE
+
+
+class PassportSharePage(BaseModel):
+    items: list[PassportShareRecord]
+    next_cursor: str | None
+    notice: Literal[PASSPORT_SHARE_NOTICE] = PASSPORT_SHARE_NOTICE
+
+
+class PassportRetrieveRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    retrieval_token: str = Field(min_length=16, max_length=128)
+
+
+class PassportRetrievePackage(BaseModel):
+    share: PassportShareRecord
+    manifest: PassportManifestRecord
+    property_label: str | None = None
+    property_jurisdiction: str | None = None
+    claims: list[dict] = Field(default_factory=list)
+    identifiers: list[dict] = Field(default_factory=list)
+    reviews: list[dict] = Field(default_factory=list)
+    documents: list[dict] = Field(default_factory=list)
+    sources: list[dict] = Field(default_factory=list)
+    old_export_policy: Literal[
+        'fresh_retrieval_blocked_after_revoke_or_expiry; prior recipient copies are not re-issued'
+    ] = 'fresh_retrieval_blocked_after_revoke_or_expiry; prior recipient copies are not re-issued'
+    legal_ownership_asserted: Literal[False] = False
+    title_verified: Literal[False] = False
+    notice: Literal[PASSPORT_SHARE_NOTICE] = PASSPORT_SHARE_NOTICE
+
+
+class PassportManifestVerifyRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    key_id: str = Field(min_length=1, max_length=64)
+    canonical_json: str = Field(min_length=1, max_length=200000)
+    digest: str = Field(min_length=64, max_length=64)
+    signature: str = Field(min_length=64, max_length=256)
+
+
+class PassportManifestVerifyResult(BaseModel):
+    valid: bool
+    digest_matches: bool
+    signature_valid: bool
+    known_key: bool
+    evidence_scope: Literal['oydp_held_evidence'] = 'oydp_held_evidence'
+    notice: Literal[PASSPORT_MANIFEST_NOTICE] = PASSPORT_MANIFEST_NOTICE
+
+
+class PassportSigningKeyRecord(BaseModel):
+    key_id: str
+    algorithm: Literal['Ed25519']
+    public_key: str
+    evidence_scope: Literal['oydp_held_evidence'] = 'oydp_held_evidence'
+    notice: str
+
+
+class PassportLifecycleCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    request_kind: Literal['access', 'deletion', 'hold']
+    reason: str = Field(min_length=1, max_length=2000)
+    hold_until: AwareDatetime | None = None
+
+
+class PassportLifecycleDecide(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    decision: Literal['complete', 'deny', 'cancel']
+    decision_note: str = Field(min_length=1, max_length=2000)
+
+
+class PassportLifecycleRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    request_kind: Literal['access', 'deletion', 'hold']
+    status: Literal['open', 'held', 'completed', 'denied', 'cancelled']
+    reason: str
+    created_by: str
+    created_at: datetime
+    hold_until: datetime | None
+    decision_note: str | None
+    decided_by: str | None
+    decided_at: datetime | None
+    active_shares_revoked: int | None
+    ciphertext_cleared: int | None
+    indices_retained: Literal[True] = True
+    backup_policy: Literal[
+        'retain_encrypted_backup_until_policy_window',
+        'no_eligible_erasure_under_hold',
+        'erasure_applied_primary_store',
+    ]
+    legal_ownership_asserted: Literal[False] = False
+    notice: Literal[PASSPORT_LIFECYCLE_NOTICE] = PASSPORT_LIFECYCLE_NOTICE
+
+
+class PassportLifecyclePage(BaseModel):
+    items: list[PassportLifecycleRecord]
+    next_cursor: str | None
+    notice: Literal[PASSPORT_LIFECYCLE_NOTICE] = PASSPORT_LIFECYCLE_NOTICE
+
+
+class PassportTimelineEvent(BaseModel):
+    occurred_at: datetime
+    event_type: str
+    actor_subject: str | None = None
+    summary: str
+    passport_version_id: UUID | None = None
+    passport_version_number: int | None = None
+    parent_version_number: int | None = None
+    document_id: UUID | None = None
+    document_scan_state: str | None = None
+    document_sha256: str | None = None
+    bytes_erased_at: datetime | None = None
+    share_id: UUID | None = None
+    lifecycle_request_id: UUID | None = None
+    consent_id: UUID | None = None
+    evidence_document_ids: list[UUID] = Field(default_factory=list)
+    provenance: str
+
+
+class PassportTimelinePage(BaseModel):
+    items: list[PassportTimelineEvent]
+    next_cursor: str | None = None
+    notice: Literal[PASSPORT_TIMELINE_NOTICE] = PASSPORT_TIMELINE_NOTICE
+
+
+class PassportNotificationRecord(BaseModel):
+    id: UUID
+    tenant_id: UUID
+    property_id: UUID
+    audience_subject: str
+    event_kind: str
+    body: str
+    share_id: UUID | None
+    lifecycle_request_id: UUID | None
+    created_at: datetime
+    read_at: datetime | None
+
+
+class PassportNotificationPage(BaseModel):
+    items: list[PassportNotificationRecord]
+    next_cursor: str | None
+
+
+def _share_status(row) -> str:
+    if row.get('revoked_at') is not None:
+        return 'revoked'
+    until = row['valid_until']
+    if until.tzinfo is None:
+        until = until.replace(tzinfo=timezone.utc)
+    if until <= datetime.now(timezone.utc):
+        return 'expired'
+    return 'active'
+
+
+def present_passport_manifest(row):
+    return {
+        'id': row['id'],
+        'tenant_id': row['tenant_id'],
+        'property_id': row['property_id'],
+        'share_id': row['share_id'],
+        'manifest_schema': row['manifest_schema'],
+        'key_id': row['key_id'],
+        'report_date': row['report_date'],
+        'canonical_json': row['canonical_json'],
+        'digest': bytes(row['digest']).hex(),
+        'signature': bytes(row['signature']).hex(),
+        'verification_instructions': row['verification_instructions'],
+        'evidence_scope': 'oydp_held_evidence',
+        'created_at': row['created_at'],
+        'legal_ownership_asserted': False,
+        'title_verified': False,
+        'notice': PASSPORT_MANIFEST_NOTICE,
+    }
+
+
+def present_passport_share(row, token: str | None = None, manifest=None):
+    return {
+        'id': row['id'],
+        'tenant_id': row['tenant_id'],
+        'property_id': row['property_id'],
+        'passport_version_id': row['passport_version_id'],
+        'recipient_subject': row['recipient_subject'],
+        'purpose': row['purpose'],
+        'selected_fields': list(row['selected_fields'] or []),
+        'selected_claim_ids': list(row['selected_claim_ids'] or []),
+        'selected_identifier_ids': list(row['selected_identifier_ids'] or []),
+        'selected_review_ids': list(row['selected_review_ids'] or []),
+        'selected_document_ids': list(row['selected_document_ids'] or []),
+        'selected_source_ids': list(row['selected_source_ids'] or []),
+        'consent_id': row['consent_id'],
+        'valid_from': row['valid_from'],
+        'valid_until': row['valid_until'],
+        'created_by': row['created_by'],
+        'created_at': row['created_at'],
+        'revoked_at': row['revoked_at'],
+        'revoked_by': row['revoked_by'],
+        'retrieval_count': row['retrieval_count'],
+        'last_retrieved_at': row['last_retrieved_at'],
+        'retrieval_token': token,
+        'status': _share_status(row),
+        'manifest': manifest,
+        'legal_ownership_asserted': False,
+        'title_verified': False,
+        'notice': PASSPORT_SHARE_NOTICE,
+    }
+
+
+def present_passport_lifecycle(row):
+    return {
+        **{k: row[k] for k in (
+            'id', 'tenant_id', 'property_id', 'request_kind', 'status', 'reason',
+            'created_by', 'created_at', 'hold_until', 'decision_note', 'decided_by',
+            'decided_at', 'active_shares_revoked', 'ciphertext_cleared', 'backup_policy',
+        )},
+        'indices_retained': True,
+        'legal_ownership_asserted': False,
+        'notice': PASSPORT_LIFECYCLE_NOTICE,
+    }
+
+
+def passport_token_hash(token: str) -> bytes:
+    return hashlib.sha256(token.encode('utf-8')).digest()
+
+
+@app.get('/v1/properties/{property_id}/passport-timeline', response_model=PassportTimelinePage)
+def list_passport_timeline(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(50, ge=1, le=100),
+):
+    """Owner-facing dated record of document metadata and passport lifecycle events."""
+    conn, _role = access
+    readable_property(conn, property_id)
+    versions = {
+        row['id']: row
+        for row in conn.execute(
+            f"""SELECT id, version_number, created_at, created_by, consent_id, document_ids
+                FROM property_passport_versions
+                WHERE property_id=%s AND tenant_id={_TENANT}""",
+            (property_id,),
+        ).fetchall()
+    }
+    version_by_number = {row['version_number']: row for row in versions.values()}
+    documents = {
+        row['id']: row
+        for row in conn.execute(
+            f"""SELECT {_DOCUMENT_META} FROM property_documents
+                WHERE property_id=%s AND tenant_id={_TENANT}""",
+            (property_id,),
+        ).fetchall()
+    }
+    shares = {
+        row['id']: row
+        for row in conn.execute(
+            f"""SELECT id, created_at, created_by, recipient_subject, passport_version_id, revoked_at
+                FROM property_passport_shares
+                WHERE property_id=%s AND tenant_id={_TENANT}""",
+            (property_id,),
+        ).fetchall()
+    }
+    lifecycle = {
+        row['id']: row
+        for row in conn.execute(
+            f"""SELECT id, created_at, created_by, request_kind, status, decided_at
+                FROM property_passport_lifecycle_requests
+                WHERE property_id=%s AND tenant_id={_TENANT}""",
+            (property_id,),
+        ).fetchall()
+    }
+    audit_rows = conn.execute(
+        f"""SELECT id, event_type, actor_subject, created_at, document_id, consent_id, target_subject
+            FROM property_audit_events
+            WHERE property_id=%s AND tenant_id={_TENANT}
+              AND event_type IN (
+                'document.quarantined','document.scan_passed','document.scan_failed',
+                'document.attributed','consent.recorded','consent.revoked','packet.exported',
+                'passport.version_recorded','passport.share_created','passport.share_revoked',
+                'passport.manifest_signed','passport.share_retrieved','passport.lifecycle_requested',
+                'passport.lifecycle_held','passport.lifecycle_completed','passport.lifecycle_denied',
+                'passport.erasure_applied','passport.notification_recorded')
+            ORDER BY created_at DESC, id DESC
+            LIMIT %s""",
+        (property_id, limit),
+    ).fetchall()
+    items = []
+    for row in audit_rows:
+        event_type = row['event_type']
+        occurred_at = row['created_at']
+        doc = documents.get(row['document_id']) if row['document_id'] else None
+        version = None
+        parent_version = None
+        share_id = None
+        life_id = None
+        if event_type == 'passport.version_recorded':
+            for candidate in versions.values():
+                if candidate['consent_id'] == row['consent_id'] and candidate['created_by'] == row['actor_subject']:
+                    if version is None or abs((candidate['created_at'] - occurred_at).total_seconds()) < abs((version['created_at'] - occurred_at).total_seconds()):
+                        version = candidate
+            if version is not None:
+                parent_version = version_by_number.get(version['version_number'] - 1)
+        if event_type in {'passport.share_created', 'passport.share_revoked', 'passport.share_retrieved'}:
+            for sid, share in shares.items():
+                if share['recipient_subject'] == row['target_subject'] or share['created_by'] == row['actor_subject']:
+                    if abs((share['created_at'] - occurred_at).total_seconds()) < 5 or (
+                        share.get('revoked_at') and abs((share['revoked_at'] - occurred_at).total_seconds()) < 5
+                    ):
+                        share_id = sid
+                        version = versions.get(share['passport_version_id'])
+                        break
+        if event_type.startswith('passport.lifecycle') or event_type == 'passport.erasure_applied':
+            for lid, life in lifecycle.items():
+                stamp = life['decided_at'] or life['created_at']
+                if abs((stamp - occurred_at).total_seconds()) < 5 and life['created_by'] == row['actor_subject']:
+                    life_id = lid
+                    break
+        evidence_docs = []
+        if version is not None:
+            evidence_docs = list(version.get('document_ids') or [])
+        elif doc is not None:
+            evidence_docs = [doc['id']]
+        summary = event_type.replace('.', ' ')
+        if doc is not None:
+            summary = f"{event_type} document scan_state={doc['scan_state']}"
+        if version is not None:
+            summary = f"{event_type} passport version {version['version_number']}"
+        items.append({
+            'occurred_at': occurred_at,
+            'event_type': event_type,
+            'actor_subject': row['actor_subject'],
+            'summary': summary,
+            'passport_version_id': None if version is None else version['id'],
+            'passport_version_number': None if version is None else version['version_number'],
+            'parent_version_number': None if parent_version is None else parent_version['version_number'],
+            'document_id': None if doc is None else doc['id'],
+            'document_scan_state': None if doc is None else doc['scan_state'],
+            'document_sha256': None if doc is None else bytes(doc['sha256']).hex(),
+            'bytes_erased_at': None if doc is None else doc.get('ciphertext_erased_at'),
+            'share_id': share_id,
+            'lifecycle_request_id': life_id,
+            'consent_id': row['consent_id'],
+            'evidence_document_ids': evidence_docs,
+            'provenance': 'property_audit_events+passport_lineage',
+        })
+    return {'items': items, 'next_cursor': None, 'notice': PASSPORT_TIMELINE_NOTICE}
+
+
+@app.post('/v1/properties/{property_id}/passport-shares', status_code=201, response_model=PassportShareRecord)
+def create_passport_share_route(property_id: UUID, payload: PassportShareCreate,
+                                access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    try:
+        signing_key = load_active_signing_key()
+    except PassportSigningUnavailable:
+        raise HTTPException(503, 'Passport signing unavailable') from None
+    plaintext = secrets.token_urlsafe(32)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.create_passport_share(
+          {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, payload.passport_version_id, payload.recipient_subject, payload.purpose,
+            list(payload.selected_fields), payload.selected_claim_ids, payload.selected_identifier_ids,
+            payload.selected_review_ids, payload.selected_document_ids, payload.selected_source_ids,
+            payload.valid_until, passport_token_hash(plaintext),
+        ),
+    )
+    version = conn.execute(
+        f"""SELECT * FROM property_passport_versions
+            WHERE id=%s AND property_id=%s AND tenant_id={_TENANT}""",
+        (payload.passport_version_id, property_id),
+    ).fetchone()
+    if version is None:
+        raise HTTPException(503, 'Database operation unavailable')
+    fields = set(payload.selected_fields)
+    label = version['property_label'] if 'property_label' in fields else None
+    jurisdiction = version['property_jurisdiction'] if 'property_jurisdiction' in fields else None
+    scan_states = {}
+    if payload.selected_document_ids:
+        docs = conn.execute(
+            f"""SELECT id, scan_state FROM property_documents
+                WHERE property_id=%s AND tenant_id={_TENANT} AND id = ANY(%s)""",
+            (property_id, payload.selected_document_ids),
+        ).fetchall()
+        if 'scan_state' in fields or 'documents' in fields:
+            scan_states = {str(doc['id']): doc['scan_state'] for doc in docs}
+    report_date = datetime.now(timezone.utc).date()
+    manifest_payload = build_manifest_payload(
+        share_id=str(row['id']),
+        property_id=str(property_id),
+        passport_version_id=str(payload.passport_version_id),
+        version_number=version['version_number'],
+        recipient_subject=payload.recipient_subject,
+        purpose=payload.purpose,
+        selected_fields=list(payload.selected_fields),
+        selected_claim_ids=[str(x) for x in payload.selected_claim_ids],
+        selected_identifier_ids=[str(x) for x in payload.selected_identifier_ids],
+        selected_review_ids=[str(x) for x in payload.selected_review_ids],
+        selected_document_ids=[str(x) for x in payload.selected_document_ids],
+        selected_source_ids=[str(x) for x in payload.selected_source_ids],
+        valid_from=row['valid_from'],
+        valid_until=row['valid_until'],
+        report_date=report_date,
+        key_id=signing_key.key_id,
+        property_label=label,
+        property_jurisdiction=jurisdiction,
+        document_scan_states=scan_states,
+    )
+    canonical = canonical_manifest_json(manifest_payload)
+    digest = digest_canonical(canonical)
+    signature = sign_digest(signing_key.private_key, digest)
+    manifest_row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.record_passport_manifest(
+          {_TENANT}, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id, row['id'], signing_key.key_id, report_date, canonical, digest, signature,
+            VERIFICATION_INSTRUCTIONS,
+        ),
+    )
+    return present_passport_share(row, token=plaintext, manifest=present_passport_manifest(manifest_row))
+
+
+@app.get('/v1/properties/{property_id}/passport-shares', response_model=PassportSharePage)
+def list_passport_shares(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    readable_property(conn, property_id)
+    scope, at, record_id = cursor_context(conn, 'passport_shares', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM property_passport_shares
+          WHERE property_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    items = []
+    for row in page['items']:
+        manifest = conn.execute(
+            f"""SELECT * FROM property_passport_manifests
+                WHERE share_id=%s AND property_id=%s AND tenant_id={_TENANT}""",
+            (row['id'], property_id),
+        ).fetchone()
+        items.append(present_passport_share(
+            row, manifest=None if manifest is None else present_passport_manifest(manifest),
+        ))
+    page['items'] = items
+    page['notice'] = PASSPORT_SHARE_NOTICE
+    return page
+
+
+@app.post('/v1/properties/{property_id}/passport-shares/{share_id}/revoke', response_model=PassportShareRecord)
+def revoke_passport_share_route(property_id: UUID, share_id: UUID,
+                                access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.revoke_passport_share({_TENANT}, %s, %s)""",
+        (property_id, share_id),
+    )
+    manifest = conn.execute(
+        f"""SELECT * FROM property_passport_manifests
+            WHERE share_id=%s AND property_id=%s AND tenant_id={_TENANT}""",
+        (share_id, property_id),
+    ).fetchone()
+    return present_passport_share(
+        row, manifest=None if manifest is None else present_passport_manifest(manifest),
+    )
+
+
+@app.post('/v1/passport-shares/{share_id}/retrieve', response_model=PassportRetrievePackage)
+def retrieve_passport_share_route(share_id: UUID, payload: PassportRetrieveRequest,
+                                  access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, _role = access
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.retrieve_passport_share({_TENANT}, %s, %s)""",
+        (share_id, passport_token_hash(payload.retrieval_token)),
+    )
+    packed = call_trusted(
+        conn,
+        f"""SELECT * FROM public.read_passport_share_package({_TENANT}, %s)""",
+        (share_id,),
+    )
+    manifest = {
+        **packed['manifest'],
+        'legal_ownership_asserted': False,
+        'title_verified': False,
+        'notice': PASSPORT_MANIFEST_NOTICE,
+        'evidence_scope': 'oydp_held_evidence',
+    }
+    reviews = [present_review(item) for item in (packed['reviews'] or [])]
+    return {
+        'share': present_passport_share(row, manifest=manifest),
+        'manifest': manifest,
+        'property_label': packed['property_label'],
+        'property_jurisdiction': packed['property_jurisdiction'],
+        'claims': list(packed['claims'] or []),
+        'identifiers': list(packed['identifiers'] or []),
+        'reviews': reviews,
+        'documents': list(packed['documents'] or []),
+        'sources': list(packed['sources'] or []),
+        'old_export_policy': 'fresh_retrieval_blocked_after_revoke_or_expiry; prior recipient copies are not re-issued',
+        'legal_ownership_asserted': False,
+        'title_verified': False,
+        'notice': PASSPORT_SHARE_NOTICE,
+    }
+
+
+@app.post('/v1/passport-manifests/verify', response_model=PassportManifestVerifyResult)
+def verify_passport_manifest(payload: PassportManifestVerifyRequest):
+    """Confirm digest and Ed25519 signature for an OYDP-held evidence manifest."""
+    try:
+        digest = bytes.fromhex(payload.digest)
+        signature = bytes.fromhex(payload.signature)
+    except ValueError:
+        raise HTTPException(422, 'Invalid request') from None
+    if len(digest) != 32:
+        raise HTTPException(422, 'Invalid request')
+    import hmac as _hmac
+    expected = digest_canonical(payload.canonical_json)
+    digest_matches = _hmac.compare_digest(expected, digest)
+    known = public_key_record(payload.key_id) is not None
+    signature_valid = False
+    if known and digest_matches:
+        signature_valid = verify_manifest_signature(
+            key_id=payload.key_id, digest=digest, signature=signature,
+        )
+    return {
+        'valid': bool(digest_matches and signature_valid and known),
+        'digest_matches': bool(digest_matches),
+        'signature_valid': bool(signature_valid),
+        'known_key': bool(known),
+        'evidence_scope': 'oydp_held_evidence',
+        'notice': PASSPORT_MANIFEST_NOTICE,
+    }
+
+
+@app.get('/v1/passport-signing-keys/{key_id}', response_model=PassportSigningKeyRecord)
+def get_passport_signing_key(key_id: str):
+    record = public_key_record(key_id)
+    if record is None:
+        raise HTTPException(404, 'Not found')
+    return record
+
+
+@app.post('/v1/properties/{property_id}/passport-lifecycle-requests', status_code=201,
+          response_model=PassportLifecycleRecord)
+def open_passport_lifecycle(property_id: UUID, payload: PassportLifecycleCreate,
+                            access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.open_passport_lifecycle_request({_TENANT}, %s, %s, %s, %s)""",
+        (property_id, payload.request_kind, payload.reason, payload.hold_until),
+    )
+    return present_passport_lifecycle(row)
+
+
+@app.get('/v1/properties/{property_id}/passport-lifecycle-requests', response_model=PassportLifecyclePage)
+def list_passport_lifecycle(
+    property_id: UUID,
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    readable_property(conn, property_id)
+    scope, at, record_id = cursor_context(conn, 'passport_lifecycle', cursor, property_id)
+    rows = conn.execute(
+        f"""SELECT * FROM property_passport_lifecycle_requests
+          WHERE property_id=%s AND tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (property_id, at, at, record_id, limit + 1),
+    ).fetchall()
+    page = page_result(rows, limit, scope, 'created_at')
+    page['items'] = [present_passport_lifecycle(row) for row in page['items']]
+    page['notice'] = PASSPORT_LIFECYCLE_NOTICE
+    return page
+
+
+@app.post('/v1/properties/{property_id}/passport-lifecycle-requests/{request_id}/decide',
+          response_model=PassportLifecycleRecord)
+def decide_passport_lifecycle(property_id: UUID, request_id: UUID, payload: PassportLifecycleDecide,
+                              access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
+    conn, role = access
+    creator_gate(conn, property_id, role)
+    row = call_trusted(
+        conn,
+        f"""SELECT * FROM public.decide_passport_lifecycle_request({_TENANT}, %s, %s, %s, %s)""",
+        (property_id, request_id, payload.decision, payload.decision_note),
+    )
+    return present_passport_lifecycle(row)
+
+
+@app.get('/v1/passport-notifications', response_model=PassportNotificationPage)
+def list_passport_notifications(
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+):
+    conn, _role = access
+    scope, at, record_id = cursor_context(conn, 'passport_notifications', cursor, None)
+    rows = conn.execute(
+        f"""SELECT * FROM property_passport_notifications
+          WHERE tenant_id={_TENANT}
+            AND audience_subject = nullif(current_setting('app.subject_id', true), '')
+            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
+          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        (at, at, record_id, limit + 1),
+    ).fetchall()
+    return page_result(rows, limit, scope, 'created_at')
+
+
+@app.post('/v1/passport-notifications/{notification_id}/read', response_model=PassportNotificationRecord)
+def read_passport_notification(notification_id: UUID, access=Depends(authorized_db, scope='function')):
+    conn, _role = access
+    return call_trusted(
+        conn,
+        f"""SELECT * FROM public.mark_passport_notification_read({_TENANT}, %s)""",
+        (notification_id,),
+    )
 
 
 @app.post('/v1/properties/{property_id}/ownership-actions', status_code=201, response_model=OwnershipActionRecord)
