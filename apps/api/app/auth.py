@@ -11,11 +11,18 @@ from fastapi import Header, HTTPException
 # Presence of mfa/otp in amr alone is not treated as a fresh MFA step-up.
 _DEFAULT_MFA_MAX_AGE_SECONDS = 900
 _MFA_METHODS = frozenset({'mfa', 'otp'})
+# Shared and staging deployments must not accept the local loopback OIDC escape hatch.
+_PRODUCTION_LIKE_ENVIRONMENTS = frozenset({'production', 'prod', 'staging'})
 
 
 @lru_cache(maxsize=8)
 def jwks_client(url):
     return jwt.PyJWKClient(url, timeout=5, lifespan=300, cache_keys=False)
+
+
+def production_like_environment() -> bool:
+    """True when OYDP_ENV names a shared/staging/production deployment posture."""
+    return os.getenv('OYDP_ENV', '').strip().lower() in _PRODUCTION_LIKE_ENVIRONMENTS
 
 
 def endpoint_allowed(value: str) -> bool:
@@ -28,12 +35,28 @@ def endpoint_allowed(value: str) -> bool:
     if parts.scheme == 'https':
         return True
     host = parts.hostname.lower().rstrip('.')
-    return parts.scheme == 'http' and os.getenv('OYDP_OIDC_DEV_HTTP') == '1' and host in {'localhost', '127.0.0.1'}
+    return parts.scheme == 'http' and loopback_oidc_dev_enabled() and host in {'localhost', '127.0.0.1'}
 
 
 def loopback_oidc_dev_enabled() -> bool:
-    """True only when the operator explicitly allows loopback HTTP OIDC for local work."""
-    return os.getenv('OYDP_OIDC_DEV_HTTP') == '1'
+    """True only when loopback HTTP OIDC is explicitly allowed for local work.
+
+    ``OYDP_OIDC_DEV_HTTP=1`` is ignored when ``OYDP_ENV`` is production-like
+    (``production``, ``prod``, or ``staging``). Startup also refuses that
+    combination so unsafe config cannot be silently enabled.
+    """
+    if os.getenv('OYDP_OIDC_DEV_HTTP') != '1':
+        return False
+    return not production_like_environment()
+
+
+def assert_oidc_dev_http_configuration() -> None:
+    """Fail closed when the loopback OIDC flag is set under a production-like OYDP_ENV."""
+    if os.getenv('OYDP_OIDC_DEV_HTTP') == '1' and production_like_environment():
+        raise RuntimeError(
+            'OYDP_OIDC_DEV_HTTP=1 is refused when OYDP_ENV is production-like '
+            f'({os.getenv("OYDP_ENV", "").strip()!r}); unset the flag or use a local OYDP_ENV'
+        )
 
 
 def mfa_max_age_seconds() -> int | None:
@@ -62,6 +85,7 @@ def mfa_max_age_seconds() -> int | None:
 
 def assert_mfa_configuration() -> None:
     """Fail closed at process start when MFA freshness is disabled outside local loopback OIDC."""
+    assert_oidc_dev_http_configuration()
     raw = os.getenv('OYDP_MFA_MAX_AGE_SECONDS')
     if raw is not None and raw.strip() == '0' and not loopback_oidc_dev_enabled():
         raise RuntimeError(
