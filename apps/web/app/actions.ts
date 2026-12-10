@@ -796,7 +796,7 @@ export async function completeAcademyLesson(trackId: string, lessonId: string) {
     bounce('/academy', error)
   }
   refreshAcademy()
-  redirect('/academy')
+  redirect('/academy?completed=' + encodeURIComponent(lessonId))
 }
 
 export async function submitAcademyExercise(trackId: string, formData: FormData) {
@@ -867,5 +867,5 @@ export async function issueAcademyCertificate(trackId: string) {
     bounce('/academy', error)
   }
   refreshAcademy()
-  redirect('/academy')
+  redirect('/academy?info=' + encodeURIComponent('Course-completion certificate issued.'))
 }
