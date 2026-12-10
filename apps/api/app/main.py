@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.auth import assert_mfa_configuration, verified_claims, verified_subject, require_mfa
+from app.academy_editorial import mount_academy_routes
 from app.documents import (
     DocumentRejected, ScannerUnavailable, StorageUnavailable, aad_for, authenticated_plaintext,
     digest_bytes, gate_download, get_document_scanner, inspect_upload, read_limited,
@@ -43,7 +44,7 @@ async def lifespan(_app: FastAPI):
 _DOCS = api_docs_enabled()
 app = FastAPI(
     title='OYDP Property Identity API',
-    version='0.23.0',
+    version='0.24.0',
     lifespan=lifespan,
     docs_url='/docs' if _DOCS else None,
     redoc_url='/redoc' if _DOCS else None,
@@ -781,6 +782,10 @@ _TRUSTED_SQL = {
     'Invalid case offer': (422, 'Invalid case offer'),
     'Offer version conflict': (409, 'Offer version conflict'),
     'Case history consent required': (403, 'Case history consent required'),
+    'Invalid academy request': (422, 'Invalid academy request'),
+    'Invalid academy track': (422, 'Invalid academy track'),
+    'Invalid academy lesson': (422, 'Invalid academy lesson'),
+    'Invalid academy exercise': (422, 'Invalid academy exercise'),
     'Invalid request': (422, 'Invalid request'),
     'Document not found': (404, 'Document not found'),
     'Cannot revoke the last tenant owner': (409, 'Cannot revoke the last tenant owner'),
@@ -3563,3 +3568,15 @@ def export_case_history(property_id: UUID, case_id: UUID,
         'events': rows,
         'notice': CASE_HISTORY_NOTICE,
     }
+
+
+app.include_router(
+    mount_academy_routes(
+        authorized_db=authorized_db,
+        require_mfa=require_mfa,
+        call_trusted=call_trusted,
+        cursor_context=cursor_context,
+        page_result=page_result,
+        tenant_sql=_TENANT,
+    )
+)

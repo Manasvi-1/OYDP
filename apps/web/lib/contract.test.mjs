@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { auditQuery, claimsQuery, correctionsQuery, dedupCandidateQuery, dedupCandidatesQuery, dedupReviewsQuery, documentsQuery, evidenceConflictDispositionsQuery, evidenceConflictsQuery, evidenceGraphQuery, evidenceRequestHistoryQuery, evidenceRequestsQuery, identifiersQuery, invitationsQuery, messageFromApi, myInvitationsQuery, ownershipActionsQuery, passportVersionQuery, passportVersionsQuery, parseSessionInput, propertiesQuery, reviewsQuery, sourcesQuery, transactionCasesQuery } from './contract.mjs'
+import { academyTrackQuery, academyTracksQuery, auditQuery, claimsQuery, correctionsQuery, dedupCandidateQuery, dedupCandidatesQuery, dedupReviewsQuery, documentsQuery, evidenceConflictDispositionsQuery, evidenceConflictsQuery, evidenceGraphQuery, evidenceRequestHistoryQuery, evidenceRequestsQuery, identifiersQuery, invitationsQuery, messageFromApi, myInvitationsQuery, ownershipActionsQuery, passportVersionQuery, passportVersionsQuery, parseSessionInput, propertiesQuery, reviewsQuery, sourcesQuery, transactionCasesQuery } from './contract.mjs'
 
 const tenant = '11111111-1111-4111-8111-111111111111'
 
@@ -57,6 +57,9 @@ test('builds bounded property and claim queries', () => {
   assert.equal(evidenceRequestsQuery(tenant, undefined), `/v1/properties/${tenant}/evidence-requests?limit=25`)
   assert.equal(evidenceRequestHistoryQuery(tenant, tenant), `/v1/properties/${tenant}/evidence-requests/${tenant}`)
   assert.equal(transactionCasesQuery(tenant, undefined), `/v1/properties/${tenant}/transaction-cases?limit=25`)
+  assert.equal(academyTracksQuery(undefined), '/v1/academy/editorial/tracks?limit=25')
+  assert.equal(academyTracksQuery('next+1'), '/v1/academy/editorial/tracks?limit=25&cursor=next%2B1')
+  assert.equal(academyTrackQuery(tenant), `/v1/academy/editorial/tracks/${tenant}`)
   assert.equal(messageFromApi(403, { detail: 'Export consent required' }), 'Export consent required')
   assert.equal(messageFromApi(422, { detail: 'Source is withdrawn' }), 'Source is withdrawn')
   assert.equal(messageFromApi(422, { detail: 'Identifier resolution required' }), 'Identifier resolution required')

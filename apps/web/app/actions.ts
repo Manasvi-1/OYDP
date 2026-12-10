@@ -779,3 +779,32 @@ export async function cancelEvidenceRequest(propertyId: string, requestId: strin
   }
   refreshProperty(propertyId)
 }
+
+export async function seedAcademyTracks() {
+  const session = await readSession()
+  if (!session) redirect('/')
+  const result = await callPropertyApi(session, '/v1/academy/editorial/seed', { method: 'POST' }) as {
+    seeded: boolean
+    track_count: number
+    lesson_count: number
+    exercise_count: number
+  }
+  revalidatePath('/academy/editorial')
+  return result
+}
+
+export async function withdrawAcademyTrack(trackId: string, reason: string) {
+  if (!UUID.test(trackId)) redirect('/academy/editorial')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const trimmed = reason.trim()
+  if (!trimmed || trimmed.length > 500) {
+    throw new ApiError(422, 'Invalid request')
+  }
+  await callPropertyApi(session, `/v1/academy/editorial/tracks/${trackId}/withdraw`, {
+    method: 'POST',
+    body: { reason: trimmed },
+  })
+  revalidatePath('/academy/editorial')
+  revalidatePath(`/academy/editorial/${trackId}`)
+}

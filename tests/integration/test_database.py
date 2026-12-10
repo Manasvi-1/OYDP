@@ -452,7 +452,7 @@ def test_migration_attributes_only_audited_records(tmp_path):
             for pid in (known,unknown):
                 conn.execute("INSERT INTO properties(id,tenant_id,label,jurisdiction) VALUES(%s,%s,'Legacy','KA')",(pid,A))
             conn.execute("INSERT INTO property_audit_events(tenant_id,property_id,actor_subject,event_type) VALUES(%s,%s,'alice','property.created')",(A,known))
-        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_ownership_action_rule_suggestions.sql','027_transaction_legal_workspace.sql']
+        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_ownership_action_rule_suggestions.sql','027_transaction_legal_workspace.sql','028_academy_introductory_tracks.sql']
         provision_runtime(upgrade,PASSWORD)
         with psycopg.connect(make_conninfo(upgrade,user='oydp_app',password=PASSWORD)) as conn:
             conn.execute("SELECT set_config('app.tenant_id',%s,true),set_config('app.subject_id','alice',true)",(str(A),))
@@ -2988,3 +2988,108 @@ def test_transaction_case_offer_conflict_and_participant_removal(api, private_re
     )
     assert revoked.status_code == 200, revoked.text
     assert revoked.json()['status'] == 'revoked'
+
+
+def test_academy_five_introductory_tracks_seed_release_withdraw_and_tenant_isolation(api, private_record):
+    """E06.1: five starter tracks, source lessons, synthetic exercises, withdraw workflow."""
+    _pid, peer, headers, _share, as_subject = private_record
+    empty = api.get('/v1/academy/editorial/tracks', headers=headers)
+    assert empty.status_code == 200, empty.text
+    assert empty.json()['items'] == []
+    assert empty.json()['accreditation_claimed'] is False
+
+    seeded = api.post('/v1/academy/editorial/seed', headers=headers)
+    assert seeded.status_code == 200, seeded.text
+    body = seeded.json()
+    assert body['seeded'] is True
+    assert body['track_count'] == 5
+    assert body['lesson_count'] == 6
+    assert body['exercise_count'] == 5
+    assert body['accreditation_claimed'] is False
+    assert body['professional_license_implied'] is False
+    assert 'not accredited' in body['notice'].lower()
+
+    again = api.post('/v1/academy/editorial/seed', headers=headers)
+    assert again.status_code == 200, again.text
+    assert again.json()['seeded'] is False
+
+    listed = api.get('/v1/academy/editorial/tracks', headers=headers)
+    assert listed.status_code == 200, listed.text
+    tracks = listed.json()['items']
+    assert {t['slug'] for t in tracks} == {'buyer', 'seller', 'owner', 'developer', 'investor'}
+    assert all(t['status'] == 'released' for t in tracks)
+    assert all(t['locale'] == 'en-IN' for t in tracks)
+    assert all(t['reviewer_subject'] == 'oydp-curriculum-reviewer-v1' for t in tracks)
+    assert all(t['accreditation_claimed'] is False for t in tracks)
+    assert all(len(t['learning_outcomes']) >= 1 for t in tracks)
+
+    buyer = next(t for t in tracks if t['slug'] == 'buyer')
+    detail = api.get(f'/v1/academy/editorial/tracks/{buyer["id"]}', headers=headers)
+    assert detail.status_code == 200, detail.text
+    payload = detail.json()
+    assert payload['accreditation_claimed'] is False
+    assert len(payload['lessons']) >= 2
+    assert all(lesson['source_refs'] for lesson in payload['lessons'])
+    assert all(lesson['status'] == 'released' for lesson in payload['lessons'])
+    assert len(payload['exercises']) >= 1
+    exercise = payload['exercises'][0]
+    assert exercise['is_synthetic'] is True
+    assert exercise['real_property_id'] is None
+    assert exercise['synthetic_property_label'].startswith('[SYNTHETIC]')
+
+    draft = api.post(
+        '/v1/academy/editorial/lessons',
+        headers=headers,
+        json={
+            'track_id': buyer['id'],
+            'lesson_slug': 'evidence-vs-title',
+            'title': 'Evidence is not title (revision)',
+            'body': 'Revised lesson still cites statute and land-record descriptions without claiming title.',
+            'source_refs': ['S10', 'S03'],
+            'source_notes': 'S10 RERA Act 2016; S03 Bhoomi description only.',
+            'locale': 'en-IN',
+            'sort_order': 1,
+            'accessibility_summary': 'Revised buyer lesson with source references',
+        },
+    )
+    assert draft.status_code == 201, draft.text
+    assert draft.json()['status'] == 'draft'
+    assert draft.json()['version_number'] == 2
+    lesson_id = draft.json()['id']
+    submitted = api.post(f'/v1/academy/editorial/lessons/{lesson_id}/submit', headers=headers)
+    assert submitted.status_code == 200, submitted.text
+    assert submitted.json()['status'] == 'in_review'
+    reviewed = api.post(
+        f'/v1/academy/editorial/lessons/{lesson_id}/review',
+        headers=headers,
+        json={'decision': 'approved'},
+    )
+    assert reviewed.status_code == 200, reviewed.text
+    assert reviewed.json()['reviewer_subject'] == 'alice'
+    released = api.post(f'/v1/academy/editorial/lessons/{lesson_id}/release', headers=headers)
+    assert released.status_code == 200, released.text
+    assert released.json()['status'] == 'released'
+
+    withdrawn = api.post(
+        f'/v1/academy/editorial/tracks/{buyer["id"]}/withdraw',
+        headers=headers,
+        json={'reason': 'Curriculum correction for synthetic buyer track'},
+    )
+    assert withdrawn.status_code == 200, withdrawn.text
+    assert withdrawn.json()['status'] == 'withdrawn'
+    assert withdrawn.json()['withdrawal_reason'] == 'Curriculum correction for synthetic buyer track'
+
+    as_subject(peer)
+    viewer_list = api.get('/v1/academy/editorial/tracks', headers=headers)
+    assert viewer_list.status_code == 200, viewer_list.text
+    viewer_slugs = {track['slug'] for track in viewer_list.json()['items']}
+    assert 'buyer' not in viewer_slugs
+    assert {'seller', 'owner', 'developer', 'investor'} <= viewer_slugs
+    assert api.get(f'/v1/academy/editorial/tracks/{buyer["id"]}', headers=headers).status_code == 404
+    assert api.post('/v1/academy/editorial/seed', headers=headers).status_code == 404
+
+    as_subject('bob')
+    cross = api.get(f'/v1/academy/editorial/tracks/{buyer["id"]}', headers={'X-Tenant-ID': str(B)})
+    assert cross.status_code == 404
+    assert api.post('/v1/academy/editorial/seed', headers={'X-Tenant-ID': str(B)}).status_code == 404
+    as_subject('alice')

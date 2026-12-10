@@ -16,7 +16,7 @@ Source hierarchy: controlled OYDP master blueprint, 13-engine specification, arc
 | E03 transaction workspace | Executable implementation (schema `027`, API 0.23.0, integration-tested lifecycle) | Counsel-bounded offer effects only; settlement external |
 | E04 property passport | Partial | Consent-gated passport versions (`024`); not a title certificate |
 | E05 ownership actions | Partial | Manual tasks (`024`) plus E05.2 published rule suggestions with acknowledgment (`026`); not ownership transfer |
-| E06 academy | Not implemented | Pending |
+| E06 academy | E06.1 five introductory tracks executable (`028`, API 0.24.0) | Partial — quizzes/progress/certificates pending |
 | E07 GIS | Not implemented | Pending |
 | E08 valuation | Not implemented | Pending |
 | E09 concept studio | Not implemented | Pending |
