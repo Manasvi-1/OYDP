@@ -20,6 +20,7 @@ from app.documents import (
     digest_bytes, gate_download, get_document_scanner, inspect_upload, read_limited,
     reject_declared_length, scan_outcome, seal, storage_key,
 )
+from app.market_comparables import MarketRangeReport, MarketRangeRequest, calculate_market_range
 from app.pagination import decode_cursor, page_scope, page_result
 from app.rate_limit import enforce_rate_limit
 
@@ -219,6 +220,15 @@ def invalidate_tenant_member_session(
         'not_before_epoch': int(not_before),
         'reason': 'session_kill',
     }
+
+
+@app.post('/v1/market-comparables/range', response_model=MarketRangeReport)
+def calculate_market_range_route(
+    request: MarketRangeRequest,
+    _access=Depends(authorized_db, scope='function'),
+):
+    """Estimate an indicative range from tenant-authorized, comparable observations."""
+    return calculate_market_range(request)
 
 
 @app.post('/v1/properties', status_code=201, response_model=PropertyRecord)

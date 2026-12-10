@@ -129,6 +129,28 @@ test('create, claim, document quarantine, diligence, audit, and engines', async 
   await expect(page.getByText('Property Identity & Evidence Graph')).toBeVisible()
 })
 
+test('calculates a market range from authorized comparable observations', async ({ page }) => {
+  await signIn(page, 'alice', tenant, true)
+  await page.goto('/market-comparables')
+  await expect(page.getByRole('heading', { name: 'Market comparables' })).toBeVisible()
+  const subject = page.getByRole('group', { name: 'Subject and filters' })
+  await subject.getByLabel('Market area').fill('Bengaluru Urban / Indiranagar')
+  await subject.getByLabel('Subject area', { exact: true }).fill('100')
+  await subject.getByLabel('As-of date').fill('2026-04-01')
+  for (const [index, price] of ['100000', '200000', '300000'].entries()) {
+    const record = page.getByRole('group', { name: `Observation ${index + 1}`, exact: true })
+    await record.getByLabel('Price (₹)').fill(price)
+    await record.getByLabel('Area', { exact: true }).fill('100')
+    await record.getByLabel('Observation date').fill('2026-03-01')
+    await record.getByLabel('Source record reference').fill(`Synthetic observation ${index + 1}`)
+    await record.getByRole('checkbox').check()
+  }
+  await page.getByRole('button', { name: 'Calculate indicative range' }).click()
+  await expect(page.getByText('3 matched · 0 excluded')).toBeVisible()
+  await expect(page.getByText('₹1,50,000.00 to ₹2,50,000.00')).toBeVisible()
+  await expect(page.getByText('Sparse sample.', { exact: false })).toBeVisible()
+})
+
 test('another tenant cannot see the candidate', async ({ page }) => {
   test.setTimeout(120_000)
   const label = `Private candidate ${Date.now()}`
