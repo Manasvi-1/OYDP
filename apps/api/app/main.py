@@ -20,6 +20,7 @@ from app.documents import (
     digest_bytes, gate_download, get_document_scanner, inspect_upload, read_limited,
     reject_declared_length, scan_outcome, seal, storage_key,
 )
+from app.feasibility import FeasibilityReport, FeasibilityWorksheet, calculate_feasibility
 from app.pagination import decode_cursor, page_scope, page_result
 from app.rate_limit import enforce_rate_limit
 
@@ -219,6 +220,15 @@ def invalidate_tenant_member_session(
         'not_before_epoch': int(not_before),
         'reason': 'session_kill',
     }
+
+
+@app.post('/v1/feasibility/worksheets/calculate', response_model=FeasibilityReport)
+def calculate_feasibility_route(
+    worksheet: FeasibilityWorksheet,
+    _access=Depends(authorized_db, scope='function'),
+):
+    """Calculate annual INR cash flow, NPV, IRR and sensitivity from supplied assumptions."""
+    return calculate_feasibility(worksheet)
 
 
 @app.post('/v1/properties', status_code=201, response_model=PropertyRecord)

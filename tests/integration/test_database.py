@@ -150,6 +150,30 @@ def test_api_create_read_and_cross_tenant(api):
     assert api.post('/v1/properties', headers={'X-Tenant-ID':str(B)}, json={'label':'bad','jurisdiction':'KA'}).status_code == 403
 
 
+def test_feasibility_requires_active_tenant_membership_and_returns_a_private_calculation(api):
+    url = '/v1/feasibility/worksheets/calculate'
+    payload = {
+        'initial_capital_paise': 10000,
+        'years': [{'capital_paise': 0, 'operating_paise': 0, 'revenue_paise': 11000}],
+        'discount_bps': 1000,
+        'sensitivity_bps': 1000,
+    }
+    denied = api.post(url, headers={'X-Tenant-ID': str(B)}, json=payload)
+    assert denied.status_code == 403
+    assert 'base' not in denied.json()
+
+    allowed = api.post(url, headers={'X-Tenant-ID': str(A)}, json=payload)
+    assert allowed.status_code == 200, allowed.text
+    assert allowed.headers['cache-control'] == 'no-store'
+    assert allowed.json()['base']['npv_paise'] == 0
+    assert allowed.json()['base']['break_even_year'] == 1
+    assert allowed.json()['base']['irr_pct'] == '10.0000'
+
+    malformed = api.post(url, headers={'X-Tenant-ID': str(A)}, json=payload | {'years': []})
+    assert malformed.status_code == 422
+    assert malformed.json() == {'detail': 'Invalid request'}
+
+
 def test_api_viewer_cannot_create(api):
     from app.main import app
     from app.auth import verified_subject
