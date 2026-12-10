@@ -31,6 +31,7 @@ from app.passport_signing import (
     canonical_manifest_json, digest_canonical, load_active_signing_key, public_key_record,
     sign_digest, verify_manifest_signature,
 )
+from app.spatial_routes import register_spatial_routes
 
 
 def api_docs_enabled() -> bool:
@@ -854,6 +855,15 @@ _TRUSTED_SQL = {
     'Invalid academy track': (422, 'Invalid academy track'),
     'Invalid academy lesson': (422, 'Invalid academy lesson'),
     'Invalid academy exercise': (422, 'Invalid academy exercise'),
+    'Unsupported CRS': (422, 'Unsupported CRS'),
+    'Unsupported spatial coverage jurisdiction': (422, 'Unsupported spatial coverage jurisdiction'),
+    'Missing spatial source metadata': (422, 'Missing spatial source metadata'),
+    'Invalid geometry': (422, 'Invalid geometry'),
+    'CRS mismatch': (422, 'CRS mismatch'),
+    'Spatial layer unavailable': (422, 'Spatial layer unavailable'),
+    'Invalid spatial layer': (422, 'Invalid spatial layer'),
+    'Invalid proximity radius': (422, 'Invalid proximity radius'),
+    'Unsupported distance method': (422, 'Unsupported distance method'),
     'Invalid request': (422, 'Invalid request'),
     'Document not found': (404, 'Document not found'),
     'Cannot revoke the last tenant owner': (409, 'Cannot revoke the last tenant owner'),
@@ -1326,6 +1336,8 @@ class AuditRecord(BaseModel):
         'case_offer.submitted', 'case_offer.countered', 'case_offer.withdrawn',
         'case_offer.accepted', 'case_offer.expired',
         'case_history.exported',
+        'spatial.location_recorded', 'spatial.layer_imported', 'spatial.feature_recorded',
+        'spatial.export_recorded',
     ]
     actor_subject: str
     recorded_at: datetime
@@ -5057,4 +5069,18 @@ app.include_router(
         page_result=page_result,
         tenant_sql=_TENANT,
     )
+)
+
+register_spatial_routes(
+    app,
+    deps={
+        'authorized_db': authorized_db,
+        'require_mfa': require_mfa,
+        'require_writer_role': require_writer_role,
+        'readable_property': readable_property,
+        'call_trusted': call_trusted,
+        'tenant_expr': _TENANT,
+        'page_result': page_result,
+        'cursor_context': cursor_context,
+    },
 )

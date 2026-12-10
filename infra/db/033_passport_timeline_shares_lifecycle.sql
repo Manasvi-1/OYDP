@@ -26,7 +26,8 @@ ALTER TABLE public.property_audit_events ADD CONSTRAINT property_audit_events_ev
   'case_comment.recorded',
   'case_review.requested','case_review.completed','case_review.cancelled',
   'case_offer.submitted','case_offer.countered','case_offer.withdrawn','case_offer.accepted','case_offer.expired',
-  'case_history.exported'));
+  'case_history.exported',
+  'correction.requested','correction.approved','correction.rejected'));
 
 ALTER TABLE public.property_audit_events DROP CONSTRAINT access_audit_shape;
 ALTER TABLE public.property_audit_events ADD CONSTRAINT access_audit_shape CHECK (

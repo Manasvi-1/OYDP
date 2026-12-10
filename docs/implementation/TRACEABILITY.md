@@ -17,7 +17,7 @@ Source hierarchy: controlled OYDP master blueprint, 13-engine specification, arc
 | E04 property passport | Partial | Consent-gated passport versions (`024`); not a title certificate |
 | E05 ownership actions | Partial | Manual tasks (`024`), scoped assignments and inbox (`031`), plus E05.2 published rule suggestions with acknowledgment (`026`); not ownership transfer |
 | E06 academy | Introductory track editorial workflow (034), course progress, and non-accredited completion certificates | Five editorial starter tracks and the lifecycle-intro learner track |
-| E07 GIS | Not implemented | Pending |
+| E07 GIS | Partial SpatialLedger API (schema 035) | Tenant-scoped attributed layers, geometry, jurisdiction matching, proximity, and map data |
 | E08 valuation | Not implemented | Pending |
 | E09 concept studio | Not implemented | Pending |
 | E10 feasibility | Not implemented | Pending |
