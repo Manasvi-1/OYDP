@@ -440,6 +440,7 @@ export default async function PropertyPage({ params, searchParams }: {
       </div>
       {bounded(query.error) ? <p className="banner" role="alert">{bounded(query.error)}</p> : null}
       {notice ? <p className="notice" role="status">{notice}</p> : null}
+      <p><Link className="secondary" href={`/properties/${id}/spatial`}>Open SpatialLedger</Link></p>
       <PropertyTabs propertyId={id} active={tab} />
       {tab === 'overview' ? (
         <OverviewTab

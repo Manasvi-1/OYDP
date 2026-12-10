@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { SaveCandidateButton } from './save-candidate-button'
 import { createProperty } from '../../actions'
 import { readSession } from '../../../lib/session'
 import { bounded } from '../../components/format'
@@ -29,7 +30,7 @@ export default async function NewPropertyPage({ searchParams }: { searchParams: 
           <input name="jurisdiction" required maxLength={100} autoComplete="off" placeholder="Example: Bengaluru Urban" />
         </label>
         <div className="actions">
-          <button className="primary" type="submit">Save candidate</button>
+          <SaveCandidateButton />
           <Link className="secondary" href="/properties">Cancel</Link>
         </div>
       </form>
