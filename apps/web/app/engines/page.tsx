@@ -55,7 +55,14 @@ const ENGINES = [
     href: '/academy',
   },
   { id: 'E07', name: 'SpatialLedger GIS Intelligence', status: 'Planned', tone: 'planned', summary: 'No GIS intelligence workflow is implemented.' },
-  { id: 'E08', name: 'Property Valuation & Market Intelligence', status: 'Planned', tone: 'planned', summary: 'No valuation or market intelligence workflow is implemented.' },
+  {
+    id: 'E08',
+    name: 'Property Valuation & Market Intelligence',
+    status: 'Partially implemented',
+    tone: 'info',
+    summary: 'Rights-attributed comparable analysis with regional filtering, normalized prices and sparse-sample handling.',
+    href: '/market-comparables',
+  },
   { id: 'E09', name: 'Layout & Architecture Concept Studio', status: 'Planned', tone: 'planned', summary: 'No layout studio workflow is implemented.' },
   {
     id: 'E10',

@@ -174,6 +174,32 @@ def test_feasibility_requires_active_tenant_membership_and_returns_a_private_cal
     assert malformed.json() == {'detail': 'Invalid request'}
 
 
+def test_market_comparables_enforces_membership_and_authorized_observations(api):
+    url = '/v1/market-comparables/range'
+    subject = {
+        'region': 'hyderabad', 'market_area': 'Hyderabad / Jubilee Hills',
+        'property_type': 'plot', 'area': '100', 'area_unit': 'sqm', 'area_basis': 'plot',
+    }
+    comparable = subject | {
+        'observed_on': '2026-01-10', 'consideration_paise': 10_000_000,
+        'observation_type': 'closed_sale', 'source_kind': 'manual_authorized',
+        'record_reference': 'Synthetic record A', 'authorized_use': True,
+    }
+    payload = {
+        'subject': subject, 'as_of': '2026-04-01', 'lookback_days': 365,
+        'observation_type': 'closed_sale', 'comparables': [comparable],
+    }
+    denied = api.post(url, headers={'X-Tenant-ID': str(B)}, json=payload)
+    assert denied.status_code == 403
+    allowed = api.post(url, headers={'X-Tenant-ID': str(A)}, json=payload)
+    assert allowed.status_code == 200, allowed.text
+    assert allowed.headers['cache-control'] == 'no-store'
+    assert allowed.json()['range'] is None
+    assert allowed.json()['matched'][0]['record_reference'] == 'Synthetic record A'
+    invalid = payload | {'comparables': [comparable | {'authorized_use': False}]}
+    assert api.post(url, headers={'X-Tenant-ID': str(A)}, json=invalid).status_code == 422
+
+
 def test_api_viewer_cannot_create(api):
     from app.main import app
     from app.auth import verified_subject

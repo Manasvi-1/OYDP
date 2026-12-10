@@ -22,6 +22,7 @@ from app.documents import (
     reject_declared_length, scan_outcome, seal, storage_key,
 )
 from app.feasibility import FeasibilityReport, FeasibilityWorksheet, calculate_feasibility
+from app.market_comparables import MarketRangeReport, MarketRangeRequest, calculate_market_range
 from app.pagination import decode_cursor, page_scope, page_result
 from app.rate_limit import enforce_rate_limit
 from app.academy_routes import register_academy_routes
@@ -241,6 +242,15 @@ def calculate_feasibility_route(
 ):
     """Calculate annual INR cash flow, NPV, IRR and sensitivity from supplied assumptions."""
     return calculate_feasibility(worksheet)
+
+
+@app.post('/v1/market-comparables/range', response_model=MarketRangeReport)
+def calculate_market_range_route(
+    request: MarketRangeRequest,
+    _access=Depends(authorized_db, scope='function'),
+):
+    """Estimate an indicative range from tenant-authorized, comparable observations."""
+    return calculate_market_range(request)
 
 
 @app.post('/v1/properties', status_code=201, response_model=PropertyRecord)
