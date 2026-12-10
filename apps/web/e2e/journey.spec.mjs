@@ -200,7 +200,7 @@ test('records a private pin and plots an authorized spatial overlay', async ({ p
 
   await page.getByText('Import an authorized overlay layer', { exact: true }).click()
   await page.getByLabel('Layer name').fill('Synthetic map overlay')
-  await page.getByLabel('Type', { exact: true }).selectOption('amenity')
+  await page.getByRole('combobox', { name: 'Layer type', exact: true }).selectOption('amenity')
   await page.getByLabel('Source name').fill('Tenant-owned synthetic overlay')
   await page.getByLabel('Source date').fill('2026-01-01')
   await page.getByLabel('Accuracy limits').fill('Synthetic mapping estimate')
