@@ -610,12 +610,14 @@ export async function openOwnershipAction(propertyId: string, formData: FormData
   if (!session) redirect('/')
   const assignee = String(formData.get('assignee_subject') ?? '').trim()
   const dueRaw = String(formData.get('due_at') ?? '').trim()
+  const dueTimezone = String(formData.get('due_timezone') ?? '').trim()
   const body: Record<string, string> = {
     title: String(formData.get('title') ?? ''),
     body: String(formData.get('body') ?? ''),
   }
   if (assignee) body.assignee_subject = assignee
   if (dueRaw) body.due_at = dueRaw
+  if (dueTimezone) body.due_timezone = dueTimezone
   try {
     await callPropertyApi(session, `/v1/properties/${propertyId}/ownership-actions`, {
       method: 'POST',

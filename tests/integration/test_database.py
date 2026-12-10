@@ -461,7 +461,7 @@ def test_migration_attributes_only_audited_records(tmp_path):
             for pid in (known,unknown):
                 conn.execute("INSERT INTO properties(id,tenant_id,label,jurisdiction) VALUES(%s,%s,'Legacy','KA')",(pid,A))
             conn.execute("INSERT INTO property_audit_events(tenant_id,property_id,actor_subject,event_type) VALUES(%s,%s,'alice','property.created')",(A,known))
-        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_ownership_action_rule_suggestions.sql','027_transaction_legal_workspace.sql','028_academy_course_completion.sql','029_ownership_action_notifications.sql','030_property_candidate_search_corrections.sql']
+        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_ownership_action_rule_suggestions.sql','027_transaction_legal_workspace.sql','028_academy_course_completion.sql','029_ownership_action_notifications.sql','030_property_candidate_search_corrections.sql','031_ownership_action_assignments_inbox.sql']
         provision_runtime(upgrade,PASSWORD)
         with psycopg.connect(make_conninfo(upgrade,user='oydp_app',password=PASSWORD)) as conn:
             conn.execute("SELECT set_config('app.tenant_id',%s,true),set_config('app.subject_id','alice',true)",(str(A),))
@@ -2319,7 +2319,10 @@ def test_passport_versions_require_consent_and_never_assert_ownership(api, priva
 
 def test_ownership_action_tasks_never_change_ownership(api, private_record):
     """E05 ownership actions are workspace tasks with explicit non-ownership invariants."""
+    from datetime import datetime, timedelta, timezone
+
     pid, peer, headers, share_data, as_subject = private_record
+    due = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
     opened = api.post(
         f'/v1/properties/{pid}/ownership-actions',
         headers=headers,
@@ -2327,22 +2330,27 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
             'title': 'Gather mutation papers',
             'body': 'User-defined follow-up; not a title change',
             'assignee_subject': peer,
+            'due_at': due,
+            'due_timezone': 'Asia/Kolkata',
         },
     )
     assert opened.status_code == 201, opened.text
     task = opened.json()
     assert task['status'] == 'open'
+    assert task['visible_status'] == 'open'
     assert task['ownership_changed'] is False
     assert task['legal_effect'] == 'none'
     assert task['source_kind'] == 'user_defined'
     assert task['assignee_subject'] == peer
     assert task['rule_version_id'] is None
+    assert task['due_timezone'] == 'Asia/Kolkata'
     assert 'does not change legal ownership' in task['notice'].lower()
     action_id = task['id']
 
     listed = api.get(f'/v1/properties/{pid}/ownership-actions', headers=headers)
     assert listed.status_code == 200, listed.text
     assert listed.json()['items'][0]['id'] == action_id
+    assert listed.json()['items'][0]['visible_status'] == 'open'
 
     completed = api.post(
         f'/v1/properties/{pid}/ownership-actions/{action_id}/complete',
@@ -2351,6 +2359,7 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
     )
     assert completed.status_code == 200, completed.text
     assert completed.json()['status'] == 'completed'
+    assert completed.json()['visible_status'] == 'completed'
     assert completed.json()['ownership_changed'] is False
     assert completed.json()['legal_effect'] == 'none'
     assert completed.json()['completion_note'] == 'Documents gathered; ownership unchanged'
@@ -2374,6 +2383,7 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
     )
     assert cancelled.status_code == 200, cancelled.text
     assert cancelled.json()['status'] == 'cancelled'
+    assert cancelled.json()['visible_status'] == 'cancelled'
     assert cancelled.json()['ownership_changed'] is False
 
     outsider = 'action-outsider-' + str(uuid4())
@@ -2383,6 +2393,17 @@ def test_ownership_action_tasks_never_change_ownership(api, private_record):
         json={'title': 'Bad assignee', 'body': 'Assignee must be a tenant member', 'assignee_subject': outsider},
     )
     assert invalid_assignee.status_code == 422, invalid_assignee.text
+
+    missing_tz = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Timezone without due date',
+            'body': 'A timezone requires a due date',
+            'due_timezone': 'Asia/Kolkata',
+        },
+    )
+    assert missing_tz.status_code == 422, missing_tz.text
 
     # Shared reader without write grant cannot open tasks.
     assert api.put(f'/v1/properties/{pid}/access', headers=headers, json=share_data).status_code == 200
@@ -2571,6 +2592,111 @@ def test_ownership_action_rule_suggestions_require_ack_and_source_context(api, p
         json={'rule_version_id': version_id, 'acknowledgment_text': ack},
     )
     assert reader_accept.status_code == 404, reader_accept.text
+def test_ownership_action_assignee_completion_inbox_and_audit(api, private_record):
+    """E05.1: assignee may complete with evidence; inbox is actor-scoped; audit records transitions."""
+    from datetime import datetime, timedelta, timezone
+
+    pid, peer, headers, share_data, as_subject = private_record
+    overdue = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    opened = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={
+            'title': 'Assignee evidence follow-up',
+            'body': 'Assignee completes with note; not a title change',
+            'assignee_subject': peer,
+            'due_at': overdue,
+            'due_timezone': 'UTC',
+        },
+    )
+    assert opened.status_code == 201, opened.text
+    task = opened.json()
+    assert task['visible_status'] == 'overdue'
+    action_id = task['id']
+
+    # Without property read, assignee cannot see or complete the task.
+    as_subject(peer)
+    hidden_inbox = api.get('/v1/ownership-actions/inbox', headers=headers, params={'scope': 'assigned'})
+    assert hidden_inbox.status_code == 200, hidden_inbox.text
+    assert all(item['id'] != action_id for item in hidden_inbox.json()['items'])
+    denied = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{action_id}/complete',
+        headers=headers,
+        json={'completion_note': 'No property access yet'},
+    )
+    assert denied.status_code == 404, denied.text
+
+    as_subject('alice')
+    assert api.put(f'/v1/properties/{pid}/access', headers=headers, json=share_data).status_code == 200
+
+    as_subject(peer)
+    inbox = api.get('/v1/ownership-actions/inbox', headers=headers, params={'scope': 'assigned', 'status': 'open'})
+    assert inbox.status_code == 200, inbox.text
+    assert inbox.json()['scope'] == 'assigned'
+    assert any(item['id'] == action_id for item in inbox.json()['items'])
+    assert next(item for item in inbox.json()['items'] if item['id'] == action_id)['visible_status'] == 'overdue'
+
+    # Non-assignee reader cannot complete.
+    stranger = 'stranger-' + str(uuid4())
+    with psycopg.connect(DSN) as conn:
+        conn.execute("INSERT INTO tenant_memberships VALUES (%s,%s,'viewer')", (A, stranger))
+    as_subject('alice')
+    assert api.put(
+        f'/v1/properties/{pid}/access',
+        headers=headers,
+        json={**share_data, 'recipient_subject': stranger},
+    ).status_code == 200
+    as_subject(stranger)
+    stranger_denied = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{action_id}/complete',
+        headers=headers,
+        json={'completion_note': 'Stranger must not complete'},
+    )
+    assert stranger_denied.status_code == 404, stranger_denied.text
+
+    as_subject(peer)
+    done = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{action_id}/complete',
+        headers=headers,
+        json={'completion_note': 'Assignee filed completion evidence'},
+    )
+    assert done.status_code == 200, done.text
+    assert done.json()['status'] == 'completed'
+    assert done.json()['completion_note'] == 'Assignee filed completion evidence'
+    assert done.json()['ownership_changed'] is False
+
+    # Assignees cannot cancel.
+    as_subject('alice')
+    cancelable = api.post(
+        f'/v1/properties/{pid}/ownership-actions',
+        headers=headers,
+        json={'title': 'Cancel policy task', 'body': 'Only writers cancel', 'assignee_subject': peer},
+    )
+    assert cancelable.status_code == 201, cancelable.text
+    as_subject(peer)
+    cancel_denied = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{cancelable.json()["id"]}/cancel',
+        headers=headers,
+    )
+    assert cancel_denied.status_code == 404, cancel_denied.text
+
+    as_subject('alice')
+    cancelled = api.post(
+        f'/v1/properties/{pid}/ownership-actions/{cancelable.json()["id"]}/cancel',
+        headers=headers,
+    )
+    assert cancelled.status_code == 200, cancelled.text
+
+    created_inbox = api.get('/v1/ownership-actions/inbox', headers=headers, params={'scope': 'created'})
+    assert created_inbox.status_code == 200, created_inbox.text
+    assert any(item['id'] == action_id for item in created_inbox.json()['items'])
+
+    audit = api.get(f'/v1/properties/{pid}/audit', headers=headers)
+    assert audit.status_code == 200, audit.text
+    event_types = {row['event_type'] for row in audit.json()['items']}
+    assert 'ownership_action.opened' in event_types
+    assert 'ownership_action.completed' in event_types
+    assert 'ownership_action.cancelled' in event_types
     as_subject('alice')
 
 

@@ -265,8 +265,10 @@ interface OwnershipActionItem {
   title: string
   body: string
   status: string
+  visible_status: string
   assignee_subject: string | null
   due_at: string | null
+  due_timezone: string | null
   source_kind: string
   created_by: string
   created_at: string
@@ -1752,6 +1754,10 @@ function OwnershipTasksTab({ propertyId, actions }: {
             Due at (optional ISO timestamp)
             <input name="due_at" maxLength={40} autoComplete="off" spellCheck={false} placeholder="2099-01-01T00:00:00+00:00" />
           </label>
+          <label>
+            Due timezone (IANA, required when due at is set)
+            <input name="due_timezone" maxLength={64} autoComplete="off" spellCheck={false} placeholder="Asia/Kolkata" />
+          </label>
           <button className="primary" type="submit">Open ownership task</button>
         </RefreshForm>
         {actions.error ? <p className="banner" role="alert">{actions.error}</p> : null}
@@ -1762,6 +1768,7 @@ function OwnershipTasksTab({ propertyId, actions }: {
               <p className="claim">{action.body}</p>
               <div className="meta">
                 <StatusPill label={action.status} />
+                <StatusPill label={`Visible: ${action.visible_status}`} />
                 <StatusPill label={`Legal effect: ${action.legal_effect}`} tone="warn" />
                 <StatusPill
                   label={action.ownership_changed ? 'Ownership changed' : 'Ownership unchanged'}
@@ -1772,6 +1779,7 @@ function OwnershipTasksTab({ propertyId, actions }: {
                 <span>{formatWhen(action.created_at)}</span>
                 {action.assignee_subject ? <span>Assignee {action.assignee_subject}</span> : null}
                 {action.due_at ? <span>Due {formatWhen(action.due_at)}</span> : null}
+                {action.due_timezone ? <span>TZ {action.due_timezone}</span> : null}
               </div>
               <p className="muted">{action.notice}</p>
               {action.completion_note ? <p className="claim">{action.completion_note}</p> : null}

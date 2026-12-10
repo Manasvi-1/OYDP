@@ -42,7 +42,7 @@ const ENGINES = [
     name: 'Ownership Action Engine',
     status: 'Partially implemented',
     tone: 'info',
-    summary: 'Workspace ownership-action tasks plus acknowledged rule-driven suggestions. Tasks never change legal ownership.',
+    summary: 'Workspace task assignments, due dates, and scoped inbox plus acknowledged rule-driven suggestions. Tasks never change legal ownership.',
     href: '/properties',
   },
   {

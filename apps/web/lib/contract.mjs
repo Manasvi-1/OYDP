@@ -218,6 +218,13 @@ export function ownershipActionsQuery(propertyId, cursor) {
   return propertyQuery(propertyId, 'ownership-actions', cursor)
 }
 
+export function ownershipActionInboxQuery(cursor, scope = 'assigned', status) {
+  const params = new URLSearchParams({ limit: '25', scope })
+  if (cursor) params.set('cursor', cursor)
+  if (status) params.set('status', status)
+  return `/v1/ownership-actions/inbox?${params.toString()}`
+}
+
 export function invitationsQuery(propertyId, cursor) {
   return propertyQuery(propertyId, 'invitations', cursor)
 }

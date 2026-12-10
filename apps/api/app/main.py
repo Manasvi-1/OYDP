@@ -2,7 +2,7 @@ import hashlib
 import os
 import secrets
 from contextlib import asynccontextmanager, contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 from typing import Literal
 
@@ -1319,6 +1319,7 @@ class OwnershipActionCreate(BaseModel):
     body: str = Field(min_length=1, max_length=10000)
     assignee_subject: str | None = Field(default=None, min_length=1, max_length=255)
     due_at: AwareDatetime | None = None
+    due_timezone: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 class OwnershipActionComplete(BaseModel):
@@ -1334,8 +1335,10 @@ class OwnershipActionRecord(BaseModel):
     title: str
     body: str
     status: Literal['open', 'completed', 'cancelled']
+    visible_status: Literal['open', 'due_soon', 'overdue', 'completed', 'cancelled']
     assignee_subject: str | None
     due_at: datetime | None
+    due_timezone: str | None
     source_kind: Literal['user_defined', 'rule_suggested']
     created_by: str
     created_at: datetime
@@ -1511,6 +1514,13 @@ class ReminderRuleRecord(BaseModel):
     withdrawn_at: datetime | None
     stale_at: datetime | None
     notice: Literal[NOTIFICATION_NOTICE] = NOTIFICATION_NOTICE
+
+
+class OwnershipActionInboxPage(BaseModel):
+    items: list[OwnershipActionRecord]
+    next_cursor: str | None
+    scope: Literal['assigned', 'created', 'all']
+    notice: Literal[OWNERSHIP_ACTION_NOTICE] = OWNERSHIP_ACTION_NOTICE
 
 
 class AuditPage(BaseModel):
@@ -2548,9 +2558,33 @@ def present_passport_version(row):
     }
 
 
-def present_ownership_action(row):
+def present_ownership_action(row, conn=None):
+    visible = row.get('visible_status')
+    if visible is None and conn is not None:
+        visible = conn.execute(
+            'SELECT public.ownership_action_visible_status(%s, %s) AS visible_status',
+            (row['status'], row.get('due_at')),
+        ).fetchone()['visible_status']
+    elif visible is None:
+        status = row['status']
+        due_at = row.get('due_at')
+        if status in ('completed', 'cancelled'):
+            visible = status
+        elif due_at is not None:
+            now = datetime.now(timezone.utc)
+            due = due_at if due_at.tzinfo else due_at.replace(tzinfo=timezone.utc)
+            if due < now:
+                visible = 'overdue'
+            elif due <= now + timedelta(hours=48):
+                visible = 'due_soon'
+            else:
+                visible = 'open'
+        else:
+            visible = 'open'
     return {
         **row,
+        'due_timezone': row.get('due_timezone'),
+        'visible_status': visible,
         'ownership_changed': False,
         'legal_effect': 'none',
         'rule_version_id': row.get('rule_version_id'),
@@ -2655,16 +2689,25 @@ def enqueue_task_notifications(conn, property_id: UUID, task_id: UUID) -> None:
 def open_ownership_action(property_id: UUID, payload: OwnershipActionCreate,
                           access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
     """Open a workspace ownership-action task. Does not change legal ownership."""
+    if payload.due_at is None and payload.due_timezone is not None:
+        raise HTTPException(422, 'Invalid ownership action')
     conn, role = access
     writable_property(conn, property_id)
     require_writer_role(role)
     row = call_trusted(
         conn,
-        f"""SELECT * FROM public.open_ownership_action_task({_TENANT}, %s, %s, %s, %s, %s)""",
-        (property_id, payload.title, payload.body, payload.assignee_subject, payload.due_at),
+        f"""SELECT * FROM public.open_ownership_action_task({_TENANT}, %s, %s, %s, %s, %s, %s)""",
+        (
+            property_id,
+            payload.title,
+            payload.body,
+            payload.assignee_subject,
+            payload.due_at,
+            payload.due_timezone,
+        ),
     )
     enqueue_task_notifications(conn, property_id, row['id'])
-    return present_ownership_action(row)
+    return present_ownership_action(row, conn)
 
 
 @app.get('/v1/properties/{property_id}/ownership-actions', response_model=OwnershipActionPage)
@@ -2678,14 +2721,68 @@ def list_ownership_actions(
     readable_property(conn, property_id)
     scope, at, record_id = cursor_context(conn, 'ownership_actions', cursor, property_id)
     rows = conn.execute(
-        f"""SELECT * FROM ownership_action_tasks
-          WHERE property_id=%s AND tenant_id={_TENANT}
-            AND (%s::timestamptz IS NULL OR (created_at, id)<(%s::timestamptz, %s::uuid))
-          ORDER BY created_at DESC, id DESC LIMIT %s""",
+        f"""SELECT a.*, public.ownership_action_visible_status(a.status, a.due_at) AS visible_status
+          FROM ownership_action_tasks a
+          WHERE a.property_id=%s AND a.tenant_id={_TENANT}
+            AND (%s::timestamptz IS NULL OR (a.created_at, a.id)<(%s::timestamptz, %s::uuid))
+          ORDER BY a.created_at DESC, a.id DESC LIMIT %s""",
         (property_id, at, at, record_id, limit + 1),
     ).fetchall()
     page = page_result(rows, limit, scope, 'created_at')
     page['items'] = [present_ownership_action(row) for row in page['items']]
+    page['notice'] = OWNERSHIP_ACTION_NOTICE
+    return page
+
+
+@app.get('/v1/ownership-actions/inbox', response_model=OwnershipActionInboxPage)
+def ownership_action_inbox(
+    access=Depends(authorized_db, scope='function'),
+    limit: int = Query(25, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=512),
+    scope: Literal['assigned', 'created', 'all'] = Query('assigned'),
+    status: Literal['open', 'completed', 'cancelled'] | None = Query(None),
+):
+    """Scoped activity inbox for ownership-action tasks the caller created or was assigned.
+
+    Property RLS still hides tasks on properties the caller cannot read.
+    """
+    conn, _role = access
+    subject = current_subject(conn)
+    page_kind = f'ownership_action_inbox_{scope}'
+    if status:
+        page_kind = f'{page_kind}_{status}'
+    page_scope, at, record_id = cursor_context(conn, page_kind, cursor)
+    if scope == 'assigned':
+        actor_filter = 'a.assignee_subject=%s'
+        actor_arg = subject
+    elif scope == 'created':
+        actor_filter = 'a.created_by=%s'
+        actor_arg = subject
+    else:
+        actor_filter = '(a.assignee_subject=%s OR a.created_by=%s)'
+        actor_arg = None
+    status_filter = 'AND a.status=%s' if status else ''
+    params: list = []
+    if actor_arg is None:
+        params.extend([subject, subject])
+    else:
+        params.append(actor_arg)
+    if status:
+        params.append(status)
+    params.extend([at, at, record_id, limit + 1])
+    rows = conn.execute(
+        f"""SELECT a.*, public.ownership_action_visible_status(a.status, a.due_at) AS visible_status
+          FROM ownership_action_tasks a
+          WHERE a.tenant_id={_TENANT}
+            AND {actor_filter}
+            {status_filter}
+            AND (%s::timestamptz IS NULL OR (a.created_at, a.id)<(%s::timestamptz, %s::uuid))
+          ORDER BY a.created_at DESC, a.id DESC LIMIT %s""",
+        tuple(params),
+    ).fetchall()
+    page = page_result(rows, limit, page_scope, 'created_at')
+    page['items'] = [present_ownership_action(row) for row in page['items']]
+    page['scope'] = scope
     page['notice'] = OWNERSHIP_ACTION_NOTICE
     return page
 
@@ -2696,15 +2793,15 @@ def list_ownership_actions(
 )
 def complete_ownership_action(property_id: UUID, action_id: UUID, payload: OwnershipActionComplete,
                               access=Depends(authorized_db, scope='function'), mfa=Depends(require_mfa)):
-    conn, role = access
-    writable_property(conn, property_id)
-    require_writer_role(role)
+    """Complete with evidence. Writers or the assignee (with property read) may complete."""
+    conn, _role = access
+    readable_property(conn, property_id)
     row = call_trusted(
         conn,
         f"""SELECT * FROM public.complete_ownership_action_task({_TENANT}, %s, %s, %s, %s)""",
         (property_id, action_id, payload.completion_note, payload.completion_document_id),
     )
-    return present_ownership_action(row)
+    return present_ownership_action(row, conn)
 
 
 @app.post(
@@ -2721,7 +2818,7 @@ def cancel_ownership_action(property_id: UUID, action_id: UUID,
         f"""SELECT * FROM public.cancel_ownership_action_task({_TENANT}, %s, %s)""",
         (property_id, action_id),
     )
-    return present_ownership_action(row)
+    return present_ownership_action(row, conn)
 
 
 @app.post(
