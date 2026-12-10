@@ -179,7 +179,14 @@ export default async function SpatialPage({
           <form className="stack" action={importSpatialLayer.bind(null, id)}>
             <div className="grid">
               <label>Layer name <input name="name" required maxLength={200} /></label>
-              <label>Type <select name="kind"><option value="jurisdiction_polygon">Jurisdiction area</option><option value="overlay_feature">Overlay feature</option><option value="amenity">Amenity</option></select></label>
+              <div>
+                <label htmlFor="spatial-layer-kind">Layer type</label>
+                <select id="spatial-layer-kind" name="kind">
+                  <option value="jurisdiction_polygon">Jurisdiction area</option>
+                  <option value="overlay_feature">Overlay feature</option>
+                  <option value="amenity">Amenity</option>
+                </select>
+              </div>
               <label>Layer jurisdiction <select name="jurisdiction" defaultValue={coverage.includes(property.jurisdiction) ? property.jurisdiction : ''}><option value="">Choose jurisdiction</option>{coverage.map((item) => <option key={item}>{item}</option>)}</select></label>
               <label>Coordinate reference system <select name="epsg"><option value="4326">EPSG:4326</option><option value="32643">EPSG:32643</option><option value="32644">EPSG:32644</option></select></label>
               <label>Source name <input name="source" required maxLength={200} /></label>
