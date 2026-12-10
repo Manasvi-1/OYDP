@@ -174,6 +174,15 @@ test('calculates a market range from authorized comparable observations', async 
   await expect(page.getByText('Sparse sample.', { exact: false })).toBeVisible()
 })
 
+test('the Property Advisor abstains when the tenant has no approved corpus', async ({ page }) => {
+  await signIn(page, 'alice', tenant, true)
+  await page.goto('/advisor')
+  await page.getByLabel('Question').fill('Which documents should I gather for an apartment sale agreement?')
+  await page.getByRole('button', { name: 'Ask advisor' }).click()
+  await expect(page.getByText('abstained', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Citations' })).toHaveCount(0)
+})
+
 test('another tenant cannot see the candidate', async ({ page }) => {
   test.setTimeout(120_000)
   const label = `Private candidate ${Date.now()}`

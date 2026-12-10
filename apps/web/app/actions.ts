@@ -828,3 +828,19 @@ export async function cancelEvidenceRequest(propertyId: string, requestId: strin
   }
   refreshProperty(propertyId)
 }
+export async function askAdvisor(formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  const body = {
+    question: String(formData.get('question') ?? ''),
+    jurisdiction: String(formData.get('jurisdiction') ?? ''),
+    property_type: String(formData.get('property_type') ?? 'apartment'),
+    locale: String(formData.get('locale') ?? 'en-IN'),
+  }
+  try {
+    await callPropertyApi(session, '/v1/advisor/ask', { method: 'POST', body })
+  } catch (error) {
+    bounce('/advisor', error)
+  }
+  redirect('/advisor?asked=1')
+}
