@@ -951,21 +951,26 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.create_academy_lesson_version(uuid, uuid, text, text, text, text[], text, text, integer, text) FROM PUBLIC;
 
-GRANT SELECT ON TABLE public.academy_tracks TO oydp_app;
-GRANT SELECT ON TABLE public.academy_lesson_versions TO oydp_app;
-GRANT SELECT ON TABLE public.academy_synthetic_exercises TO oydp_app;
-GRANT SELECT ON TABLE public.academy_audit_events TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.seed_academy_introductory_tracks(uuid) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.submit_academy_track(uuid, uuid) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.review_academy_track(uuid, uuid, text) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.release_academy_track(uuid, uuid) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.withdraw_academy_track(uuid, uuid, text) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.submit_academy_lesson(uuid, uuid) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.review_academy_lesson(uuid, uuid, text) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.release_academy_lesson(uuid, uuid) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.withdraw_academy_lesson(uuid, uuid, text) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.withdraw_academy_exercise(uuid, uuid, text) TO oydp_app;
-GRANT EXECUTE ON FUNCTION public.create_academy_lesson_version(uuid, uuid, text, text, text, text[], text, text, integer, text) TO oydp_app;
+DO $$
+BEGIN
+ IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'oydp_app') THEN
+  GRANT SELECT ON TABLE public.academy_tracks TO oydp_app;
+  GRANT SELECT ON TABLE public.academy_lesson_versions TO oydp_app;
+  GRANT SELECT ON TABLE public.academy_synthetic_exercises TO oydp_app;
+  GRANT SELECT ON TABLE public.academy_audit_events TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.seed_academy_introductory_tracks(uuid) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.submit_academy_track(uuid, uuid) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.review_academy_track(uuid, uuid, text) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.release_academy_track(uuid, uuid) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.withdraw_academy_track(uuid, uuid, text) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.submit_academy_lesson(uuid, uuid) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.review_academy_lesson(uuid, uuid, text) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.release_academy_lesson(uuid, uuid) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.withdraw_academy_lesson(uuid, uuid, text) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.withdraw_academy_exercise(uuid, uuid, text) TO oydp_app;
+  GRANT EXECUTE ON FUNCTION public.create_academy_lesson_version(uuid, uuid, text, text, text, text[], text, text, integer, text) TO oydp_app;
+ END IF;
+END $$;
 REVOKE ALL ON FUNCTION public._academy_require_owner(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._academy_require_writer(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._academy_audit(uuid, text, text, uuid, uuid, uuid, text) FROM PUBLIC;
