@@ -91,6 +91,9 @@
               "evidence_request.reviewed",
               "evidence_request.closed",
               "evidence_request.cancelled",
+              "correction.requested",
+              "correction.approved",
+              "correction.rejected",
               "case.opened",
               "case.transitioned",
               "case.closed",
@@ -1416,6 +1419,31 @@
         "title": "ConsentRecord",
         "type": "object"
       },
+      "CorrectionDecisionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "reason"
+        ],
+        "title": "CorrectionDecisionCreate",
+        "type": "object"
+      },
       "CorrectionPage": {
         "properties": {
           "items": {
@@ -1499,6 +1527,188 @@
           "recorded_at"
         ],
         "title": "CorrectionRecord",
+        "type": "object"
+      },
+      "CorrectionRequestCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "jurisdiction": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Jurisdiction",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "jurisdiction",
+          "reason"
+        ],
+        "title": "CorrectionRequestCreate",
+        "type": "object"
+      },
+      "CorrectionRequestPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionRequestRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Correction request/decision lifecycle only. Approved decisions keep original values in property_corrections history. Not title verification.",
+            "default": "Correction request/decision lifecycle only. Approved decisions keep original values in property_corrections history. Not title verification.",
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CorrectionRequestPage",
+        "type": "object"
+      },
+      "CorrectionRequestRecord": {
+        "properties": {
+          "applied_correction_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Correction Id"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "notice": {
+            "const": "Correction request/decision lifecycle only. Approved decisions keep original values in property_corrections history. Not title verification.",
+            "default": "Correction request/decision lifecycle only. Approved decisions keep original values in property_corrections history. Not title verification.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "request_reason": {
+            "title": "Request Reason",
+            "type": "string"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "requested_jurisdiction": {
+            "title": "Requested Jurisdiction",
+            "type": "string"
+          },
+          "requested_label": {
+            "title": "Requested Label",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "requested",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "requested_label",
+          "requested_jurisdiction",
+          "request_reason",
+          "status",
+          "requested_by",
+          "requested_at",
+          "decided_by",
+          "decided_at",
+          "decision_reason",
+          "applied_correction_id"
+        ],
+        "title": "CorrectionRequestRecord",
         "type": "object"
       },
       "CorrectionResult": {
@@ -2364,6 +2574,19 @@
             "title": "Documents Citing Withdrawn Sources",
             "type": "array"
           },
+          "evidence_state_notice": {
+            "const": "Evidence state projection only. Missing, withdrawn, or disputed signals are not expiry proof; source effective/expiry dates require BB-06. Claims remain unverified assertions.",
+            "default": "Evidence state projection only. Missing, withdrawn, or disputed signals are not expiry proof; source effective/expiry dates require BB-06. Claims remain unverified assertions.",
+            "title": "Evidence State Notice",
+            "type": "string"
+          },
+          "evidence_states": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceState"
+            },
+            "title": "Evidence States",
+            "type": "array"
+          },
           "identifier_conflicts": {
             "items": {
               "$ref": "#/components/schemas/IdentifierRecord"
@@ -2427,7 +2650,8 @@
           "claims_citing_withdrawn_sources",
           "documents_citing_withdrawn_sources",
           "reviews_citing_withdrawn_sources",
-          "dispositions"
+          "dispositions",
+          "evidence_states"
         ],
         "title": "EvidenceConflicts",
         "type": "object"
@@ -2479,7 +2703,8 @@
               "document",
               "review",
               "identifier",
-              "correction"
+              "correction",
+              "correction_request"
             ],
             "title": "From Kind",
             "type": "string"
@@ -2495,7 +2720,9 @@
               "cites_identifier",
               "supersedes_identifier",
               "conflicts_with_identifier",
-              "corrects_property"
+              "corrects_property",
+              "requests_correction",
+              "applies_correction"
             ],
             "title": "Relation",
             "type": "string"
@@ -2511,7 +2738,8 @@
               "claim",
               "document",
               "identifier",
-              "property"
+              "property",
+              "correction"
             ],
             "title": "To Kind",
             "type": "string"
@@ -3045,6 +3273,64 @@
         "title": "EvidenceRequestReviewRecord",
         "type": "object"
       },
+      "EvidenceState": {
+        "properties": {
+          "code": {
+            "enum": [
+              "unverified_assertion",
+              "missing_identifier_scheme",
+              "identifier_conflict",
+              "withdrawn_source_citation",
+              "no_source_citation",
+              "open_correction_request",
+              "source_expiry_unknown"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "related_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Id"
+          },
+          "related_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "claim",
+                  "identifier",
+                  "document",
+                  "review",
+                  "correction_request",
+                  "property"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Kind"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "EvidenceState",
+        "type": "object"
+      },
       "EvidenceSubmissionCreate": {
         "additionalProperties": false,
         "properties": {
@@ -3282,6 +3568,10 @@
             "title": "Identifier Value",
             "type": "string"
           },
+          "jurisdiction_tag": {
+            "title": "Jurisdiction Tag",
+            "type": "string"
+          },
           "property_id": {
             "format": "uuid",
             "title": "Property Id",
@@ -3331,6 +3621,7 @@
           "property_id",
           "scheme",
           "identifier_value",
+          "jurisdiction_tag",
           "version",
           "status",
           "recorded_by",
@@ -3354,6 +3645,10 @@
             "title": "Identifier Value",
             "type": "string"
           },
+          "jurisdiction_tag": {
+            "title": "Jurisdiction Tag",
+            "type": "string"
+          },
           "property_id": {
             "format": "uuid",
             "title": "Property Id",
@@ -3403,6 +3698,7 @@
           "property_id",
           "scheme",
           "identifier_value",
+          "jurisdiction_tag",
           "version",
           "status",
           "recorded_by",
@@ -4931,6 +5227,178 @@
           "source_ids"
         ],
         "title": "PassportVersionRecord",
+        "type": "object"
+      },
+      "PropertyCandidateHit": {
+        "properties": {
+          "ambiguous": {
+            "title": "Ambiguous",
+            "type": "boolean"
+          },
+          "identifier_id": {
+            "format": "uuid",
+            "title": "Identifier Id",
+            "type": "string"
+          },
+          "identifier_recorded_at": {
+            "format": "date-time",
+            "title": "Identifier Recorded At",
+            "type": "string"
+          },
+          "identifier_status": {
+            "enum": [
+              "current",
+              "conflict"
+            ],
+            "title": "Identifier Status",
+            "type": "string"
+          },
+          "identifier_value": {
+            "title": "Identifier Value",
+            "type": "string"
+          },
+          "identifier_version": {
+            "title": "Identifier Version",
+            "type": "integer"
+          },
+          "jurisdiction": {
+            "title": "Jurisdiction",
+            "type": "string"
+          },
+          "jurisdiction_tag": {
+            "title": "Jurisdiction Tag",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "missing_current_identifier": {
+            "title": "Missing Current Identifier",
+            "type": "boolean"
+          },
+          "open_dedup_candidate_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Dedup Candidate Id"
+          },
+          "peer_property_count": {
+            "title": "Peer Property Count",
+            "type": "integer"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "scheme": {
+            "enum": [
+              "internal",
+              "survey",
+              "municipal",
+              "khata"
+            ],
+            "title": "Scheme",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "property_id",
+          "label",
+          "jurisdiction",
+          "identifier_id",
+          "scheme",
+          "identifier_value",
+          "jurisdiction_tag",
+          "identifier_status",
+          "identifier_version",
+          "identifier_recorded_at",
+          "peer_property_count",
+          "ambiguous",
+          "missing_current_identifier",
+          "open_dedup_candidate_id"
+        ],
+        "title": "PropertyCandidateHit",
+        "type": "object"
+      },
+      "PropertyCandidatePage": {
+        "properties": {
+          "automatic_geo_scope": {
+            "const": "blocked_pending_bb06",
+            "title": "Automatic Geo Scope",
+            "type": "string"
+          },
+          "geographic_scope": {
+            "const": "caller_supplied",
+            "title": "Geographic Scope",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PropertyCandidateHit"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "jurisdiction_tag": {
+            "title": "Jurisdiction Tag",
+            "type": "string"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Bounded property-candidate search only. Caller-supplied jurisdiction tags required; automatic geographic scope depends on BB-06. Not title proof; same-looking identifiers from different authorities stay distinct. Reuse /v1/dedup-candidates for permitted pair review.",
+            "default": "Bounded property-candidate search only. Caller-supplied jurisdiction tags required; automatic geographic scope depends on BB-06. Not title proof; same-looking identifiers from different authorities stay distinct. Reuse /v1/dedup-candidates for permitted pair review.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "scheme": {
+            "enum": [
+              "internal",
+              "survey",
+              "municipal",
+              "khata"
+            ],
+            "title": "Scheme",
+            "type": "string"
+          },
+          "value_normalized": {
+            "title": "Value Normalized",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "scheme",
+          "value_normalized",
+          "jurisdiction_tag",
+          "geographic_scope",
+          "automatic_geo_scope"
+        ],
+        "title": "PropertyCandidatePage",
         "type": "object"
       },
       "PropertyCorrection": {
@@ -7694,6 +8162,263 @@
         "summary": "Grant Consent"
       }
     },
+    "/v1/properties/{property_id}/correction-requests": {
+      "get": {
+        "operationId": "list_correction_requests_v1_properties__property_id__correction_requests_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionRequestPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Correction Requests"
+      },
+      "post": {
+        "description": "Request a label/jurisdiction correction. Decision stays with the property creator.",
+        "operationId": "request_correction_v1_properties__property_id__correction_requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionRequestRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Correction"
+      }
+    },
+    "/v1/properties/{property_id}/correction-requests/{request_id}/decision": {
+      "post": {
+        "description": "Creator-only approve/reject. Approve applies history-preserving correction.",
+        "operationId": "decide_correction_request_v1_properties__property_id__correction_requests__request_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionDecisionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionRequestRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Correction Request"
+      }
+    },
     "/v1/properties/{property_id}/corrections": {
       "get": {
         "operationId": "list_corrections_v1_properties__property_id__corrections_get",
@@ -9317,7 +10042,7 @@
         "summary": "List Identifiers"
       },
       "post": {
-        "description": "Record one identifier. The same value is unchanged. A different value needs supersede or conflict.",
+        "description": "Record one identifier. Changing its value or jurisdiction tag requires supersede or conflict.",
         "operationId": "record_identifier_v1_properties__property_id__identifiers_post",
         "parameters": [
           {
@@ -13010,6 +13735,129 @@
           }
         },
         "summary": "Grant Writer"
+      }
+    },
+    "/v1/property-candidates": {
+      "get": {
+        "description": "Bounded search by normalized jurisdiction-tagged identifiers. Not automatic geo scope.",
+        "operationId": "search_property_candidates_v1_property_candidates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scheme",
+            "required": true,
+            "schema": {
+              "enum": [
+                "internal",
+                "survey",
+                "municipal",
+                "khata"
+              ],
+              "title": "Scheme",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "value",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 1,
+              "title": "Value",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "jurisdiction",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Jurisdiction",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyCandidatePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Property Candidates"
       }
     },
     "/v1/sources": {

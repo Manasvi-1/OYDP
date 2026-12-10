@@ -42,6 +42,14 @@ export function evidenceConflictDispositionsQuery(propertyId: string, cursor?: s
 export function dedupCandidatesQuery(cursor?: string): string
 export function dedupCandidateQuery(candidateId: string): string
 export function dedupReviewsQuery(candidateId: string, cursor?: string): string
+export function propertyCandidatesQuery(
+  scheme: string,
+  value: string,
+  jurisdiction: string,
+  cursor?: string,
+): string
+export function correctionRequestsQuery(propertyId: string, cursor?: string): string
+export function correctionRequestDecisionPath(propertyId: string, requestId: string): string
 export function sourcesQuery(cursor?: string): string
 export function requestsQuery(propertyId: string, cursor?: string): string
 export function notesQuery(propertyId: string, requestId: string, cursor?: string): string
