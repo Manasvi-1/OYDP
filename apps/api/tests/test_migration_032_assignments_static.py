@@ -1,10 +1,10 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-MIGRATION = ROOT / 'infra' / 'db' / '028_ownership_action_assignments_inbox.sql'
+MIGRATION = ROOT / 'infra' / 'db' / '032_ownership_action_assignments_inbox.sql'
 
 
-def test_migration_028_defines_e05_1_assignment_inbox_controls():
+def test_migration_032_defines_e05_1_assignment_inbox_controls():
     text = MIGRATION.read_text(encoding='utf-8')
     assert 'due_timezone' in text
     assert 'ownership_action_due_pair' in text
@@ -21,7 +21,7 @@ def test_migration_028_defines_e05_1_assignment_inbox_controls():
     assert 'GRANT EXECUTE ON FUNCTION public.open_ownership_action_task(uuid, uuid, text, text, text, timestamptz, text) TO oydp_app' in text
 
 
-def test_migration_028_provision_runtime_grants_match_migrate_py():
+def test_migration_032_provision_runtime_grants_match_migrate_py():
     migrate_py = (ROOT / 'scripts' / 'migrate.py').read_text(encoding='utf-8')
     assert 'GRANT EXECUTE ON FUNCTION public.ownership_action_visible_status(text,timestamptz) TO oydp_app' in migrate_py
     assert 'GRANT EXECUTE ON FUNCTION public.open_ownership_action_task(uuid,uuid,text,text,text,timestamptz,text) TO oydp_app' in migrate_py

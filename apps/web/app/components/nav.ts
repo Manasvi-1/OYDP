@@ -8,9 +8,11 @@ export interface NavItem {
 export const WORKSPACE_NAV: NavItem[] = [
   { href: '/overview', label: 'Overview' },
   { href: '/properties', label: 'Properties' },
+  { href: '/search', label: 'Search' },
   { href: '/evidence', label: 'Evidence' },
   { href: '/dedup', label: 'Dedup candidates' },
   { href: '/diligence', label: 'Diligence' },
+  { href: '/advisor', label: 'Advisor' },
   { href: '/tasks', label: 'Ownership tasks' },
   { href: '/activity', label: 'Activity' },
   { href: '/engines', label: 'Engine directory' },

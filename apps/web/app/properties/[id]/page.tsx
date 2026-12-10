@@ -1,3 +1,4 @@
+import { PassportShareForm } from './passport-share-form'
 import Link from 'next/link'
 import { DocumentScanForm } from './document-scan-form'
 import { notFound, redirect } from 'next/navigation'
@@ -12,7 +13,12 @@ import {
   closeDiligenceRequest,
   completeOwnershipAction,
   correctProperty,
+  decidePropertyCorrection,
   createPassportVersion,
+  decidePassportLifecycle,
+  openPassportLifecycle,
+  revokePassportShare,
+  requestPropertyCorrection,
   grantExportConsent,
   openDiligenceRequest,
   openEvidenceRequest,
@@ -46,6 +52,7 @@ import {
   auditQuery,
   claimsQuery,
   correctionsQuery,
+  correctionRequestsQuery,
   documentsQuery,
   evidenceConflictDispositionsQuery,
   evidenceConflictsQuery,
@@ -56,6 +63,10 @@ import {
   myInvitationsQuery,
   notesQuery,
   ownershipActionsQuery,
+  passportLifecycleQuery,
+  passportNotificationsQuery,
+  passportSharesQuery,
+  passportTimelineQuery,
   passportVersionsQuery,
   requestsQuery,
   reviewsQuery,
@@ -109,10 +120,26 @@ interface CorrectionItem {
   recorded_at: string
 }
 
+interface CorrectionRequestItem {
+  id: string
+  requested_label: string
+  requested_jurisdiction: string
+  request_reason: string
+  status: string
+  requested_by: string
+  requested_at: string
+  decided_by: string | null
+  decided_at: string | null
+  decision_reason: string | null
+  applied_correction_id: string | null
+  notice?: string
+}
+
 interface IdentifierItem {
   id: string
   scheme: string
   identifier_value: string
+  jurisdiction_tag: string
   version: number
   status: string
   recorded_by: string
@@ -241,6 +268,52 @@ interface TransactionCaseItem {
   actor_visibility: string | null
 }
 
+
+interface PassportTimelineItem {
+  occurred_at: string
+  event_type: string
+  summary: string
+  passport_version_number: number | null
+  parent_version_number: number | null
+  document_id: string | null
+  document_scan_state: string | null
+  document_sha256: string | null
+  provenance: string
+}
+
+interface PassportShareItem {
+  id: string
+  recipient_subject: string
+  purpose: string
+  selected_fields: string[]
+  status: string
+  valid_until: string
+  created_at: string
+  retrieval_token?: string | null
+  notice: string
+}
+
+interface PassportLifecycleItem {
+  id: string
+  request_kind: string
+  status: string
+  reason: string
+  created_at: string
+  hold_until: string | null
+  backup_policy: string
+  ciphertext_cleared: number | null
+  indices_retained: boolean
+  notice: string
+}
+
+interface PassportNotificationItem {
+  id: string
+  event_kind: string
+  body: string
+  created_at: string
+  read_at: string | null
+}
+
 interface OwnershipActionItem {
   id: string
   title: string
@@ -327,6 +400,9 @@ export default async function PropertyPage({ params, searchParams }: {
 
   const claims = await loadPage<PageResult<ClaimItem>>(session, claimsQuery(id, query.cursor))
   const corrections = await loadPage<PageResult<CorrectionItem>>(session, correctionsQuery(id, undefined))
+  const correctionRequests = tab === 'identity'
+    ? await loadPage<PageResult<CorrectionRequestItem>>(session, correctionRequestsQuery(id, undefined))
+    : { value: null, error: '' }
   const identifiers = await loadPage<PageResult<IdentifierItem>>(session, identifiersQuery(id, undefined))
   const reviews = await loadPage<PageResult<ReviewItem>>(session, reviewsQuery(id, undefined))
   const sources = await loadPage<PageResult<SourceItem>>(session, sourcesQuery(undefined))
@@ -335,6 +411,18 @@ export default async function PropertyPage({ params, searchParams }: {
   const requests = await loadPage<PageResult<RequestItem>>(session, requestsQuery(id, undefined))
   const passportVersions = tab === 'passport'
     ? await loadPage<PageResult<PassportVersionItem>>(session, passportVersionsQuery(id, undefined))
+    : { value: null, error: '' }
+  const passportTimeline = tab === 'passport'
+    ? await loadPage<PageResult<PassportTimelineItem>>(session, passportTimelineQuery(id))
+    : { value: null, error: '' }
+  const passportShares = tab === 'passport'
+    ? await loadPage<PageResult<PassportShareItem>>(session, passportSharesQuery(id, undefined))
+    : { value: null, error: '' }
+  const passportLifecycle = tab === 'passport'
+    ? await loadPage<PageResult<PassportLifecycleItem>>(session, passportLifecycleQuery(id, undefined))
+    : { value: null, error: '' }
+  const passportNotifications = tab === 'passport'
+    ? await loadPage<PageResult<PassportNotificationItem>>(session, passportNotificationsQuery(undefined))
     : { value: null, error: '' }
   const ownershipActions = tab === 'tasks'
     ? await loadPage<PageResult<OwnershipActionItem>>(session, ownershipActionsQuery(id, undefined))
@@ -365,6 +453,9 @@ export default async function PropertyPage({ params, searchParams }: {
     'read-access-updated': 'Read access was updated.',
     'read-access-revoked': 'Read access revocation was submitted.',
     'property-corrected': 'The correction was submitted. The previous label stays in the correction history.',
+    'correction-requested': 'Correction request submitted. Only the property creator can approve or reject it.',
+    'correction-approved': 'Correction request approved. Prior values remain in correction history.',
+    'correction-rejected': 'Correction request rejected. The current label and jurisdiction stay unchanged.',
     'write-access-updated': 'Write delegation was updated.',
     'write-access-revoked': 'Write delegation revocation was submitted.',
     'claim-recorded': 'The claim was recorded as unverified. It is not ownership evidence.',
@@ -381,6 +472,10 @@ export default async function PropertyPage({ params, searchParams }: {
     'diligence-closed': 'Diligence request closed. Closed means workspace status only.',
     'conflict-disposition-recorded': DISPOSITION_SUCCESS_NOTICE,
     'passport-version-recorded': 'Passport version recorded. This is an OYDP-held evidence snapshot, not a title certificate or legal ownership assertion.',
+    'passport-share-created': 'Selective passport share created with a signed OYDP-held evidence manifest. Retrieval token is shown once in the API response.',
+    'passport-share-revoked': 'Passport share revoked. Fresh retrieval is blocked; prior exports are not re-issued.',
+    'passport-lifecycle-recorded': 'Passport lifecycle request recorded. Holds block eligible erasure until released.',
+    'passport-lifecycle-decided': 'Passport lifecycle decision recorded. Erasure follows policy and retains audit indices.',
     'ownership-action-opened': 'Ownership action task opened. Workspace tracking only; ownership is unchanged.',
     'ownership-action-completed': 'Ownership action task completed. Completion does not change legal ownership.',
     'ownership-action-cancelled': 'Ownership action task cancelled. Cancellation does not change legal ownership.',
@@ -417,6 +512,7 @@ export default async function PropertyPage({ params, searchParams }: {
       </div>
       {bounded(query.error) ? <p className="banner" role="alert">{bounded(query.error)}</p> : null}
       {notice ? <p className="notice" role="status">{notice}</p> : null}
+      <p><Link className="secondary" href={`/properties/${id}/spatial`}>Open SpatialLedger</Link></p>
       <PropertyTabs propertyId={id} active={tab} />
       {tab === 'overview' ? (
         <OverviewTab
@@ -426,7 +522,14 @@ export default async function PropertyPage({ params, searchParams }: {
           openRequests={(requests.value?.items ?? []).filter((item) => item.status === 'open').length}
         />
       ) : null}
-      {tab === 'identity' ? <IdentityTab propertyId={id} property={property} corrections={corrections} /> : null}
+      {tab === 'identity' ? (
+        <IdentityTab
+          propertyId={id}
+          property={property}
+          corrections={corrections}
+          correctionRequests={correctionRequests}
+        />
+      ) : null}
       {tab === 'identifiers' ? <IdentifiersTab propertyId={id} identifiers={identifiers} /> : null}
       {tab === 'claims' ? (
         <ClaimsTab
@@ -470,7 +573,16 @@ export default async function PropertyPage({ params, searchParams }: {
           claims={claims}
         />
       ) : null}
-      {tab === 'passport' ? <PassportTab propertyId={id} versions={passportVersions} /> : null}
+      {tab === 'passport' ? (
+        <PassportTab
+          propertyId={id}
+          versions={passportVersions}
+          timeline={passportTimeline}
+          shares={passportShares}
+          lifecycle={passportLifecycle}
+          notifications={passportNotifications}
+        />
+      ) : null}
       {tab === 'tasks' ? <OwnershipTasksTab propertyId={id} actions={ownershipActions} /> : null}
       {tab === 'audit' ? <AuditTab audit={audit} /> : null}
     </section>
@@ -509,11 +621,13 @@ function OverviewTab({ property, claimsCount, documentsCount, openRequests }: {
   )
 }
 
-function IdentityTab({ propertyId, property, corrections }: {
+function IdentityTab({ propertyId, property, corrections, correctionRequests }: {
   propertyId: string
   property: PropertyRecord
   corrections: LoadedPage<PageResult<CorrectionItem>>
+  correctionRequests: LoadedPage<PageResult<CorrectionRequestItem>>
 }) {
+  const openRequests = (correctionRequests.value?.items ?? []).filter((item) => item.status === 'requested')
   return (
     <div className="workspace">
       <div className="stack">
@@ -524,6 +638,55 @@ function IdentityTab({ propertyId, property, corrections }: {
             <span>Label: {property.label}</span>
             <span>Jurisdiction: {property.jurisdiction}</span>
             <span>Created {formatWhen(property.created_at)}</span>
+          </div>
+        </article>
+        <article className="panel stack">
+          <h2>Correction requests</h2>
+          <p className="muted">
+            Delegates can request changes. Only the property creator approves or rejects. Not title verification.
+          </p>
+          {correctionRequests.error ? <p className="banner">{correctionRequests.error}</p> : null}
+          <div className="grid">
+            {(correctionRequests.value?.items ?? []).length ? (
+              correctionRequests.value!.items.map((request) => (
+                <article key={request.id} className="card stack">
+                  <p>
+                    {request.requested_label} · {request.requested_jurisdiction}
+                  </p>
+                  <p className="muted">{request.request_reason}</p>
+                  <div className="meta">
+                    <StatusPill label={request.status} />
+                    <span>{request.requested_by}</span>
+                    <span>{formatWhen(request.requested_at)}</span>
+                  </div>
+                  {request.status !== 'requested' && request.decision_reason ? (
+                    <p className="muted">
+                      Decision: {request.decision_reason}
+                      {request.decided_by ? ` · ${request.decided_by}` : ''}
+                    </p>
+                  ) : null}
+                  {request.status === 'requested' ? (
+                    <form className="stack" action={decidePropertyCorrection.bind(null, propertyId, request.id)}>
+                      <label>
+                        Decision reason
+                        <textarea name="reason" required maxLength={500} rows={2} />
+                      </label>
+                      <div className="form-actions">
+                        <button className="primary" type="submit" name="outcome" value="approve">
+                          Approve request
+                        </button>
+                        <button type="submit" name="outcome" value="reject">
+                          Reject request
+                        </button>
+                      </div>
+                      <p className="muted">Only the property creator can decide. Others receive a not-found denial.</p>
+                    </form>
+                  ) : null}
+                </article>
+              ))
+            ) : (
+              <p className="muted">No correction requests on this page.</p>
+            )}
           </div>
         </article>
         {corrections.value?.items?.length ? (
@@ -544,19 +707,45 @@ function IdentityTab({ propertyId, property, corrections }: {
           </article>
         ) : null}
       </div>
-      <form className="panel stack" action={correctProperty.bind(null, propertyId)}>
-        <h2>Correct this record</h2>
-        <p className="muted">Only the owner, or an editor the owner delegated, can change the label and jurisdiction.</p>
-        <label>
-          Label
-          <input name="label" required maxLength={200} defaultValue={property.label} autoComplete="off" />
-        </label>
-        <label>
-          Jurisdiction
-          <input name="jurisdiction" required maxLength={100} defaultValue={property.jurisdiction} autoComplete="off" />
-        </label>
-        <button className="primary" type="submit">Save correction</button>
-      </form>
+      <div className="stack">
+        <form className="panel stack" action={requestPropertyCorrection.bind(null, propertyId)}>
+          <h2>Request correction</h2>
+          <p className="muted">
+            Editors request creator approval. Only one open request is allowed per property.
+          </p>
+          <label>
+            Requested label
+            <input name="label" required maxLength={200} defaultValue={property.label} autoComplete="off" />
+          </label>
+          <label>
+            Requested jurisdiction
+            <input name="jurisdiction" required maxLength={100} defaultValue={property.jurisdiction} autoComplete="off" />
+          </label>
+          <label>
+            Reason
+            <textarea name="reason" required maxLength={500} rows={3} />
+          </label>
+          <button className="primary" type="submit" disabled={openRequests.length > 0}>
+            Submit correction request
+          </button>
+          {openRequests.length > 0 ? (
+            <p className="muted">Resolve the open request before submitting another.</p>
+          ) : null}
+        </form>
+        <form className="panel stack" action={correctProperty.bind(null, propertyId)}>
+          <h2>Correct this record</h2>
+          <p className="muted">Only the owner, or an editor the owner delegated, can change the label and jurisdiction.</p>
+          <label>
+            Label
+            <input name="label" required maxLength={200} defaultValue={property.label} autoComplete="off" />
+          </label>
+          <label>
+            Jurisdiction
+            <input name="jurisdiction" required maxLength={100} defaultValue={property.jurisdiction} autoComplete="off" />
+          </label>
+          <button className="primary" type="submit">Save correction</button>
+        </form>
+      </div>
     </div>
   )
 }
@@ -574,6 +763,7 @@ function IdentifiersTab({ propertyId, identifiers }: { propertyId: string; ident
               <p>{item.scheme}: {item.identifier_value}</p>
               <div className="meta">
                 <StatusPill label={item.status} />
+                <span>tag {item.jurisdiction_tag}</span>
                 <span>v{item.version}</span>
                 <span>{item.recorded_by}</span>
                 <span>{formatWhen(item.recorded_at)}</span>
@@ -1556,16 +1746,21 @@ function CollaborationTab({ propertyId, invitations, myInvitations, evidenceRequ
   )
 }
 
-function PassportTab({ propertyId, versions }: {
+function PassportTab({ propertyId, versions, timeline, shares, lifecycle, notifications }: {
   propertyId: string
   versions: LoadedPage<PageResult<PassportVersionItem>>
+  timeline: LoadedPage<PageResult<PassportTimelineItem>>
+  shares: LoadedPage<PageResult<PassportShareItem>>
+  lifecycle: LoadedPage<PageResult<PassportLifecycleItem>>
+  notifications: LoadedPage<PageResult<PassportNotificationItem>>
 }) {
+  const latest = versions.value?.items?.[0]
   return (
     <div className="workspace">
       <section className="panel stack" aria-label="Living property passport">
         <h2>Living property passport</h2>
         <p className="muted">
-          Versioned snapshots of OYDP-held evidence references after export consent.
+          Versioned snapshots, selective shares, and signed manifests of OYDP-held evidence after export consent.
           This is not a title certificate and does not assert independent legal ownership.
         </p>
         <RefreshForm
@@ -1580,14 +1775,8 @@ function PassportTab({ propertyId, versions }: {
             <article key={version.id} className="card stack">
               <div className="meta">
                 <StatusPill label={`Version ${version.version_number}`} tone="info" />
-                <StatusPill
-                  label={version.title_verified ? 'Title claim present' : 'Not a title certificate'}
-                  tone={version.title_verified ? 'danger' : 'warn'}
-                />
-                <StatusPill
-                  label={version.legal_ownership_asserted ? 'Ownership asserted' : 'No ownership assertion'}
-                  tone={version.legal_ownership_asserted ? 'danger' : 'ok'}
-                />
+                <StatusPill label={version.title_verified ? 'Title claim present' : 'Not a title certificate'} tone={version.title_verified ? 'danger' : 'warn'} />
+                <StatusPill label={version.legal_ownership_asserted ? 'Ownership asserted' : 'No ownership assertion'} tone={version.legal_ownership_asserted ? 'danger' : 'ok'} />
               </div>
               <p className="muted">{version.notice}</p>
               <div className="meta">
@@ -1598,13 +1787,125 @@ function PassportTab({ propertyId, versions }: {
               </div>
               <div className="meta">
                 <span>{version.claim_ids.length} claim ref(s)</span>
-                <span>{version.identifier_ids.length} identifier ref(s)</span>
-                <span>{version.review_ids.length} review ref(s)</span>
                 <span>{version.document_ids.length} document ref(s)</span>
-                <span>{version.source_ids.length} source ref(s)</span>
               </div>
             </article>
           )) : <p className="muted">No passport versions yet. Grant export consent first, then record a version.</p>}
+        </div>
+      </section>
+      <section className="panel stack" aria-label="Passport timeline">
+        <h2>Dated record and event history</h2>
+        <p className="muted">Document metadata, scan state, version lineage, and lifecycle events with provenance.</p>
+        {timeline.error ? <p className="banner" role="alert">{timeline.error}</p> : null}
+        <div className="stack">
+          {timeline.value?.items?.length ? timeline.value.items.map((event, index) => (
+            <article key={`${event.event_type}-${event.occurred_at}-${index}`} className="card stack">
+              <div className="meta">
+                <StatusPill label={event.event_type} tone="info" />
+                <span>{formatWhen(event.occurred_at)}</span>
+              </div>
+              <p>{event.summary}</p>
+              <div className="meta">
+                {event.document_scan_state ? <span>Scan {event.document_scan_state}</span> : null}
+                {event.passport_version_number != null ? <span>Version {event.passport_version_number}</span> : null}
+              </div>
+            </article>
+          )) : <p className="muted">No passport timeline events yet.</p>}
+        </div>
+      </section>
+      <section className="panel stack" aria-label="Selective passport sharing">
+        <h2>Selective sharing</h2>
+        <p className="muted">Named recipient, field selection, purpose, validity, and consent. Creates a signed deterministic manifest.</p>
+        {latest ? (
+          <PassportShareForm propertyId={propertyId}>
+            <input type="hidden" name="passport_version_id" value={latest.id} />
+            <label>Recipient subject<input name="recipient_subject" required maxLength={255} /></label>
+            <label>Purpose
+              <select name="purpose" defaultValue="diligence_review">
+                <option value="diligence_review">Diligence review</option>
+                <option value="lender_packet">Lender packet</option>
+                <option value="professional_advice">Professional advice</option>
+                <option value="owner_archive">Owner archive</option>
+              </select>
+            </label>
+            <label>Selected fields<input name="selected_fields" required defaultValue="claims,documents,scan_state,property_label" maxLength={200} /></label>
+            <label>Claim IDs<input name="selected_claim_ids" defaultValue={latest.claim_ids[0] ?? ''} maxLength={2000} /></label>
+            <label>Document IDs<input name="selected_document_ids" defaultValue={latest.document_ids[0] ?? ''} maxLength={2000} /></label>
+            <label>Valid until<input name="valid_until" required maxLength={40} placeholder="2099-01-01T00:00:00+00:00" /></label>
+          </PassportShareForm>
+        ) : <p className="muted">Record a passport version before sharing.</p>}
+        {shares.error ? <p className="banner" role="alert">{shares.error}</p> : null}
+        <div className="stack">
+          {shares.value?.items?.length ? shares.value.items.map((share) => (
+            <article key={share.id} className="card stack">
+              <div className="meta">
+                <StatusPill label={share.status} tone={share.status === 'active' ? 'ok' : 'warn'} />
+                <span>{share.purpose}</span>
+                <span>{share.recipient_subject}</span>
+              </div>
+              {share.status === 'active' ? (
+                <RefreshForm action={revokePassportShare.bind(null, propertyId, share.id)} next={`/properties/${propertyId}?tab=passport&notice=passport-share-revoked`}>
+                  <button className="secondary" type="submit">Revoke share</button>
+                </RefreshForm>
+              ) : null}
+            </article>
+          )) : <p className="muted">No selective shares yet.</p>}
+        </div>
+      </section>
+      <section className="panel stack" aria-label="Passport lifecycle">
+        <h2>Record lifecycle</h2>
+        <p className="muted">Access, deletion, and hold requests with policy-bound erasure.</p>
+        <RefreshForm className="stack" action={openPassportLifecycle.bind(null, propertyId)} next={`/properties/${propertyId}?tab=passport&notice=passport-lifecycle-recorded`}>
+          <label>Request kind
+            <select name="request_kind" defaultValue="access">
+              <option value="access">Access</option>
+              <option value="deletion">Deletion</option>
+              <option value="hold">Hold</option>
+            </select>
+          </label>
+          <label>Reason<textarea name="reason" required maxLength={2000} /></label>
+          <label>Hold until<input name="hold_until" maxLength={40} placeholder="2099-01-01T00:00:00+00:00" /></label>
+          <button className="primary" type="submit">Open lifecycle request</button>
+        </RefreshForm>
+        {lifecycle.error ? <p className="banner" role="alert">{lifecycle.error}</p> : null}
+        <div className="stack">
+          {lifecycle.value?.items?.length ? lifecycle.value.items.map((item) => (
+            <article key={item.id} className="card stack">
+              <div className="meta">
+                <StatusPill label={item.request_kind} tone="info" />
+                <StatusPill label={item.status} tone={item.status === 'held' ? 'warn' : 'ok'} />
+              </div>
+              <p>{item.reason}</p>
+              {(item.status === 'open' || item.status === 'held') ? (
+                <RefreshForm className="stack" action={decidePassportLifecycle.bind(null, propertyId, item.id)} next={`/properties/${propertyId}?tab=passport&notice=passport-lifecycle-decided`}>
+                  <label>Decision
+                    <select name="decision" defaultValue="complete">
+                      <option value="complete">Complete</option>
+                      <option value="deny">Deny</option>
+                      <option value="cancel">Cancel</option>
+                    </select>
+                  </label>
+                  <label>Decision note<textarea name="decision_note" required maxLength={2000} /></label>
+                  <button className="secondary" type="submit">Record decision</button>
+                </RefreshForm>
+              ) : null}
+            </article>
+          )) : <p className="muted">No lifecycle requests yet.</p>}
+        </div>
+      </section>
+      <section className="panel stack" aria-label="Passport notifications">
+        <h2>Notifications</h2>
+        {notifications.error ? <p className="banner" role="alert">{notifications.error}</p> : null}
+        <div className="stack">
+          {notifications.value?.items?.length ? notifications.value.items.map((note) => (
+            <article key={note.id} className="card stack">
+              <div className="meta">
+                <StatusPill label={note.event_kind} tone="info" />
+                <span>{formatWhen(note.created_at)}</span>
+              </div>
+              <p>{note.body}</p>
+            </article>
+          )) : <p className="muted">No passport notifications yet.</p>}
         </div>
       </section>
     </div>
