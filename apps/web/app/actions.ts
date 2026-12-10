@@ -555,7 +555,13 @@ export async function openTransactionCase(propertyId: string, formData: FormData
   refreshProperty(propertyId)
 }
 
-export async function createPassportShare(propertyId: string, formData: FormData) {
+type PassportShareFormState = { error: string } | { shareId: string; retrievalToken: string } | null
+
+export async function createPassportShare(
+  propertyId: string,
+  _previous: PassportShareFormState,
+  formData: FormData,
+): Promise<PassportShareFormState> {
   if (!UUID.test(propertyId)) redirect('/properties')
   const session = await readSession()
   if (!session) redirect('/')
@@ -573,7 +579,7 @@ export async function createPassportShare(propertyId: string, formData: FormData
     .map((part) => part.trim())
     .filter(Boolean)
   try {
-    await callPropertyApi(session, `/v1/properties/${propertyId}/passport-shares`, {
+    const share = await callPropertyApi(session, `/v1/properties/${propertyId}/passport-shares`, {
       method: 'POST',
       body: {
         passport_version_id: versionId,
@@ -584,11 +590,13 @@ export async function createPassportShare(propertyId: string, formData: FormData
         selected_document_ids: documentIds,
         valid_until: String(formData.get('valid_until') ?? ''),
       },
-    })
+    }) as { id?: string; retrieval_token?: string }
+    if (!share.id || !share.retrieval_token) return { error: 'The API did not return the share credentials.' }
+    revalidatePath('/properties/' + propertyId)
+    return { shareId: share.id, retrievalToken: share.retrieval_token }
   } catch (error) {
-    bounce(`/properties/${propertyId}?tab=passport`, error)
+    return { error: error instanceof ApiError ? error.message : 'Passport share could not be created.' }
   }
-  redirect(`/properties/${propertyId}?tab=passport&notice=passport-share-created`)
 }
 
 export async function revokePassportShare(propertyId: string, shareId: string) {

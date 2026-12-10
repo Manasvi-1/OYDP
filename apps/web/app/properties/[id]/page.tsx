@@ -1,3 +1,4 @@
+import { PassportShareForm } from './passport-share-form'
 import Link from 'next/link'
 import { DocumentScanForm } from './document-scan-form'
 import { notFound, redirect } from 'next/navigation'
@@ -12,7 +13,6 @@ import {
   closeDiligenceRequest,
   completeOwnershipAction,
   correctProperty,
-  createPassportShare,
   createPassportVersion,
   decidePassportLifecycle,
   openPassportLifecycle,
@@ -1704,7 +1704,7 @@ function PassportTab({ propertyId, versions, timeline, shares, lifecycle, notifi
         <h2>Selective sharing</h2>
         <p className="muted">Named recipient, field selection, purpose, validity, and consent. Creates a signed deterministic manifest.</p>
         {latest ? (
-          <RefreshForm className="stack" action={createPassportShare.bind(null, propertyId)} next={`/properties/${propertyId}?tab=passport&notice=passport-share-created`}>
+          <PassportShareForm propertyId={propertyId}>
             <input type="hidden" name="passport_version_id" value={latest.id} />
             <label>Recipient subject<input name="recipient_subject" required maxLength={255} /></label>
             <label>Purpose
@@ -1719,8 +1719,7 @@ function PassportTab({ propertyId, versions, timeline, shares, lifecycle, notifi
             <label>Claim IDs<input name="selected_claim_ids" defaultValue={latest.claim_ids[0] ?? ''} maxLength={2000} /></label>
             <label>Document IDs<input name="selected_document_ids" defaultValue={latest.document_ids[0] ?? ''} maxLength={2000} /></label>
             <label>Valid until<input name="valid_until" required maxLength={40} placeholder="2099-01-01T00:00:00+00:00" /></label>
-            <button className="primary" type="submit">Create selective share</button>
-          </RefreshForm>
+          </PassportShareForm>
         ) : <p className="muted">Record a passport version before sharing.</p>}
         {shares.error ? <p className="banner" role="alert">{shares.error}</p> : null}
         <div className="stack">
