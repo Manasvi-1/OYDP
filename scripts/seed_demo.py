@@ -54,7 +54,8 @@ def truncate_public(conn: psycopg.Connection) -> None:
                || ' RESTART IDENTITY CASCADE'
           INTO stmt
         FROM pg_tables
-        WHERE schemaname = 'public' AND tablename <> 'schema_migrations';
+        WHERE schemaname = 'public'
+          AND tablename NOT IN ('schema_migrations', 'spatial_ref_sys');
         IF stmt IS NOT NULL THEN
           EXECUTE stmt;
         END IF;

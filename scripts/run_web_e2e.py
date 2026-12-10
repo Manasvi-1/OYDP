@@ -43,7 +43,7 @@ def resolve_cmd(name: str) -> str:
 
 
 # Exact names owned by other workflows or local shared databases. The harness
-# truncates every public table except schema_migrations.
+# truncates public application tables and preserves migrations and PostGIS CRS definitions.
 RESERVED_DATABASES = frozenset({
     'oydp_security_test',  # .github/workflows/database-security.yml
     'oydp_test',           # .github/workflows/checks.yml reference foundation
@@ -168,7 +168,8 @@ def reset_disposable_tables(conn):
         SELECT 'TRUNCATE TABLE ' || string_agg(format('%I.%I', schemaname, tablename), ', ') || ' RESTART IDENTITY CASCADE'
           INTO stmt
         FROM pg_tables
-        WHERE schemaname = 'public' AND tablename <> 'schema_migrations';
+        WHERE schemaname = 'public'
+          AND tablename NOT IN ('schema_migrations', 'spatial_ref_sys');
         IF stmt IS NOT NULL THEN
           EXECUTE stmt;
         END IF;
