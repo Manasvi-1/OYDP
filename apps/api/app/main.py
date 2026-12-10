@@ -26,12 +26,14 @@ from app.rate_limit import enforce_rate_limit
 
 def api_docs_enabled() -> bool:
     """Interactive docs stay off unless local loopback OIDC or an explicit enable flag is set."""
+    from app.auth import loopback_oidc_dev_enabled
+
     flag = os.getenv('OYDP_ENABLE_API_DOCS')
     if flag == '1':
         return True
     if flag == '0':
         return False
-    return os.getenv('OYDP_OIDC_DEV_HTTP') == '1'
+    return loopback_oidc_dev_enabled()
 
 
 @asynccontextmanager

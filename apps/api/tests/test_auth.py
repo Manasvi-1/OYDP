@@ -318,3 +318,27 @@ def test_local_realm_has_no_bypass_and_no_stored_users():
     otp = configs[executions['auth-otp-form']['authenticatorConfig']]
     assert otp['default.reference.value'] == 'otp'
     assert 1 <= int(otp['default.reference.maxAge']) <= 900
+
+
+@pytest.mark.parametrize('posture', ['production', 'prod', 'staging'])
+def test_shared_postures_refuse_loopback_oidc(monkeypatch, posture):
+    from app.auth import assert_mfa_configuration, endpoint_allowed
+    from app.main import api_docs_enabled
+
+    monkeypatch.setenv('OYDP_ENV', posture)
+    monkeypatch.setenv('OYDP_OIDC_DEV_HTTP', '1')
+    monkeypatch.delenv('OYDP_ENABLE_API_DOCS', raising=False)
+    assert endpoint_allowed('https://id.example.test/realms/oydp')
+    assert not endpoint_allowed('http://127.0.0.1:8080/realms/oydp')
+    assert not api_docs_enabled()
+    with pytest.raises(RuntimeError, match='OYDP_OIDC_DEV_HTTP=1 is refused'):
+        assert_mfa_configuration()
+
+
+def test_local_posture_preserves_opted_in_loopback_oidc(monkeypatch):
+    from app.auth import assert_mfa_configuration, endpoint_allowed
+
+    monkeypatch.setenv('OYDP_ENV', 'local')
+    monkeypatch.setenv('OYDP_OIDC_DEV_HTTP', '1')
+    assert endpoint_allowed('http://127.0.0.1:8080/realms/oydp')
+    assert_mfa_configuration()
