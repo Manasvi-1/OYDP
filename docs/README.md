@@ -12,6 +12,7 @@ Use this index when navigating the repository. When a document disagrees with co
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | PR expectations |
 | [`ENGINE_REGISTER.md`](ENGINE_REGISTER.md) | Honest status of the 13 engines |
 | [`ROADMAP.md`](ROADMAP.md) | Near-term engineering horizons |
+| [Build book](engineering/BUILD_BOOK.md) | Audited baseline, remaining implementation and acceptance gates for all 13 engines |
 
 ## Implementation truth
 
