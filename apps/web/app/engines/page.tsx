@@ -51,7 +51,7 @@ const ENGINES = [
     name: 'Real Estate Academy',
     status: 'Partially implemented',
     tone: 'info',
-    summary: 'Lifecycle-intro lessons, quiz, completion, and non-accredited course-completion certificates with verify/reissue.',
+    summary: 'Editorial starter tracks, learner progress, quizzes, and non-accredited course-completion certificates with verify/reissue.',
     href: '/academy',
   },
   { id: 'E07', name: 'SpatialLedger GIS Intelligence', status: 'Planned', tone: 'planned', summary: 'No GIS intelligence workflow is implemented.' },

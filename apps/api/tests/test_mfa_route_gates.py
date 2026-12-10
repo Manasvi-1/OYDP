@@ -253,6 +253,12 @@ def _headers(token: str):
                 }
             },
         ),
+        ('post', '/v1/academy/editorial/seed', {}),
+        (
+            'post',
+            '/v1/academy/editorial/tracks/{editorial_id}/withdraw',
+            {'json': {'reason': 'MFA gate must reject password-only tokens'}},
+        ),
         ('post', '/v1/tenant/membership-revocations', {'json': {'subject_id': 'bob'}}),
         ('post', '/v1/tenant/session-invalidations', {'json': {'subject_id': 'bob'}}),
         ('post', '/v1/academy/tracks/{tid}/lessons/{lid}/complete', {}),
@@ -271,7 +277,7 @@ def test_high_risk_routes_reject_password_only_amr(mfa_client, method, path, kwa
     case_id = str(uuid4())
     target = path.format(
         pid=pid, did=str(uuid4()), cid=case_id, aid=str(uuid4()),
-        iid=str(uuid4()), rid=str(uuid4()), tid='lifecycle-intro', lid='oydp-boundaries', sid=str(uuid4()), lifecycle_id=str(uuid4()),
+        iid=str(uuid4()), rid=str(uuid4()), tid='lifecycle-intro', lid='oydp-boundaries', sid=str(uuid4()), lifecycle_id=str(uuid4()), editorial_id=str(uuid4()),
     )
     response = getattr(client, method)(
         target,

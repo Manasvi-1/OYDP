@@ -77,3 +77,6 @@ export function academyLessonQuery(trackId: string, lessonId: string): string
 export function academyQuizQuery(trackId: string): string
 export function academyExerciseQuery(trackId: string): string
 export function academyCertificatesQuery(trackId: string): string
+
+export function academyEditorialTracksQuery(cursor?: string): string
+export function academyTrackQuery(trackId: string): string

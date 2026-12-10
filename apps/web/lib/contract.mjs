@@ -265,6 +265,16 @@ export function transactionCasesQuery(propertyId, cursor) {
   return propertyQuery(propertyId, 'transaction-cases', cursor)
 }
 
+export function academyEditorialTracksQuery(cursor) {
+  const params = new URLSearchParams({ limit: '25' })
+  if (cursor) params.set('cursor', cursor)
+  return `/v1/academy/editorial/tracks?${params.toString()}`
+}
+
+export function academyTrackQuery(trackId) {
+  return `/v1/academy/editorial/tracks/${trackId}`
+}
+
 export { SESSION_COOKIE, UUID }
 
 export function academyTracksQuery() {

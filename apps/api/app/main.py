@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.auth import assert_mfa_configuration, verified_claims, verified_subject, require_mfa
+from app.academy_editorial import mount_academy_routes
 from app.documents import (
     DocumentRejected, ScannerUnavailable, StorageUnavailable, aad_for, authenticated_plaintext,
     digest_bytes, gate_download, get_document_scanner, inspect_upload, read_limited,
@@ -849,6 +850,10 @@ _TRUSTED_SQL = {
     'Invalid advisor answer': (422, 'Invalid advisor answer'),
     'Advisor rollout gates missing': (422, 'Advisor rollout gates missing'),
     'Advisor rollout thresholds unmet': (409, 'Advisor rollout thresholds unmet'),
+    'Invalid academy request': (422, 'Invalid academy request'),
+    'Invalid academy track': (422, 'Invalid academy track'),
+    'Invalid academy lesson': (422, 'Invalid academy lesson'),
+    'Invalid academy exercise': (422, 'Invalid academy exercise'),
     'Invalid request': (422, 'Invalid request'),
     'Document not found': (404, 'Document not found'),
     'Cannot revoke the last tenant owner': (409, 'Cannot revoke the last tenant owner'),
@@ -5041,4 +5046,15 @@ register_advisor_routes(
     readable_property=readable_property,
     cursor_context=cursor_context,
     page_result=page_result,
+)
+
+app.include_router(
+    mount_academy_routes(
+        authorized_db=authorized_db,
+        require_mfa=require_mfa,
+        call_trusted=call_trusted,
+        cursor_context=cursor_context,
+        page_result=page_result,
+        tenant_sql=_TENANT,
+    )
 )
