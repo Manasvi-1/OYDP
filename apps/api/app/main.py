@@ -2038,6 +2038,17 @@ def search_property_candidates(
                    AND c.match_value_normalized = lower(btrim(i.identifier_value))
                    AND (c.property_a_id = i.property_id OR c.property_b_id = i.property_id)
                    AND c.status = 'open'
+                   AND EXISTS (
+                     SELECT 1
+                     FROM property_identifiers other
+                     WHERE other.tenant_id = i.tenant_id
+                       AND other.property_id = CASE WHEN c.property_a_id = i.property_id
+                           THEN c.property_b_id ELSE c.property_a_id END
+                       AND other.scheme = i.scheme
+                       AND lower(btrim(other.identifier_value)) = lower(btrim(i.identifier_value))
+                       AND lower(btrim(other.jurisdiction_tag)) = lower(btrim(i.jurisdiction_tag))
+                       AND other.status IN ('current', 'conflict')
+                   )
                  ORDER BY c.generated_at DESC, c.id DESC
                  LIMIT 1
                ) AS open_dedup_candidate_id

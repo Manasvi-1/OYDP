@@ -2754,6 +2754,9 @@ def test_property_candidate_search_correction_requests_and_graph(api, private_re
         json={'scheme': 'survey', 'identifier_value': match_value},
     ).status_code == 200
 
+    generated = api.post('/v1/dedup-candidates/generate', headers=headers)
+    assert generated.status_code == 200, generated.text
+
     search = api.get(
         '/v1/property-candidates',
         headers=headers,
@@ -2767,6 +2770,8 @@ def test_property_candidate_search_correction_requests_and_graph(api, private_re
     assert len(hits) >= 2
     assert all(item['title_verified'] is False for item in hits)
     assert all(item['jurisdiction_tag'] == 'KA' for item in hits)
+    assert hits[0]['open_dedup_candidate_id']
+    assert hits[1]['open_dedup_candidate_id'] == hits[0]['open_dedup_candidate_id']
 
     first_page = api.get(
         '/v1/property-candidates',
@@ -2898,7 +2903,9 @@ def test_property_candidate_search_correction_requests_and_graph(api, private_re
         params={'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA-URB'},
     )
     assert updated_search.status_code == 200, updated_search.text
-    assert [hit['property_id'] for hit in updated_search.json()['items']] == [pid]
+    [updated_hit] = updated_search.json()['items']
+    assert updated_hit['property_id'] == pid
+    assert updated_hit['open_dedup_candidate_id'] is None
 
     graph_after = api.get(f'/v1/properties/{pid}/evidence-graph', headers=headers)
     assert any(

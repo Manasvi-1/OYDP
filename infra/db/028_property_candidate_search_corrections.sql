@@ -266,10 +266,11 @@ BEGIN
   OR note_reason ~ '[[:cntrl:]]' THEN
   RAISE EXCEPTION 'Invalid correction request' USING ERRCODE = '22023';
  END IF;
+ -- Both request operations take this lock before taking a property row lock.
+ PERFORM pg_advisory_xact_lock(hashtextextended(t::text || '/correction-request/' || p::text, 0));
  IF NOT public.actor_can_edit_property(t, p) THEN
   RAISE EXCEPTION 'Resource unavailable' USING ERRCODE = 'P0002';
  END IF;
- PERFORM pg_advisory_xact_lock(hashtextextended(t::text || '/correction-request/' || p::text, 0));
  IF EXISTS (
   SELECT 1 FROM public.property_correction_requests r
   WHERE r.tenant_id = t AND r.property_id = p AND r.status = 'requested') THEN
