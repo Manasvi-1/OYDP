@@ -11,7 +11,7 @@ All 13 remain GA commitments. Only the domain foundations listed below exist in 
 | E05 | Ownership Action Engine | Partial. User-defined workspace tasks with complete/cancel, plus E05.2 published versioned rule suggestions keyed to jurisdiction/effective dates. Suggested tasks require exact acknowledgment and retain source-context snapshots. `ownership_changed` is forced false, `legal_effect` stays `none`, and `mandatory_claim` stays false. No ownership transfer |
 | E06 | Real Estate Academy | Planned |
 | E07 | SpatialLedger GIS Intelligence | Planned |
-| E08 | Property Valuation & Market Intelligence | Planned |
+| E08 | Property Valuation & Market Intelligence | Executable worksheet. Authorized observations, area normalization, filtered comparables and indicative ranges with sparse-sample abstention. A licensed feed and independent valuation acceptance remain pending. |
 | E09 | Layout & Architecture Concept Studio | Planned |
 | E10 | Development & Business Feasibility | Executable worksheet. Authenticated annual INR capital, operating cost and revenue scenarios with break-even, margin, NPV, IRR and sensitivity. Independent finance acceptance remains pending. |
 | E11 | Marketplace & Professional Network | Planned |
