@@ -1,6 +1,651 @@
 {
   "components": {
     "schemas": {
+      "AcademyExerciseRecord": {
+        "properties": {
+          "accessibility_label": {
+            "title": "Accessibility Label",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "deal_facts": {
+            "additionalProperties": true,
+            "title": "Deal Facts",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_synthetic": {
+            "const": true,
+            "default": true,
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "learning_check": {
+            "title": "Learning Check",
+            "type": "string"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "prompts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Prompts",
+            "type": "array"
+          },
+          "real_property_id": {
+            "title": "Real Property Id",
+            "type": "null"
+          },
+          "released_at": {
+            "title": "Released At"
+          },
+          "reviewed_at": {
+            "title": "Reviewed At"
+          },
+          "reviewer_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Subject"
+          },
+          "scenario_summary": {
+            "title": "Scenario Summary",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "synthetic_jurisdiction": {
+            "title": "Synthetic Jurisdiction",
+            "type": "string"
+          },
+          "synthetic_property_label": {
+            "title": "Synthetic Property Label",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "track_id": {
+            "format": "uuid",
+            "title": "Track Id",
+            "type": "string"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          },
+          "withdrawal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawal Reason"
+          },
+          "withdrawn_at": {
+            "title": "Withdrawn At"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "track_id",
+          "lesson_id",
+          "title",
+          "scenario_summary",
+          "deal_facts",
+          "prompts",
+          "learning_check",
+          "locale",
+          "version_number",
+          "status",
+          "reviewer_subject",
+          "reviewed_at",
+          "withdrawn_at",
+          "withdrawal_reason",
+          "created_by",
+          "created_at",
+          "accessibility_label",
+          "synthetic_property_label",
+          "synthetic_jurisdiction",
+          "released_at"
+        ],
+        "title": "AcademyExerciseRecord",
+        "type": "object"
+      },
+      "AcademyLessonCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "accessibility_summary": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Accessibility Summary",
+            "type": "string"
+          },
+          "body": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "lesson_slug": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Lesson Slug",
+            "type": "string"
+          },
+          "locale": {
+            "default": "en-IN",
+            "maxLength": 5,
+            "minLength": 5,
+            "pattern": "^[a-z]{2}-[A-Z]{2}$",
+            "title": "Locale",
+            "type": "string"
+          },
+          "sort_order": {
+            "default": 1,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "source_notes": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source Notes",
+            "type": "string"
+          },
+          "source_refs": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Source Refs",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "track_id": {
+            "format": "uuid",
+            "title": "Track Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "track_id",
+          "lesson_slug",
+          "title",
+          "body",
+          "source_refs",
+          "source_notes",
+          "accessibility_summary"
+        ],
+        "title": "AcademyLessonCreate",
+        "type": "object"
+      },
+      "AcademyLessonRecord": {
+        "properties": {
+          "accessibility_summary": {
+            "title": "Accessibility Summary",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lesson_slug": {
+            "title": "Lesson Slug",
+            "type": "string"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "released_at": {
+            "title": "Released At"
+          },
+          "reviewed_at": {
+            "title": "Reviewed At"
+          },
+          "reviewer_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Subject"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "source_notes": {
+            "title": "Source Notes",
+            "type": "string"
+          },
+          "source_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Refs",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "track_id": {
+            "format": "uuid",
+            "title": "Track Id",
+            "type": "string"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          },
+          "withdrawal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawal Reason"
+          },
+          "withdrawn_at": {
+            "title": "Withdrawn At"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "track_id",
+          "lesson_slug",
+          "title",
+          "body",
+          "source_refs",
+          "source_notes",
+          "locale",
+          "version_number",
+          "sort_order",
+          "status",
+          "reviewer_subject",
+          "reviewed_at",
+          "released_at",
+          "withdrawn_at",
+          "withdrawal_reason",
+          "created_by",
+          "created_at",
+          "accessibility_summary"
+        ],
+        "title": "AcademyLessonRecord",
+        "type": "object"
+      },
+      "AcademyReviewDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Decision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "AcademyReviewDecision",
+        "type": "object"
+      },
+      "AcademySeedResult": {
+        "properties": {
+          "accreditation_claimed": {
+            "const": false,
+            "default": false,
+            "title": "Accreditation Claimed",
+            "type": "boolean"
+          },
+          "exercise_count": {
+            "title": "Exercise Count",
+            "type": "integer"
+          },
+          "lesson_count": {
+            "title": "Lesson Count",
+            "type": "integer"
+          },
+          "notice": {
+            "title": "Notice",
+            "type": "string"
+          },
+          "professional_license_implied": {
+            "const": false,
+            "default": false,
+            "title": "Professional License Implied",
+            "type": "boolean"
+          },
+          "seeded": {
+            "title": "Seeded",
+            "type": "boolean"
+          },
+          "track_count": {
+            "title": "Track Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seeded",
+          "track_count",
+          "lesson_count",
+          "exercise_count",
+          "notice"
+        ],
+        "title": "AcademySeedResult",
+        "type": "object"
+      },
+      "AcademyTrackDetail": {
+        "properties": {
+          "accreditation_claimed": {
+            "const": false,
+            "default": false,
+            "title": "Accreditation Claimed",
+            "type": "boolean"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/AcademyExerciseRecord"
+            },
+            "title": "Exercises",
+            "type": "array"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/AcademyLessonRecord"
+            },
+            "title": "Lessons",
+            "type": "array"
+          },
+          "notice": {
+            "title": "Notice",
+            "type": "string"
+          },
+          "track": {
+            "$ref": "#/components/schemas/AcademyTrackRecord"
+          }
+        },
+        "required": [
+          "track",
+          "lessons",
+          "exercises",
+          "notice"
+        ],
+        "title": "AcademyTrackDetail",
+        "type": "object"
+      },
+      "AcademyTrackPage": {
+        "properties": {
+          "accreditation_claimed": {
+            "const": false,
+            "default": false,
+            "title": "Accreditation Claimed",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AcademyTrackRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "notice"
+        ],
+        "title": "AcademyTrackPage",
+        "type": "object"
+      },
+      "AcademyTrackRecord": {
+        "properties": {
+          "accessibility_label": {
+            "title": "Accessibility Label",
+            "type": "string"
+          },
+          "accreditation_claimed": {
+            "const": false,
+            "default": false,
+            "title": "Accreditation Claimed",
+            "type": "boolean"
+          },
+          "audience": {
+            "title": "Audience",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "governmental_affiliation_claimed": {
+            "const": false,
+            "default": false,
+            "title": "Governmental Affiliation Claimed",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "learning_outcomes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Learning Outcomes",
+            "type": "array"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "notice": {
+            "title": "Notice",
+            "type": "string"
+          },
+          "professional_license_implied": {
+            "const": false,
+            "default": false,
+            "title": "Professional License Implied",
+            "type": "boolean"
+          },
+          "released_at": {
+            "title": "Released At"
+          },
+          "reviewed_at": {
+            "title": "Reviewed At"
+          },
+          "reviewer_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Subject"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          },
+          "withdrawal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawal Reason"
+          },
+          "withdrawn_at": {
+            "title": "Withdrawn At"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "slug",
+          "audience",
+          "title",
+          "summary",
+          "learning_outcomes",
+          "locale",
+          "version_number",
+          "status",
+          "reviewer_subject",
+          "reviewed_at",
+          "released_at",
+          "withdrawn_at",
+          "withdrawal_reason",
+          "created_by",
+          "created_at",
+          "accessibility_label",
+          "notice"
+        ],
+        "title": "AcademyTrackRecord",
+        "type": "object"
+      },
+      "AcademyWithdrawal": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "AcademyWithdrawal",
+        "type": "object"
+      },
       "AccessResult": {
         "properties": {
           "changed": {
@@ -1341,6 +1986,16 @@
               "dedup.candidate_recorded",
               "dedup.review_recorded",
               "passport.version_recorded",
+              "passport.share_created",
+              "passport.share_revoked",
+              "passport.manifest_signed",
+              "passport.share_retrieved",
+              "passport.lifecycle_requested",
+              "passport.lifecycle_held",
+              "passport.lifecycle_completed",
+              "passport.lifecycle_denied",
+              "passport.erasure_applied",
+              "passport.notification_recorded",
               "ownership_action.opened",
               "ownership_action.completed",
               "ownership_action.cancelled",
@@ -1374,7 +2029,11 @@
               "case_offer.withdrawn",
               "case_offer.accepted",
               "case_offer.expired",
-              "case_history.exported"
+              "case_history.exported",
+              "spatial.location_recorded",
+              "spatial.layer_imported",
+              "spatial.feature_recorded",
+              "spatial.export_recorded"
             ],
             "title": "Event Type",
             "type": "string"
@@ -3540,6 +4199,18 @@
             "title": "Byte Size",
             "type": "integer"
           },
+          "bytes_erased_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Erased At"
+          },
           "claim_id": {
             "anyOf": [
               {
@@ -4956,6 +5627,30 @@
         "title": "FeasibilityYear",
         "type": "object"
       },
+      "GeoJSONGeometry": {
+        "additionalProperties": false,
+        "properties": {
+          "coordinates": {
+            "items": {},
+            "title": "Coordinates",
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "Point",
+              "Polygon"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "title": "GeoJSONGeometry",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -5424,6 +6119,213 @@
           "invitation_token"
         ],
         "title": "InvitationTokenPayload",
+        "type": "object"
+      },
+      "JurisdictionMatch": {
+        "properties": {
+          "accuracy_limit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy Limit"
+          },
+          "availability": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability"
+          },
+          "epsg_srid": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epsg Srid"
+          },
+          "feature_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Id"
+          },
+          "feature_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Name"
+          },
+          "layer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer Id"
+          },
+          "match_result": {
+            "enum": [
+              "overlap",
+              "boundary",
+              "unknown"
+            ],
+            "title": "Match Result",
+            "type": "string"
+          },
+          "notice": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "source_effective_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Effective Date"
+          },
+          "source_limitations": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Source Limitations",
+            "type": "string"
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "property_id",
+          "match_result",
+          "reason"
+        ],
+        "title": "JurisdictionMatch",
+        "type": "object"
+      },
+      "MapWorkspace": {
+        "properties": {
+          "cache_allowed": {
+            "const": false,
+            "default": false,
+            "title": "Cache Allowed",
+            "type": "boolean"
+          },
+          "jurisdiction": {
+            "$ref": "#/components/schemas/JurisdictionMatch"
+          },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/SpatialLayerRecord"
+            },
+            "title": "Layers",
+            "type": "array"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PropertyLocationRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nearby": {
+            "items": {
+              "$ref": "#/components/schemas/ProximityFeature"
+            },
+            "title": "Nearby",
+            "type": "array"
+          },
+          "notice": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "source_limitations": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Source Limitations",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "property_id",
+          "location",
+          "layers",
+          "jurisdiction",
+          "nearby"
+        ],
+        "title": "MapWorkspace",
         "type": "object"
       },
       "MarketComparable": {
@@ -5922,6 +6824,19 @@
             ],
             "title": "Due At"
           },
+          "due_timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Timezone"
+          },
           "title": {
             "maxLength": 200,
             "minLength": 1,
@@ -5934,6 +6849,50 @@
           "body"
         ],
         "title": "OwnershipActionCreate",
+        "type": "object"
+      },
+      "OwnershipActionInboxPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OwnershipActionRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Ownership action task only. Workspace tracking; does not change legal ownership or title.",
+            "default": "Ownership action task only. Workspace tracking; does not change legal ownership or title.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "assigned",
+              "created",
+              "all"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "scope"
+        ],
+        "title": "OwnershipActionInboxPage",
         "type": "object"
       },
       "OwnershipActionPage": {
@@ -6078,6 +7037,17 @@
             ],
             "title": "Due At"
           },
+          "due_timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Timezone"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -6176,6 +7146,17 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "visible_status": {
+            "enum": [
+              "open",
+              "due_soon",
+              "overdue",
+              "completed",
+              "cancelled"
+            ],
+            "title": "Visible Status",
+            "type": "string"
           }
         },
         "required": [
@@ -6185,8 +7166,10 @@
           "title",
           "body",
           "status",
+          "visible_status",
           "assignee_subject",
           "due_at",
+          "due_timezone",
           "source_kind",
           "created_by",
           "created_at",
@@ -6862,6 +7845,1270 @@
         "title": "PacketClaim",
         "type": "object"
       },
+      "PassportLifecycleCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "hold_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Until"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_kind": {
+            "enum": [
+              "access",
+              "deletion",
+              "hold"
+            ],
+            "title": "Request Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_kind",
+          "reason"
+        ],
+        "title": "PassportLifecycleCreate",
+        "type": "object"
+      },
+      "PassportLifecycleDecide": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "complete",
+              "deny",
+              "cancel"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "decision_note": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Decision Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "decision_note"
+        ],
+        "title": "PassportLifecycleDecide",
+        "type": "object"
+      },
+      "PassportLifecyclePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PassportLifecycleRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Passport data-rights request only. Not a title change; erasure follows policy and legal holds.",
+            "default": "Passport data-rights request only. Not a title change; erasure follows policy and legal holds.",
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "PassportLifecyclePage",
+        "type": "object"
+      },
+      "PassportLifecycleRecord": {
+        "properties": {
+          "active_shares_revoked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Shares Revoked"
+          },
+          "backup_policy": {
+            "enum": [
+              "retain_encrypted_backup_until_policy_window",
+              "no_eligible_erasure_under_hold",
+              "erasure_applied_primary_store"
+            ],
+            "title": "Backup Policy",
+            "type": "string"
+          },
+          "ciphertext_cleared": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ciphertext Cleared"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note"
+          },
+          "hold_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Until"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "indices_retained": {
+            "const": true,
+            "default": true,
+            "title": "Indices Retained",
+            "type": "boolean"
+          },
+          "legal_ownership_asserted": {
+            "const": false,
+            "default": false,
+            "title": "Legal Ownership Asserted",
+            "type": "boolean"
+          },
+          "notice": {
+            "const": "Passport data-rights request only. Not a title change; erasure follows policy and legal holds.",
+            "default": "Passport data-rights request only. Not a title change; erasure follows policy and legal holds.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_kind": {
+            "enum": [
+              "access",
+              "deletion",
+              "hold"
+            ],
+            "title": "Request Kind",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "held",
+              "completed",
+              "denied",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "request_kind",
+          "status",
+          "reason",
+          "created_by",
+          "created_at",
+          "hold_until",
+          "decision_note",
+          "decided_by",
+          "decided_at",
+          "active_shares_revoked",
+          "ciphertext_cleared",
+          "backup_policy"
+        ],
+        "title": "PassportLifecycleRecord",
+        "type": "object"
+      },
+      "PassportManifestRecord": {
+        "properties": {
+          "canonical_json": {
+            "title": "Canonical Json",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "evidence_scope": {
+            "const": "oydp_held_evidence",
+            "default": "oydp_held_evidence",
+            "title": "Evidence Scope",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          },
+          "legal_ownership_asserted": {
+            "const": false,
+            "default": false,
+            "title": "Legal Ownership Asserted",
+            "type": "boolean"
+          },
+          "manifest_schema": {
+            "const": "oydp.passport.manifest.v1",
+            "title": "Manifest Schema",
+            "type": "string"
+          },
+          "notice": {
+            "const": "Signed passport manifest of OYDP-held evidence references. Not a title certificate; not governmental attestation.",
+            "default": "Signed passport manifest of OYDP-held evidence references. Not a title certificate; not governmental attestation.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "report_date": {
+            "format": "date",
+            "title": "Report Date",
+            "type": "string"
+          },
+          "share_id": {
+            "format": "uuid",
+            "title": "Share Id",
+            "type": "string"
+          },
+          "signature": {
+            "title": "Signature",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          },
+          "verification_instructions": {
+            "title": "Verification Instructions",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "share_id",
+          "manifest_schema",
+          "key_id",
+          "report_date",
+          "canonical_json",
+          "digest",
+          "signature",
+          "verification_instructions",
+          "created_at"
+        ],
+        "title": "PassportManifestRecord",
+        "type": "object"
+      },
+      "PassportManifestVerifyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "canonical_json": {
+            "maxLength": 200000,
+            "minLength": 1,
+            "title": "Canonical Json",
+            "type": "string"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Digest",
+            "type": "string"
+          },
+          "key_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key Id",
+            "type": "string"
+          },
+          "signature": {
+            "maxLength": 256,
+            "minLength": 64,
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key_id",
+          "canonical_json",
+          "digest",
+          "signature"
+        ],
+        "title": "PassportManifestVerifyRequest",
+        "type": "object"
+      },
+      "PassportManifestVerifyResult": {
+        "properties": {
+          "digest_matches": {
+            "title": "Digest Matches",
+            "type": "boolean"
+          },
+          "evidence_scope": {
+            "const": "oydp_held_evidence",
+            "default": "oydp_held_evidence",
+            "title": "Evidence Scope",
+            "type": "string"
+          },
+          "known_key": {
+            "title": "Known Key",
+            "type": "boolean"
+          },
+          "notice": {
+            "const": "Signed passport manifest of OYDP-held evidence references. Not a title certificate; not governmental attestation.",
+            "default": "Signed passport manifest of OYDP-held evidence references. Not a title certificate; not governmental attestation.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "signature_valid": {
+            "title": "Signature Valid",
+            "type": "boolean"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "digest_matches",
+          "signature_valid",
+          "known_key"
+        ],
+        "title": "PassportManifestVerifyResult",
+        "type": "object"
+      },
+      "PassportNotificationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PassportNotificationRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "PassportNotificationPage",
+        "type": "object"
+      },
+      "PassportNotificationRecord": {
+        "properties": {
+          "audience_subject": {
+            "title": "Audience Subject",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event_kind": {
+            "title": "Event Kind",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lifecycle_request_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle Request Id"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "share_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Id"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "audience_subject",
+          "event_kind",
+          "body",
+          "share_id",
+          "lifecycle_request_id",
+          "created_at",
+          "read_at"
+        ],
+        "title": "PassportNotificationRecord",
+        "type": "object"
+      },
+      "PassportRetrievePackage": {
+        "properties": {
+          "claims": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "documents": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "identifiers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Identifiers",
+            "type": "array"
+          },
+          "legal_ownership_asserted": {
+            "const": false,
+            "default": false,
+            "title": "Legal Ownership Asserted",
+            "type": "boolean"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/PassportManifestRecord"
+          },
+          "notice": {
+            "const": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "default": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "old_export_policy": {
+            "const": "fresh_retrieval_blocked_after_revoke_or_expiry; prior recipient copies are not re-issued",
+            "default": "fresh_retrieval_blocked_after_revoke_or_expiry; prior recipient copies are not re-issued",
+            "title": "Old Export Policy",
+            "type": "string"
+          },
+          "property_jurisdiction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Jurisdiction"
+          },
+          "property_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Label"
+          },
+          "reviews": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Reviews",
+            "type": "array"
+          },
+          "share": {
+            "$ref": "#/components/schemas/PassportShareRecord"
+          },
+          "sources": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "share",
+          "manifest"
+        ],
+        "title": "PassportRetrievePackage",
+        "type": "object"
+      },
+      "PassportRetrieveRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "retrieval_token": {
+            "maxLength": 128,
+            "minLength": 16,
+            "title": "Retrieval Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "retrieval_token"
+        ],
+        "title": "PassportRetrieveRequest",
+        "type": "object"
+      },
+      "PassportShareCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "passport_version_id": {
+            "format": "uuid",
+            "title": "Passport Version Id",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "diligence_review",
+              "lender_packet",
+              "professional_advice",
+              "owner_archive"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "recipient_subject": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Recipient Subject",
+            "type": "string"
+          },
+          "selected_claim_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Selected Claim Ids",
+            "type": "array"
+          },
+          "selected_document_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Selected Document Ids",
+            "type": "array"
+          },
+          "selected_fields": {
+            "items": {
+              "enum": [
+                "property_label",
+                "property_jurisdiction",
+                "claims",
+                "identifiers",
+                "reviews",
+                "documents",
+                "sources",
+                "scan_state"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Selected Fields",
+            "type": "array"
+          },
+          "selected_identifier_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Selected Identifier Ids",
+            "type": "array"
+          },
+          "selected_review_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Selected Review Ids",
+            "type": "array"
+          },
+          "selected_source_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Selected Source Ids",
+            "type": "array"
+          },
+          "valid_until": {
+            "format": "date-time",
+            "title": "Valid Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "passport_version_id",
+          "recipient_subject",
+          "purpose",
+          "selected_fields",
+          "valid_until"
+        ],
+        "title": "PassportShareCreate",
+        "type": "object"
+      },
+      "PassportSharePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PassportShareRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "default": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "PassportSharePage",
+        "type": "object"
+      },
+      "PassportShareRecord": {
+        "properties": {
+          "consent_id": {
+            "format": "uuid",
+            "title": "Consent Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_retrieved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Retrieved At"
+          },
+          "legal_ownership_asserted": {
+            "const": false,
+            "default": false,
+            "title": "Legal Ownership Asserted",
+            "type": "boolean"
+          },
+          "manifest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PassportManifestRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notice": {
+            "const": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "default": "Selective passport share of OYDP-held evidence only. Not a title certificate; not independent legal ownership.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "passport_version_id": {
+            "format": "uuid",
+            "title": "Passport Version Id",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "diligence_review",
+              "lender_packet",
+              "professional_advice",
+              "owner_archive"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "recipient_subject": {
+            "title": "Recipient Subject",
+            "type": "string"
+          },
+          "retrieval_count": {
+            "title": "Retrieval Count",
+            "type": "integer"
+          },
+          "retrieval_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Token"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "revoked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked By"
+          },
+          "selected_claim_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Claim Ids",
+            "type": "array"
+          },
+          "selected_document_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Document Ids",
+            "type": "array"
+          },
+          "selected_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Selected Fields",
+            "type": "array"
+          },
+          "selected_identifier_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Identifier Ids",
+            "type": "array"
+          },
+          "selected_review_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Review Ids",
+            "type": "array"
+          },
+          "selected_source_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Selected Source Ids",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "revoked",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "title": "Valid From",
+            "type": "string"
+          },
+          "valid_until": {
+            "format": "date-time",
+            "title": "Valid Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "passport_version_id",
+          "recipient_subject",
+          "purpose",
+          "selected_fields",
+          "selected_claim_ids",
+          "selected_identifier_ids",
+          "selected_review_ids",
+          "selected_document_ids",
+          "selected_source_ids",
+          "consent_id",
+          "valid_from",
+          "valid_until",
+          "created_by",
+          "created_at",
+          "revoked_at",
+          "revoked_by",
+          "retrieval_count",
+          "last_retrieved_at",
+          "status"
+        ],
+        "title": "PassportShareRecord",
+        "type": "object"
+      },
+      "PassportSigningKeyRecord": {
+        "properties": {
+          "algorithm": {
+            "const": "Ed25519",
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "evidence_scope": {
+            "const": "oydp_held_evidence",
+            "default": "oydp_held_evidence",
+            "title": "Evidence Scope",
+            "type": "string"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          },
+          "notice": {
+            "title": "Notice",
+            "type": "string"
+          },
+          "public_key": {
+            "title": "Public Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key_id",
+          "algorithm",
+          "public_key",
+          "notice"
+        ],
+        "title": "PassportSigningKeyRecord",
+        "type": "object"
+      },
+      "PassportTimelineEvent": {
+        "properties": {
+          "actor_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Subject"
+          },
+          "bytes_erased_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Erased At"
+          },
+          "consent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent Id"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "document_scan_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Scan State"
+          },
+          "document_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Sha256"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "evidence_document_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Document Ids",
+            "type": "array"
+          },
+          "lifecycle_request_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle Request Id"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "parent_version_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Version Number"
+          },
+          "passport_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passport Version Id"
+          },
+          "passport_version_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passport Version Number"
+          },
+          "provenance": {
+            "title": "Provenance",
+            "type": "string"
+          },
+          "share_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Id"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "occurred_at",
+          "event_type",
+          "summary",
+          "provenance"
+        ],
+        "title": "PassportTimelineEvent",
+        "type": "object"
+      },
+      "PassportTimelinePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PassportTimelineEvent"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Owner-facing passport timeline of document metadata and lifecycle events with provenance. OYDP-held evidence links only; not a title certificate.",
+            "default": "Owner-facing passport timeline of document metadata and lifecycle events with provenance. OYDP-held evidence links only; not a title certificate.",
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PassportTimelinePage",
+        "type": "object"
+      },
       "PassportVersionPage": {
         "properties": {
           "items": {
@@ -7235,6 +9482,106 @@
         "title": "PropertyCreate",
         "type": "object"
       },
+      "PropertyLocationCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "epsg_srid": {
+            "title": "Epsg Srid",
+            "type": "integer"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/GeoJSONGeometry"
+          },
+          "uncertainty_meters": {
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Uncertainty Meters",
+            "type": "number"
+          }
+        },
+        "required": [
+          "epsg_srid",
+          "geometry",
+          "uncertainty_meters"
+        ],
+        "title": "PropertyLocationCreate",
+        "type": "object"
+      },
+      "PropertyLocationRecord": {
+        "properties": {
+          "epsg_srid": {
+            "title": "Epsg Srid",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "notice": {
+            "const": "Approximate property pin only. Not a surveyed cadastral boundary or title certificate.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "recorded_by": {
+            "title": "Recorded By",
+            "type": "string"
+          },
+          "source_limitations": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Source Limitations",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          },
+          "uncertainty_meters": {
+            "title": "Uncertainty Meters",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "epsg_srid",
+          "longitude",
+          "latitude",
+          "uncertainty_meters",
+          "recorded_by",
+          "recorded_at",
+          "notice"
+        ],
+        "title": "PropertyLocationRecord",
+        "type": "object"
+      },
       "PropertyPage": {
         "properties": {
           "items": {
@@ -7307,6 +9654,155 @@
           "created_by"
         ],
         "title": "PropertyRecord",
+        "type": "object"
+      },
+      "ProximityFeature": {
+        "properties": {
+          "accuracy_limit": {
+            "title": "Accuracy Limit",
+            "type": "string"
+          },
+          "availability": {
+            "title": "Availability",
+            "type": "string"
+          },
+          "distance_meters": {
+            "title": "Distance Meters",
+            "type": "number"
+          },
+          "distance_method": {
+            "title": "Distance Method",
+            "type": "string"
+          },
+          "distance_units": {
+            "const": "meters",
+            "title": "Distance Units",
+            "type": "string"
+          },
+          "epsg_srid": {
+            "title": "Epsg Srid",
+            "type": "integer"
+          },
+          "feature_id": {
+            "format": "uuid",
+            "title": "Feature Id",
+            "type": "string"
+          },
+          "feature_name": {
+            "title": "Feature Name",
+            "type": "string"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "layer_id": {
+            "format": "uuid",
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "layer_kind": {
+            "title": "Layer Kind",
+            "type": "string"
+          },
+          "layer_name": {
+            "title": "Layer Name",
+            "type": "string"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "source_effective_date": {
+            "format": "date",
+            "title": "Source Effective Date",
+            "type": "string"
+          },
+          "source_limitations": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Source Limitations",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature_id",
+          "layer_id",
+          "feature_name",
+          "layer_name",
+          "layer_kind",
+          "distance_meters",
+          "longitude",
+          "latitude",
+          "distance_units",
+          "distance_method",
+          "source_name",
+          "source_effective_date",
+          "accuracy_limit",
+          "availability",
+          "epsg_srid"
+        ],
+        "title": "ProximityFeature",
+        "type": "object"
+      },
+      "ProximityPage": {
+        "properties": {
+          "distance_method": {
+            "title": "Distance Method",
+            "type": "string"
+          },
+          "distance_units": {
+            "const": "meters",
+            "title": "Distance Units",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProximityFeature"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "notice": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "radius_meters": {
+            "title": "Radius Meters",
+            "type": "number"
+          },
+          "source_limitations": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Source Limitations",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "property_id",
+          "radius_meters",
+          "distance_units",
+          "distance_method",
+          "items"
+        ],
+        "title": "ProximityPage",
         "type": "object"
       },
       "ReadAccess": {
@@ -7838,6 +10334,450 @@
         "title": "SourceWithdrawal",
         "type": "object"
       },
+      "SpatialExportCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "distance_method": {
+            "default": "geodesic_wgs84",
+            "enum": [
+              "geodesic_wgs84",
+              "projected_epsg_32643",
+              "projected_epsg_32644"
+            ],
+            "title": "Distance Method",
+            "type": "string"
+          },
+          "layer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer Id"
+          },
+          "radius_meters": {
+            "default": 500,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Radius Meters",
+            "type": "number"
+          }
+        },
+        "title": "SpatialExportCreate",
+        "type": "object"
+      },
+      "SpatialExportRecord": {
+        "properties": {
+          "cache_allowed": {
+            "const": false,
+            "default": false,
+            "title": "Cache Allowed",
+            "type": "boolean"
+          },
+          "exported_at": {
+            "format": "date-time",
+            "title": "Exported At",
+            "type": "string"
+          },
+          "exported_by": {
+            "title": "Exported By",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "layer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer Id"
+          },
+          "notice": {
+            "const": "Permissioned spatial export only. Not cached across tenants. Not a title certificate.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "payload_digest": {
+            "title": "Payload Digest",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "source_limitations": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Source Limitations",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          },
+          "workspace": {
+            "$ref": "#/components/schemas/MapWorkspace"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "layer_id",
+          "exported_by",
+          "exported_at",
+          "payload_digest",
+          "workspace",
+          "notice"
+        ],
+        "title": "SpatialExportRecord",
+        "type": "object"
+      },
+      "SpatialFeatureCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "geometry": {
+            "$ref": "#/components/schemas/GeoJSONGeometry"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "geometry"
+        ],
+        "title": "SpatialFeatureCreate",
+        "type": "object"
+      },
+      "SpatialFeatureRecord": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "epsg_srid": {
+            "title": "Epsg Srid",
+            "type": "integer"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "title": "Geometry",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "layer_id": {
+            "format": "uuid",
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "source_limitations": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Source Limitations",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "default": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "layer_id",
+          "property_id",
+          "name",
+          "geometry",
+          "epsg_srid",
+          "created_by",
+          "created_at"
+        ],
+        "title": "SpatialFeatureRecord",
+        "type": "object"
+      },
+      "SpatialLayerCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "accuracy_limit": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Accuracy Limit",
+            "type": "string"
+          },
+          "coverage_jurisdiction": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Coverage Jurisdiction",
+            "type": "string"
+          },
+          "epsg_srid": {
+            "title": "Epsg Srid",
+            "type": "integer"
+          },
+          "layer_kind": {
+            "enum": [
+              "jurisdiction_polygon",
+              "overlay_feature",
+              "amenity"
+            ],
+            "title": "Layer Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rights_attested": {
+            "title": "Rights Attested",
+            "type": "boolean"
+          },
+          "source_effective_date": {
+            "format": "date",
+            "title": "Source Effective Date",
+            "type": "string"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "source_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "layer_kind",
+          "coverage_jurisdiction",
+          "epsg_srid",
+          "source_name",
+          "source_effective_date",
+          "accuracy_limit",
+          "rights_attested"
+        ],
+        "title": "SpatialLayerCreate",
+        "type": "object"
+      },
+      "SpatialLayerPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SpatialLayerRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notice": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "SpatialLayerPage",
+        "type": "object"
+      },
+      "SpatialLayerRecord": {
+        "properties": {
+          "accuracy_limit": {
+            "title": "Accuracy Limit",
+            "type": "string"
+          },
+          "availability": {
+            "enum": [
+              "available",
+              "unavailable",
+              "withdrawn"
+            ],
+            "title": "Availability",
+            "type": "string"
+          },
+          "coverage_jurisdiction": {
+            "title": "Coverage Jurisdiction",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "epsg_srid": {
+            "title": "Epsg Srid",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "layer_kind": {
+            "enum": [
+              "jurisdiction_polygon",
+              "overlay_feature",
+              "amenity"
+            ],
+            "title": "Layer Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notice": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "property_id": {
+            "format": "uuid",
+            "title": "Property Id",
+            "type": "string"
+          },
+          "rights_attested": {
+            "const": true,
+            "title": "Rights Attested",
+            "type": "boolean"
+          },
+          "source_effective_date": {
+            "format": "date",
+            "title": "Source Effective Date",
+            "type": "string"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "source_limitations": {
+            "const": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "default": "Spatial results are OYDP-held overlays with disclosed source limits. Not a cadastral certificate, government registry extract, or title verification.",
+            "title": "Source Limitations",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "title_verified": {
+            "const": false,
+            "title": "Title Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "property_id",
+          "name",
+          "layer_kind",
+          "coverage_jurisdiction",
+          "epsg_srid",
+          "source_name",
+          "source_id",
+          "source_effective_date",
+          "accuracy_limit",
+          "availability",
+          "rights_attested",
+          "title_verified",
+          "created_by",
+          "created_at"
+        ],
+        "title": "SpatialLayerRecord",
+        "type": "object"
+      },
       "TransactionCaseCreate": {
         "additionalProperties": false,
         "properties": {
@@ -8183,6 +11123,962 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/v1/academy/editorial/exercises/{exercise_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw_exercise_v1_academy_editorial_exercises__exercise_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcademyWithdrawal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyExerciseRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Exercise",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/lessons": {
+      "post": {
+        "operationId": "create_lesson_v1_academy_editorial_lessons_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcademyLessonCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyLessonRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Lesson",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/lessons/{lesson_id}/release": {
+      "post": {
+        "operationId": "release_lesson_v1_academy_editorial_lessons__lesson_id__release_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lesson Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyLessonRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Release Lesson",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/lessons/{lesson_id}/review": {
+      "post": {
+        "operationId": "review_lesson_v1_academy_editorial_lessons__lesson_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lesson Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcademyReviewDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyLessonRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Lesson",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/lessons/{lesson_id}/submit": {
+      "post": {
+        "operationId": "submit_lesson_v1_academy_editorial_lessons__lesson_id__submit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lesson Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyLessonRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Lesson",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/lessons/{lesson_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw_lesson_v1_academy_editorial_lessons__lesson_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lesson Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcademyWithdrawal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyLessonRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Lesson",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/seed": {
+      "post": {
+        "operationId": "seed_tracks_v1_academy_editorial_seed_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademySeedResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Seed Tracks",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/tracks": {
+      "get": {
+        "operationId": "list_tracks_v1_academy_editorial_tracks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyTrackPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Tracks",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/tracks/{track_id}": {
+      "get": {
+        "operationId": "get_track_v1_academy_editorial_tracks__track_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Track Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyTrackDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Track",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/tracks/{track_id}/release": {
+      "post": {
+        "operationId": "release_track_v1_academy_editorial_tracks__track_id__release_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Track Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyTrackRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Release Track",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/tracks/{track_id}/review": {
+      "post": {
+        "operationId": "review_track_v1_academy_editorial_tracks__track_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Track Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcademyReviewDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyTrackRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Track",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/tracks/{track_id}/submit": {
+      "post": {
+        "operationId": "submit_track_v1_academy_editorial_tracks__track_id__submit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Track Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyTrackRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Track",
+        "tags": [
+          "academy"
+        ]
+      }
+    },
+    "/v1/academy/editorial/tracks/{track_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw_track_v1_academy_editorial_tracks__track_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Track Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcademyWithdrawal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyTrackRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Track",
+        "tags": [
+          "academy"
+        ]
       }
     },
     "/v1/advisor/ask": {
@@ -10180,6 +14076,128 @@
         "summary": "Withdraw Ownership Action Rule"
       }
     },
+    "/v1/ownership-actions/inbox": {
+      "get": {
+        "description": "Scoped activity inbox for ownership-action tasks the caller created or was assigned.\n\nProperty RLS still hides tasks on properties the caller cannot read.",
+        "operationId": "ownership_action_inbox_v1_ownership_actions_inbox_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "assigned",
+              "enum": [
+                "assigned",
+                "created",
+                "all"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipActionInboxPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ownership Action Inbox"
+      }
+    },
     "/v1/participant-invitations": {
       "get": {
         "description": "Pending and historical invitations addressed to the caller (no property ACL required).",
@@ -10417,6 +14435,311 @@
           }
         },
         "summary": "Reject Invitation"
+      }
+    },
+    "/v1/passport-manifests/verify": {
+      "post": {
+        "description": "Confirm digest and Ed25519 signature for an OYDP-held evidence manifest.",
+        "operationId": "verify_passport_manifest_v1_passport_manifests_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportManifestVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportManifestVerifyResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Passport Manifest"
+      }
+    },
+    "/v1/passport-notifications": {
+      "get": {
+        "operationId": "list_passport_notifications_v1_passport_notifications_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportNotificationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Passport Notifications"
+      }
+    },
+    "/v1/passport-notifications/{notification_id}/read": {
+      "post": {
+        "operationId": "read_passport_notification_v1_passport_notifications__notification_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notification Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportNotificationRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Passport Notification"
+      }
+    },
+    "/v1/passport-shares/{share_id}/retrieve": {
+      "post": {
+        "operationId": "retrieve_passport_share_route_v1_passport_shares__share_id__retrieve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Share Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportRetrieveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportRetrievePackage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve Passport Share Route"
+      }
+    },
+    "/v1/passport-signing-keys/{key_id}": {
+      "get": {
+        "operationId": "get_passport_signing_key_v1_passport_signing_keys__key_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "title": "Key Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportSigningKeyRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Passport Signing Key"
       }
     },
     "/v1/properties": {
@@ -13475,6 +17798,116 @@
         "summary": "Revoke Invitation"
       }
     },
+    "/v1/properties/{property_id}/map-workspace": {
+      "get": {
+        "operationId": "map_workspace_v1_properties__property_id__map_workspace_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radius_meters",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Radius Meters",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "distance_method",
+            "required": false,
+            "schema": {
+              "default": "geodesic_wgs84",
+              "enum": [
+                "geodesic_wgs84",
+                "projected_epsg_32643",
+                "projected_epsg_32644"
+              ],
+              "title": "Distance Method",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "layer_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Layer Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapWorkspace"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Map Workspace"
+      }
+    },
     "/v1/properties/{property_id}/ownership-action-suggestions": {
       "get": {
         "description": "Return published, currently effective rules for this property jurisdiction with source context.",
@@ -13867,6 +18300,7 @@
     },
     "/v1/properties/{property_id}/ownership-actions/{action_id}/complete": {
       "post": {
+        "description": "Complete with evidence. Writers or the assignee (with property read) may complete.",
         "operationId": "complete_ownership_action_v1_properties__property_id__ownership_actions__action_id__complete_post",
         "parameters": [
           {
@@ -13949,6 +18383,585 @@
           }
         },
         "summary": "Complete Ownership Action"
+      }
+    },
+    "/v1/properties/{property_id}/passport-lifecycle-requests": {
+      "get": {
+        "operationId": "list_passport_lifecycle_v1_properties__property_id__passport_lifecycle_requests_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportLifecyclePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Passport Lifecycle"
+      },
+      "post": {
+        "operationId": "open_passport_lifecycle_v1_properties__property_id__passport_lifecycle_requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportLifecycleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportLifecycleRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Passport Lifecycle"
+      }
+    },
+    "/v1/properties/{property_id}/passport-lifecycle-requests/{request_id}/decide": {
+      "post": {
+        "operationId": "decide_passport_lifecycle_v1_properties__property_id__passport_lifecycle_requests__request_id__decide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportLifecycleDecide"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportLifecycleRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Passport Lifecycle"
+      }
+    },
+    "/v1/properties/{property_id}/passport-shares": {
+      "get": {
+        "operationId": "list_passport_shares_v1_properties__property_id__passport_shares_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportSharePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Passport Shares"
+      },
+      "post": {
+        "operationId": "create_passport_share_route_v1_properties__property_id__passport_shares_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportShareCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportShareRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Passport Share Route"
+      }
+    },
+    "/v1/properties/{property_id}/passport-shares/{share_id}/revoke": {
+      "post": {
+        "operationId": "revoke_passport_share_route_v1_properties__property_id__passport_shares__share_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Share Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportShareRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Passport Share Route"
+      }
+    },
+    "/v1/properties/{property_id}/passport-timeline": {
+      "get": {
+        "description": "Owner-facing dated record of document metadata and passport lifecycle events.",
+        "operationId": "list_passport_timeline_v1_properties__property_id__passport_timeline_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportTimelinePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Passport Timeline"
       }
     },
     "/v1/properties/{property_id}/passport-versions": {
@@ -14789,6 +19802,746 @@
           }
         },
         "summary": "Record Review"
+      }
+    },
+    "/v1/properties/{property_id}/spatial/exports": {
+      "post": {
+        "operationId": "export_spatial_workspace_v1_properties__property_id__spatial_exports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpatialExportCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpatialExportRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Spatial Workspace"
+      }
+    },
+    "/v1/properties/{property_id}/spatial/jurisdiction": {
+      "get": {
+        "operationId": "jurisdiction_match_v1_properties__property_id__spatial_jurisdiction_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "layer_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Layer Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JurisdictionMatch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Jurisdiction Match"
+      }
+    },
+    "/v1/properties/{property_id}/spatial/layers": {
+      "get": {
+        "operationId": "list_layers_v1_properties__property_id__spatial_layers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpatialLayerPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Layers"
+      },
+      "post": {
+        "operationId": "import_layer_v1_properties__property_id__spatial_layers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpatialLayerCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpatialLayerRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Layer"
+      }
+    },
+    "/v1/properties/{property_id}/spatial/layers/{layer_id}": {
+      "get": {
+        "operationId": "get_layer_v1_properties__property_id__spatial_layers__layer_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "layer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Layer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpatialLayerRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Layer"
+      }
+    },
+    "/v1/properties/{property_id}/spatial/layers/{layer_id}/features": {
+      "post": {
+        "operationId": "add_feature_v1_properties__property_id__spatial_layers__layer_id__features_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "layer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Layer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpatialFeatureCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpatialFeatureRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Feature"
+      }
+    },
+    "/v1/properties/{property_id}/spatial/location": {
+      "get": {
+        "operationId": "get_property_location_v1_properties__property_id__spatial_location_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyLocationRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Property Location"
+      },
+      "put": {
+        "operationId": "upsert_property_location_v1_properties__property_id__spatial_location_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropertyLocationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyLocationRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upsert Property Location"
+      }
+    },
+    "/v1/properties/{property_id}/spatial/proximity": {
+      "get": {
+        "operationId": "proximity_lookup_v1_properties__property_id__spatial_proximity_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radius_meters",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Radius Meters",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "distance_method",
+            "required": false,
+            "schema": {
+              "default": "geodesic_wgs84",
+              "enum": [
+                "geodesic_wgs84",
+                "projected_epsg_32643",
+                "projected_epsg_32644"
+              ],
+              "title": "Distance Method",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "layer_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Layer Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProximityPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Proximity Lookup"
       }
     },
     "/v1/properties/{property_id}/transaction-cases": {

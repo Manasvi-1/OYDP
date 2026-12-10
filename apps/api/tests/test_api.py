@@ -54,6 +54,17 @@ def test_dedup_candidates_fail_closed_without_oidc():
     assert created.status_code == 503
 
 
+def test_academy_routes_fail_closed_without_oidc():
+    tid = "00000000-0000-0000-0000-000000000001"
+    assert client.get('/v1/academy/editorial/tracks').status_code == 503
+    assert client.get(f'/v1/academy/editorial/tracks/{tid}').status_code == 503
+    assert client.post('/v1/academy/editorial/seed').status_code == 503
+    assert client.post(
+        f'/v1/academy/editorial/tracks/{tid}/withdraw',
+        json={'reason': 'Must fail closed without OIDC'},
+    ).status_code == 503
+
+
 def test_property_candidates_and_correction_requests_fail_closed_without_oidc():
     pid = "00000000-0000-0000-0000-000000000001"
     rid = "00000000-0000-0000-0000-000000000002"

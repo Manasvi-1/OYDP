@@ -214,8 +214,33 @@ export function passportVersionQuery(propertyId, versionId) {
   return `/v1/properties/${propertyId}/passport-versions/${versionId}`
 }
 
+export function passportTimelineQuery(propertyId) {
+  return `/v1/properties/${propertyId}/passport-timeline?limit=50`
+}
+
+export function passportSharesQuery(propertyId, cursor) {
+  return propertyQuery(propertyId, 'passport-shares', cursor)
+}
+
+export function passportLifecycleQuery(propertyId, cursor) {
+  return propertyQuery(propertyId, 'passport-lifecycle-requests', cursor)
+}
+
+export function passportNotificationsQuery(cursor) {
+  const params = new URLSearchParams({ limit: '25' })
+  if (cursor) params.set('cursor', cursor)
+  return `/v1/passport-notifications?${params.toString()}`
+}
+
 export function ownershipActionsQuery(propertyId, cursor) {
   return propertyQuery(propertyId, 'ownership-actions', cursor)
+}
+
+export function ownershipActionInboxQuery(cursor, scope = 'assigned', status) {
+  const params = new URLSearchParams({ limit: '25', scope })
+  if (cursor) params.set('cursor', cursor)
+  if (status) params.set('status', status)
+  return `/v1/ownership-actions/inbox?${params.toString()}`
 }
 
 export function invitationsQuery(propertyId, cursor) {
@@ -238,6 +263,16 @@ export function evidenceRequestHistoryQuery(propertyId, requestId) {
 
 export function transactionCasesQuery(propertyId, cursor) {
   return propertyQuery(propertyId, 'transaction-cases', cursor)
+}
+
+export function academyTracksQuery(cursor) {
+  const params = new URLSearchParams({ limit: '25' })
+  if (cursor) params.set('cursor', cursor)
+  return `/v1/academy/editorial/tracks?${params.toString()}`
+}
+
+export function academyTrackQuery(trackId) {
+  return `/v1/academy/editorial/tracks/${trackId}`
 }
 
 export { SESSION_COOKIE, UUID }
