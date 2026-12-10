@@ -1,5 +1,5 @@
 -- E04 Living Property Passport: timeline, selective sharing, signed manifests, lifecycle.
--- Follows 027_transaction_legal_workspace.sql.
+-- Follows 030_spatialledger_gis.sql.
 -- Signed manifests describe OYDP-held evidence only. Not a title certificate.
 
 ALTER TABLE public.property_audit_events DROP CONSTRAINT property_audit_events_event_type_check;
@@ -26,7 +26,9 @@ ALTER TABLE public.property_audit_events ADD CONSTRAINT property_audit_events_ev
   'case_comment.recorded',
   'case_review.requested','case_review.completed','case_review.cancelled',
   'case_offer.submitted','case_offer.countered','case_offer.withdrawn','case_offer.accepted','case_offer.expired',
-  'case_history.exported'));
+  'case_history.exported',
+  'correction.requested','correction.approved','correction.rejected',
+  'spatial.location_recorded','spatial.layer_imported','spatial.feature_recorded','spatial.export_recorded'));
 
 ALTER TABLE public.property_audit_events DROP CONSTRAINT access_audit_shape;
 ALTER TABLE public.property_audit_events ADD CONSTRAINT access_audit_shape CHECK (
@@ -53,7 +55,9 @@ ALTER TABLE public.property_audit_events ADD CONSTRAINT access_audit_shape CHECK
       'case.opened','case.transitioned','case.closed','case.cancelled',
       'case_comment.recorded',
       'case_review.requested','case_review.completed','case_review.cancelled',
-      'case_offer.submitted','case_offer.countered','case_offer.withdrawn','case_offer.accepted','case_offer.expired')
+      'case_offer.submitted','case_offer.countered','case_offer.withdrawn','case_offer.accepted','case_offer.expired',
+      'correction.requested','correction.approved','correction.rejected',
+      'spatial.location_recorded','spatial.layer_imported','spatial.feature_recorded','spatial.export_recorded')
      AND target_subject IS NULL AND access_expires_at IS NULL AND claim_id IS NULL AND correction_id IS NULL
      AND document_id IS NULL AND identifier_id IS NULL AND review_id IS NULL AND consent_id IS NULL)
  OR (event_type IN ('invitation.created','invitation.accepted','invitation.rejected','invitation.revoked',

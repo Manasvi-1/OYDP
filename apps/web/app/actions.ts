@@ -7,7 +7,7 @@ function refreshProperty(propertyId: string) {
   revalidatePath(`/properties/${propertyId}`)
 }
 import { ApiError, callPropertyApi, callPropertyUpload, MAX_DOCUMENT_BYTES } from '../lib/api'
-import { parseSessionInput, UUID } from '../lib/contract.mjs'
+import { correctionRequestDecisionPath, parseSessionInput, UUID } from '../lib/contract.mjs'
 import { parseDedupReviewInput } from '../lib/dedup.mjs'
 import { parseDispositionInput } from '../lib/disposition.mjs'
 import { clearPendingAuth, readPendingAuth } from '../lib/pending-auth'
@@ -140,6 +140,55 @@ export async function correctProperty(propertyId: string, formData: FormData) {
     bounce(`/properties/${propertyId}?tab=identity`, error)
   }
   redirect(`/properties/${propertyId}?tab=identity&notice=property-corrected`)
+}
+
+export async function requestPropertyCorrection(propertyId: string, formData: FormData) {
+  if (!UUID.test(propertyId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  try {
+    await callPropertyApi(session, `/v1/properties/${propertyId}/correction-requests`, {
+      method: 'POST',
+      body: {
+        label: String(formData.get('label') ?? ''),
+        jurisdiction: String(formData.get('jurisdiction') ?? ''),
+        reason: String(formData.get('reason') ?? ''),
+      },
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=identity`, error)
+  }
+  redirect(`/properties/${propertyId}?tab=identity&notice=correction-requested`)
+}
+
+export async function decidePropertyCorrection(
+  propertyId: string,
+  requestId: string,
+  formData: FormData,
+) {
+  if (!UUID.test(propertyId) || !UUID.test(requestId)) redirect('/properties')
+  const session = await readSession()
+  if (!session) redirect('/')
+  const outcome = String(formData.get('outcome') ?? '')
+  if (outcome !== 'approve' && outcome !== 'reject') {
+    bounce(`/properties/${propertyId}?tab=identity`, new ApiError(422, 'Decision must be approve or reject'))
+  }
+  try {
+    await callPropertyApi(session, correctionRequestDecisionPath(propertyId, requestId), {
+      method: 'POST',
+      body: {
+        outcome,
+        reason: String(formData.get('reason') ?? ''),
+      },
+    })
+  } catch (error) {
+    bounce(`/properties/${propertyId}?tab=identity`, error)
+  }
+  redirect(
+    `/properties/${propertyId}?tab=identity&notice=${
+      outcome === 'approve' ? 'correction-approved' : 'correction-rejected'
+    }`,
+  )
 }
 
 export async function grantWriteAccess(propertyId: string, formData: FormData) {
@@ -880,4 +929,20 @@ export async function cancelEvidenceRequest(propertyId: string, requestId: strin
     bounce(`/properties/${propertyId}?tab=collaboration`, error)
   }
   refreshProperty(propertyId)
+}
+export async function askAdvisor(formData: FormData) {
+  const session = await readSession()
+  if (!session) redirect('/')
+  const body = {
+    question: String(formData.get('question') ?? ''),
+    jurisdiction: String(formData.get('jurisdiction') ?? ''),
+    property_type: String(formData.get('property_type') ?? 'apartment'),
+    locale: String(formData.get('locale') ?? 'en-IN'),
+  }
+  try {
+    await callPropertyApi(session, '/v1/advisor/ask', { method: 'POST', body })
+  } catch (error) {
+    bounce('/advisor', error)
+  }
+  redirect('/advisor?asked=1')
 }

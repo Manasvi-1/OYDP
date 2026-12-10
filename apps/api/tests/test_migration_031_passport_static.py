@@ -1,11 +1,11 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-MIGRATION = ROOT / 'infra' / 'db' / '028_passport_timeline_shares_lifecycle.sql'
+MIGRATION = ROOT / 'infra' / 'db' / '031_passport_timeline_shares_lifecycle.sql'
 MIGRATE_PY = ROOT / 'scripts' / 'migrate.py'
 
 
-def test_migration_028_defines_passport_share_manifest_lifecycle_invariants():
+def test_migration_031_defines_passport_share_manifest_lifecycle_invariants():
     text = MIGRATION.read_text(encoding='utf-8')
     migrate_py = MIGRATE_PY.read_text(encoding='utf-8')
     assert 'CREATE TABLE public.property_passport_shares' in text
