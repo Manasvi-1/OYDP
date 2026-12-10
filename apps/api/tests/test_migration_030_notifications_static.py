@@ -1,10 +1,10 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-MIGRATION = ROOT / 'infra' / 'db' / '029_ownership_action_notifications.sql'
+MIGRATION = ROOT / 'infra' / 'db' / '030_ownership_action_notifications.sql'
 
 
-def test_migration_029_defines_opted_in_notification_controls():
+def test_migration_030_defines_opted_in_notification_controls():
     text = MIGRATION.read_text(encoding='utf-8')
     assert 'CREATE TABLE public.notification_channel_preferences' in text
     assert 'CREATE TABLE public.ownership_action_reminder_rules' in text
@@ -30,7 +30,7 @@ def test_migration_029_defines_opted_in_notification_controls():
     assert 'REVOKE ALL ON FUNCTION public._cancel_ownership_action_notifications(uuid, uuid, text, text, text) FROM oydp_app' in text
 
 
-def test_migration_029_and_provision_runtime_wire_notification_grants():
+def test_migration_030_and_provision_runtime_wire_notification_grants():
     text = MIGRATION.read_text(encoding='utf-8')
     assert 'GRANT SELECT ON TABLE public.notification_channel_preferences TO oydp_app' in text
     assert 'GRANT SELECT ON TABLE public.ownership_action_reminder_rules TO oydp_app' in text

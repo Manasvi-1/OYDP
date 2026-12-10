@@ -1,10 +1,10 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-MIGRATION = ROOT / 'infra' / 'db' / '030_property_candidate_search_corrections.sql'
+MIGRATION = ROOT / 'infra' / 'db' / '028_property_candidate_search_corrections.sql'
 
 
-def test_migration_030_defines_jurisdiction_tags_and_correction_request_lifecycle():
+def test_migration_028_defines_jurisdiction_tags_and_correction_request_lifecycle():
     text = MIGRATION.read_text(encoding='utf-8')
     assert 'ALTER TABLE public.property_identifiers' in text
     assert 'jurisdiction_tag text' in text
@@ -27,7 +27,7 @@ def test_migration_030_defines_jurisdiction_tags_and_correction_request_lifecycl
     assert 'REVOKE ALL ON FUNCTION public.decide_property_correction(uuid, uuid, uuid, text, text) FROM PUBLIC' in text
 
 
-def test_migration_030_and_provision_runtime_keep_select_only_writes_via_function():
+def test_migration_028_and_provision_runtime_keep_select_only_writes_via_function():
     text = MIGRATION.read_text(encoding='utf-8')
     assert 'GRANT SELECT ON TABLE public.property_correction_requests TO oydp_app' in text
     assert 'GRANT EXECUTE ON FUNCTION public.request_property_correction(uuid, uuid, text, text, text) TO oydp_app' in text

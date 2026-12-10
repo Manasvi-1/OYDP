@@ -150,6 +150,30 @@ def test_api_create_read_and_cross_tenant(api):
     assert api.post('/v1/properties', headers={'X-Tenant-ID':str(B)}, json={'label':'bad','jurisdiction':'KA'}).status_code == 403
 
 
+def test_feasibility_requires_active_tenant_membership_and_returns_a_private_calculation(api):
+    url = '/v1/feasibility/worksheets/calculate'
+    payload = {
+        'initial_capital_paise': 10000,
+        'years': [{'capital_paise': 0, 'operating_paise': 0, 'revenue_paise': 11000}],
+        'discount_bps': 1000,
+        'sensitivity_bps': 1000,
+    }
+    denied = api.post(url, headers={'X-Tenant-ID': str(B)}, json=payload)
+    assert denied.status_code == 403
+    assert 'base' not in denied.json()
+
+    allowed = api.post(url, headers={'X-Tenant-ID': str(A)}, json=payload)
+    assert allowed.status_code == 200, allowed.text
+    assert allowed.headers['cache-control'] == 'no-store'
+    assert allowed.json()['base']['npv_paise'] == 0
+    assert allowed.json()['base']['break_even_year'] == 1
+    assert allowed.json()['base']['irr_pct'] == '10.0000'
+
+    malformed = api.post(url, headers={'X-Tenant-ID': str(A)}, json=payload | {'years': []})
+    assert malformed.status_code == 422
+    assert malformed.json() == {'detail': 'Invalid request'}
+
+
 def test_api_viewer_cannot_create(api):
     from app.main import app
     from app.auth import verified_subject
@@ -461,13 +485,57 @@ def test_migration_attributes_only_audited_records(tmp_path):
             for pid in (known,unknown):
                 conn.execute("INSERT INTO properties(id,tenant_id,label,jurisdiction) VALUES(%s,%s,'Legacy','KA')",(pid,A))
             conn.execute("INSERT INTO property_audit_events(tenant_id,property_id,actor_subject,event_type) VALUES(%s,%s,'alice','property.created')",(A,known))
-        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_ownership_action_rule_suggestions.sql','027_transaction_legal_workspace.sql','028_academy_course_completion.sql','029_ownership_action_notifications.sql','030_property_candidate_search_corrections.sql','031_ownership_action_assignments_inbox.sql','032_ai_property_advisor.sql','033_passport_timeline_shares_lifecycle.sql','034_academy_introductory_tracks.sql','035_spatialledger_gis.sql']
+        assert migrate(upgrade)==['006_private_property_access.sql','007_attributed_claims.sql','008_property_corrections.sql','009_correction_single_record.sql','010_document_quarantine.sql','011_write_grant_pages.sql','012_trusted_evidence.sql','013_audit_outbox.sql','014_diligence_requests.sql','015_claim_source_attribution.sql','016_document_attribution.sql','017_document_identifier_attribution.sql','018_review_claim_attribution.sql','019_review_document_identifier_attribution.sql','020_runtime_audit_and_source_gates.sql','021_membership_session_posture.sql','022_evidence_conflict_disposition.sql','023_property_dedup_candidates.sql','024_passport_and_ownership_actions.sql','025_collaboration_invitations_evidence_requests.sql','026_ownership_action_rule_suggestions.sql','027_transaction_legal_workspace.sql','028_property_candidate_search_corrections.sql','029_academy_course_completion.sql','030_ownership_action_notifications.sql','031_ownership_action_assignments_inbox.sql','032_ai_property_advisor.sql','033_passport_timeline_shares_lifecycle.sql','034_academy_introductory_tracks.sql','035_spatialledger_gis.sql']
         provision_runtime(upgrade,PASSWORD)
         with psycopg.connect(make_conninfo(upgrade,user='oydp_app',password=PASSWORD)) as conn:
             conn.execute("SELECT set_config('app.tenant_id',%s,true),set_config('app.subject_id','alice',true)",(str(A),))
             assert conn.execute('SELECT id,created_by FROM properties').fetchall()==[(known,'alice')]
     finally:
         with psycopg.connect(DSN,autocommit=True) as conn:
+            conn.execute(sql.SQL('DROP DATABASE {} WITH (FORCE)').format(sql.Identifier(name)))
+
+
+
+def test_combined_migrations_upgrade_main_028_with_existing_correction_audit(tmp_path):
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    name = 'oydp_upgrade_028_test_' + uuid4().hex
+    upgrade = make_conninfo(DSN, dbname=name)
+    with psycopg.connect(DSN, autocommit=True) as conn:
+        conn.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(name)))
+    try:
+        baseline = sorted(path for path in ROOT.glob('[0-9][0-9][0-9]_*.sql') if int(path.name[:3]) <= 28)
+        for path in baseline:
+            shutil.copy(path, tmp_path)
+        assert migrate(upgrade, tmp_path) == [path.name for path in baseline]
+        tenant, prop = uuid4(), uuid4()
+        with psycopg.connect(upgrade) as conn:
+            before = dict(conn.execute('SELECT name, checksum FROM schema_migrations').fetchall())
+            conn.execute("INSERT INTO tenant_memberships VALUES (%s, 'upgrade-owner', 'owner')", (tenant,))
+            conn.execute(
+                "INSERT INTO properties (id, tenant_id, label, jurisdiction, created_by) "
+                "VALUES (%s, %s, 'Existing property', 'Bengaluru Urban', 'upgrade-owner')",
+                (prop, tenant),
+            )
+            conn.execute(
+                "INSERT INTO property_audit_events (tenant_id, property_id, actor_subject, event_type) "
+                "VALUES (%s, %s, 'upgrade-owner', 'correction.requested')",
+                (tenant, prop),
+            )
+        applied = migrate(upgrade)
+        assert [int(migration[:3]) for migration in applied] == list(range(29, 36))
+        assert migrate(upgrade) == []
+        with psycopg.connect(upgrade) as conn:
+            after = dict(conn.execute('SELECT name, checksum FROM schema_migrations').fetchall())
+            assert {key: after[key] for key in before} == before
+            assert conn.execute(
+                "SELECT count(*) FROM property_audit_events "
+                "WHERE tenant_id=%s AND property_id=%s AND event_type='correction.requested'",
+                (tenant, prop),
+            ).fetchone() == (1,)
+    finally:
+        with psycopg.connect(DSN, autocommit=True) as conn:
             conn.execute(sql.SQL('DROP DATABASE {} WITH (FORCE)').format(sql.Identifier(name)))
 
 

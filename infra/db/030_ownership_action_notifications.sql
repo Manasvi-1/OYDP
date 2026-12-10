@@ -2,7 +2,7 @@
 -- Channel preferences, enqueue/dedupe, delivery state, quiet periods, retry,
 -- and cancellation on opt-out / task cancel / assignee or membership revocation.
 -- Message previews never include task title, body, property label, or evidence.
--- Follows 028_academy_course_completion.sql.
+-- Follows 029_academy_course_completion.sql.
 -- Workspace completion still records task state only (no ownership/title effect).
 
 -- ---------------------------------------------------------------------------

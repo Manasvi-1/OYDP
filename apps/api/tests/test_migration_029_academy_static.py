@@ -1,10 +1,10 @@
 ﻿from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-MIGRATION = ROOT / 'infra' / 'db' / '028_academy_course_completion.sql'
+MIGRATION = ROOT / 'infra' / 'db' / '029_academy_course_completion.sql'
 
 
-def test_migration_028_defines_academy_course_completion_invariants():
+def test_migration_029_defines_academy_course_completion_invariants():
     text = MIGRATION.read_text(encoding='utf-8')
     assert 'CREATE TABLE public.academy_lesson_progress' in text
     assert 'CREATE TABLE public.academy_exercise_attempts' in text
