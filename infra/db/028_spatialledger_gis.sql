@@ -242,8 +242,21 @@ REVOKE ALL ON FUNCTION public._actor_can_edit_spatial(uuid, uuid) FROM PUBLIC;
 CREATE FUNCTION public._readable_spatial_property(t uuid, property_id uuid)
  RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
  SELECT EXISTS (
-  SELECT 1 FROM public.properties p
+  SELECT 1
+  FROM public.properties p
+  JOIN public.tenant_memberships m ON m.tenant_id = p.tenant_id
   WHERE p.tenant_id = t AND p.id = property_id
+    AND t = nullif(current_setting('app.tenant_id', true), '')::uuid
+    AND m.subject_id = nullif(current_setting('app.subject_id', true), '')
+    AND (p.created_by = m.subject_id OR EXISTS (
+      SELECT 1 FROM public.property_read_grants g
+      WHERE g.tenant_id = t AND g.property_id = p.id AND g.subject_id = m.subject_id
+        AND NOT g.revoked AND g.expires_at > clock_timestamp()
+    ) OR EXISTS (
+      SELECT 1 FROM public.property_write_grants g
+      WHERE g.tenant_id = t AND g.property_id = p.id AND g.subject_id = m.subject_id
+        AND NOT g.revoked AND g.expires_at > clock_timestamp()
+    ))
  );
 $$;
 REVOKE ALL ON FUNCTION public._readable_spatial_property(uuid, uuid) FROM PUBLIC;
@@ -277,6 +290,7 @@ BEGIN
  IF GeometryType(g) <> 'POINT' OR NOT ST_IsValid(g) OR ST_SRID(g) <> srid THEN
   RAISE EXCEPTION 'Invalid geometry' USING ERRCODE = '22023';
  END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(t::text || '/location/' || p_property_id::text, 0));
  DELETE FROM public.property_locations pl
   WHERE pl.tenant_id = t AND pl.property_id = p_property_id;
  INSERT INTO public.property_locations (

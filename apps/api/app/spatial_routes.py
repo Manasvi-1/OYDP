@@ -296,7 +296,7 @@ def register_spatial_routes(app, *, deps: dict[str, Any]) -> None:
         layer_id: UUID | None = None,
     ) -> list[dict[str, Any]]:
         rows = conn.execute(
-            f"""SELECT * FROM public.property_spatial_proximity({tenant_expr}, %s, %s, %s, %s)""",
+            f"""SELECT * FROM public.property_spatial_proximity({tenant_expr}, %s, %s::numeric, %s, %s)""",
             (property_id, radius_meters, method, layer_id),
         ).fetchall()
         return [present_nearby(row) for row in rows]
@@ -360,7 +360,7 @@ def register_spatial_routes(app, *, deps: dict[str, Any]) -> None:
             raise HTTPException(422, str(exc)) from None
         row = call_trusted(
             conn,
-            f"""SELECT * FROM public.record_property_location({tenant_expr}, %s, %s, %s, %s)""",
+            f"""SELECT * FROM public.record_property_location({tenant_expr}, %s, %s, %s, %s::numeric)""",
             (property_id, srid, ewkt, payload.uncertainty_meters),
         )
         return present_location(row)
