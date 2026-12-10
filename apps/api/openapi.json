@@ -91,6 +91,9 @@
               "evidence_request.reviewed",
               "evidence_request.closed",
               "evidence_request.cancelled",
+              "correction.requested",
+              "correction.approved",
+              "correction.rejected",
               "case.opened",
               "case.transitioned",
               "case.closed",
@@ -109,10 +112,7 @@
               "case_offer.withdrawn",
               "case_offer.accepted",
               "case_offer.expired",
-              "case_history.exported",
-              "correction.requested",
-              "correction.approved",
-              "correction.rejected"
+              "case_history.exported"
             ],
             "title": "Event Type",
             "type": "string"

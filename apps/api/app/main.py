@@ -734,6 +734,19 @@ EVIDENCE_REQUEST_NOTICE = (
 EVIDENCE_REQUEST_REVIEW_NOTICE = (
     'Workspace evidence-request review only. Not legal certification or a title conclusion.'
 )
+CANDIDATE_SEARCH_NOTICE = (
+    'Bounded property-candidate search only. Caller-supplied jurisdiction tags required; '
+    'automatic geographic scope depends on BB-06. Not title proof; same-looking identifiers '
+    'from different authorities stay distinct. Reuse /v1/dedup-candidates for permitted pair review.'
+)
+CORRECTION_REQUEST_NOTICE = (
+    'Correction request/decision lifecycle only. Approved decisions keep original values in '
+    'property_corrections history. Not title verification.'
+)
+EVIDENCE_STATE_NOTICE = (
+    'Evidence state projection only. Missing, withdrawn, or disputed signals are not expiry '
+    'proof; source effective/expiry dates require BB-06. Claims remain unverified assertions.'
+)
 CASE_NOTICE = (
     'Transaction case only. Workspace diligence container; not a binding contract, '
     'payment, title certificate, or legal verification.'
@@ -749,19 +762,6 @@ CASE_OFFER_NOTICE = (
 CASE_HISTORY_NOTICE = (
     'Consent-filtered case history export. Visibility-scoped audit projection; '
     'not a title certificate or guaranteed complete record.'
-)
-CANDIDATE_SEARCH_NOTICE = (
-    'Bounded property-candidate search only. Caller-supplied jurisdiction tags required; '
-    'automatic geographic scope depends on BB-06. Not title proof; same-looking identifiers '
-    'from different authorities stay distinct. Reuse /v1/dedup-candidates for permitted pair review.'
-)
-CORRECTION_REQUEST_NOTICE = (
-    'Correction request/decision lifecycle only. Approved decisions keep original values in '
-    'property_corrections history. Not title verification.'
-)
-EVIDENCE_STATE_NOTICE = (
-    'Evidence state projection only. Missing, withdrawn, or disputed signals are not expiry '
-    'proof; source effective/expiry dates require BB-06. Claims remain unverified assertions.'
 )
 _PACKET_CAP = 100
 _GRAPH_EDGE_CAP = 500
@@ -1256,6 +1256,7 @@ class AuditRecord(BaseModel):
         'invitation.created', 'invitation.accepted', 'invitation.rejected', 'invitation.revoked',
         'evidence_request.opened', 'evidence_request.submitted', 'evidence_request.reviewed',
         'evidence_request.closed', 'evidence_request.cancelled',
+        'correction.requested', 'correction.approved', 'correction.rejected',
         'case.opened', 'case.transitioned', 'case.closed', 'case.cancelled',
         'case_participant.added', 'case_participant.activated', 'case_participant.revoked',
         'case_participant.replaced', 'case_participant.expired',
@@ -1264,7 +1265,6 @@ class AuditRecord(BaseModel):
         'case_offer.submitted', 'case_offer.countered', 'case_offer.withdrawn',
         'case_offer.accepted', 'case_offer.expired',
         'case_history.exported',
-        'correction.requested', 'correction.approved', 'correction.rejected',
     ]
     actor_subject: str
     recorded_at: datetime

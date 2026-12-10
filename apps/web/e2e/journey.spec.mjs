@@ -130,6 +130,10 @@ test('create, claim, document quarantine, diligence, audit, and engines', async 
   await workspaceNav(page).getByRole('link', { name: 'Search', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Property candidate search' })).toBeVisible()
   await expect(page.getByText(/blocked pending BB-06/i)).toBeVisible()
+  await page.getByLabel('Identifier value').fill('12/3')
+  await page.getByLabel('Jurisdiction tag').fill('Bengaluru Urban')
+  await page.getByRole('button', { name: 'Search candidates' }).click()
+  await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible()
 })
 
 test('another tenant cannot see the candidate', async ({ page }) => {

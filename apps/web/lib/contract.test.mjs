@@ -56,7 +56,6 @@ test('builds bounded property and claim queries', () => {
   assert.equal(myInvitationsQuery(undefined), '/v1/participant-invitations?limit=25')
   assert.equal(evidenceRequestsQuery(tenant, undefined), `/v1/properties/${tenant}/evidence-requests?limit=25`)
   assert.equal(evidenceRequestHistoryQuery(tenant, tenant), `/v1/properties/${tenant}/evidence-requests/${tenant}`)
-  assert.equal(transactionCasesQuery(tenant, undefined), `/v1/properties/${tenant}/transaction-cases?limit=25`)
   assert.equal(
     propertyCandidatesQuery('survey', '12/3', 'KA', undefined),
     '/v1/property-candidates?scheme=survey&value=12%2F3&jurisdiction=KA&limit=25',
@@ -74,6 +73,7 @@ test('builds bounded property and claim queries', () => {
     correctionRequestDecisionPath(tenant, tenant),
     `/v1/properties/${tenant}/correction-requests/${tenant}/decision`,
   )
+  assert.equal(transactionCasesQuery(tenant, undefined), `/v1/properties/${tenant}/transaction-cases?limit=25`)
   assert.equal(messageFromApi(403, { detail: 'Export consent required' }), 'Export consent required')
   assert.equal(messageFromApi(422, { detail: 'Source is withdrawn' }), 'Source is withdrawn')
   assert.equal(messageFromApi(422, { detail: 'Identifier resolution required' }), 'Identifier resolution required')

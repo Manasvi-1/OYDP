@@ -2728,6 +2728,218 @@ def test_invitation_expired_revoked_and_wrong_token_are_unusable(api, private_re
     as_subject('alice')
 
 
+def test_property_candidate_search_correction_requests_and_graph(api, private_record):
+    pid, peer, headers, share, as_subject = private_record
+    id_url = f'/v1/properties/{pid}/identifiers'
+    match_value = 'shared-survey-' + str(uuid4())[:8]
+    recorded = api.post(
+        id_url,
+        headers=headers,
+        json={'scheme': 'survey', 'identifier_value': match_value},
+    )
+    assert recorded.status_code == 200, recorded.text
+    assert recorded.json()['jurisdiction_tag'] == 'KA'
+    identifier_id = recorded.json()['id']
+
+    other = api.post(
+        '/v1/properties',
+        headers=headers,
+        json={'label': 'Peer candidate', 'jurisdiction': 'KA'},
+    )
+    assert other.status_code == 201, other.text
+    peer_id = other.json()['id']
+    assert api.post(
+        f'/v1/properties/{peer_id}/identifiers',
+        headers=headers,
+        json={'scheme': 'survey', 'identifier_value': match_value},
+    ).status_code == 200
+
+    search = api.get(
+        '/v1/property-candidates',
+        headers=headers,
+        params={'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA'},
+    )
+    assert search.status_code == 200, search.text
+    body = search.json()
+    assert body['automatic_geo_scope'] == 'blocked_pending_bb06'
+    assert body['geographic_scope'] == 'caller_supplied'
+    hits = [item for item in body['items'] if item['property_id'] in {pid, peer_id}]
+    assert len(hits) >= 2
+    assert all(item['title_verified'] is False for item in hits)
+    assert all(item['jurisdiction_tag'] == 'KA' for item in hits)
+
+    first_page = api.get(
+        '/v1/property-candidates',
+        headers=headers,
+        params={'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA', 'limit': 1},
+    )
+    assert first_page.status_code == 200, first_page.text
+    cursor = first_page.json()['next_cursor']
+    assert cursor
+    second_page = api.get(
+        '/v1/property-candidates',
+        headers=headers,
+        params={
+            'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA',
+            'limit': 1, 'cursor': cursor,
+        },
+    )
+    assert second_page.status_code == 200, second_page.text
+    assert second_page.json()['items'][0]['property_id'] != first_page.json()['items'][0]['property_id']
+
+    assert api.get(
+        '/v1/property-candidates',
+        headers={'X-Tenant-ID': str(B)},
+        params={'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA'},
+    ).status_code == 403
+    as_subject('bob')
+    hidden = api.get(
+        '/v1/property-candidates',
+        headers={'X-Tenant-ID': str(B)},
+        params={'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA'},
+    )
+    assert hidden.status_code == 200
+    assert hidden.json()['items'] == []
+    as_subject('alice')
+
+    writer = 'writer-' + str(uuid4())[:8]
+    with psycopg.connect(DSN) as conn:
+        conn.execute("INSERT INTO tenant_memberships VALUES (%s,%s,'editor')", (A, writer))
+    write_expiry = share['expires_at']
+    assert api.put(
+        f'/v1/properties/{pid}/writers',
+        headers=headers,
+        json={'recipient_subject': writer, 'expires_at': write_expiry},
+    ).status_code == 200
+
+    req_url = f'/v1/properties/{pid}/correction-requests'
+    as_subject(writer)
+    requested = api.post(
+        req_url,
+        headers=headers,
+        json={
+            'label': 'Renamed by delegate',
+            'jurisdiction': 'KA-URB',
+            'reason': 'Delegate requested label alignment',
+        },
+    )
+    assert requested.status_code == 201, requested.text
+    request_id = requested.json()['id']
+    assert requested.json()['status'] == 'requested'
+
+    duplicate = api.post(
+        req_url,
+        headers=headers,
+        json={
+            'label': 'Another name',
+            'jurisdiction': 'KA',
+            'reason': 'Must not open a second request',
+        },
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()['detail'] == 'Open correction request exists'
+
+    conflicts = api.get(f'/v1/properties/{pid}/evidence-conflicts', headers=headers)
+    assert conflicts.status_code == 200
+    state_codes = {item['code'] for item in conflicts.json()['evidence_states']}
+    assert 'open_correction_request' in state_codes
+
+    graph_before = api.get(f'/v1/properties/{pid}/evidence-graph', headers=headers)
+    assert graph_before.status_code == 200
+    edges_before = graph_before.json()['edges']
+    assert any(
+        edge['from_kind'] == 'correction_request'
+        and edge['relation'] == 'requests_correction'
+        and edge['from_id'] == request_id
+        for edge in edges_before
+    )
+
+    as_subject('alice')
+    assert api.put(f'/v1/properties/{pid}/access', headers=headers, json=share).status_code == 200
+    as_subject(peer)
+    assert api.post(
+        f'/v1/properties/{pid}/correction-requests/{request_id}/decision',
+        headers=headers,
+        json={'outcome': 'approve', 'reason': 'Viewer must not decide'},
+    ).status_code == 404
+    assert api.post(
+        req_url,
+        headers=headers,
+        json={'label': 'Blocked', 'jurisdiction': 'KA', 'reason': 'Viewer must not request'},
+    ).status_code == 404
+    viewer_generate = api.post('/v1/dedup-candidates/generate', headers=headers)
+    assert viewer_generate.status_code in (403, 404)
+
+    as_subject('alice')
+    approved = api.post(
+        f'/v1/properties/{pid}/correction-requests/{request_id}/decision',
+        headers=headers,
+        json={'outcome': 'approve', 'reason': 'Creator approved delegate request'},
+    )
+    assert approved.status_code == 200, approved.text
+    assert approved.json()['status'] == 'approved'
+    assert approved.json()['applied_correction_id'] is not None
+
+    property_after = api.get(f'/v1/properties/{pid}', headers=headers)
+    assert property_after.json()['label'] == 'Renamed by delegate'
+    assert property_after.json()['jurisdiction'] == 'KA-URB'
+
+    retagged = api.post(
+        id_url,
+        headers=headers,
+        json={'scheme': 'survey', 'identifier_value': match_value, 'resolution': 'supersede'},
+    )
+    assert retagged.status_code == 200, retagged.text
+    assert retagged.json()['jurisdiction_tag'] == 'KA-URB'
+    assert retagged.json()['id'] != identifier_id
+    updated_search = api.get(
+        '/v1/property-candidates',
+        headers=headers,
+        params={'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA-URB'},
+    )
+    assert updated_search.status_code == 200, updated_search.text
+    assert [hit['property_id'] for hit in updated_search.json()['items']] == [pid]
+
+    graph_after = api.get(f'/v1/properties/{pid}/evidence-graph', headers=headers)
+    assert any(
+        edge['from_kind'] == 'correction_request'
+        and edge['relation'] == 'applies_correction'
+        and edge['from_id'] == request_id
+        for edge in graph_after.json()['edges']
+    )
+
+    reject_pid = api.post(
+        '/v1/properties',
+        headers=headers,
+        json={'label': 'Reject path', 'jurisdiction': 'KA'},
+    ).json()['id']
+    opened = api.post(
+        f'/v1/properties/{reject_pid}/correction-requests',
+        headers=headers,
+        json={'label': 'Should not land', 'jurisdiction': 'KA', 'reason': 'Creator will reject'},
+    )
+    assert opened.status_code == 201
+    rejected = api.post(
+        f'/v1/properties/{reject_pid}/correction-requests/{opened.json()["id"]}/decision',
+        headers=headers,
+        json={'outcome': 'reject', 'reason': 'Keep current label for now'},
+    )
+    assert rejected.status_code == 200
+    assert rejected.json()['status'] == 'rejected'
+    assert rejected.json()['applied_correction_id'] is None
+    assert api.get(f'/v1/properties/{reject_pid}', headers=headers).json()['label'] == 'Reject path'
+
+    listed = api.get(req_url, headers=headers)
+    assert listed.status_code == 200
+    assert any(item['id'] == request_id and item['status'] == 'approved' for item in listed.json()['items'])
+
+    with psycopg.connect(DSN) as conn:
+        conn.execute(
+            'DELETE FROM tenant_memberships WHERE tenant_id=%s AND subject_id=%s',
+            (A, writer),
+        )
+
+
 def test_transaction_case_workspace_lifecycle(api, private_record):
     """E03: case â†’ invite â†’ evidence â†’ comment/review â†’ versioned offer â†’ export."""
     from datetime import datetime, timedelta, timezone
@@ -2993,215 +3205,3 @@ def test_transaction_case_offer_conflict_and_participant_removal(api, private_re
     )
     assert revoked.status_code == 200, revoked.text
     assert revoked.json()['status'] == 'revoked'
-
-
-def test_property_candidate_search_correction_requests_and_graph(api, private_record):
-    pid, peer, headers, share, as_subject = private_record
-    id_url = f'/v1/properties/{pid}/identifiers'
-    match_value = 'shared-survey-' + str(uuid4())[:8]
-    recorded = api.post(
-        id_url,
-        headers=headers,
-        json={'scheme': 'survey', 'identifier_value': match_value},
-    )
-    assert recorded.status_code == 200, recorded.text
-    assert recorded.json()['jurisdiction_tag'] == 'KA'
-    identifier_id = recorded.json()['id']
-
-    other = api.post(
-        '/v1/properties',
-        headers=headers,
-        json={'label': 'Peer candidate', 'jurisdiction': 'KA'},
-    )
-    assert other.status_code == 201, other.text
-    peer_id = other.json()['id']
-    assert api.post(
-        f'/v1/properties/{peer_id}/identifiers',
-        headers=headers,
-        json={'scheme': 'survey', 'identifier_value': match_value},
-    ).status_code == 200
-
-    search = api.get(
-        '/v1/property-candidates',
-        headers=headers,
-        params={'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA'},
-    )
-    assert search.status_code == 200, search.text
-    body = search.json()
-    assert body['automatic_geo_scope'] == 'blocked_pending_bb06'
-    assert body['geographic_scope'] == 'caller_supplied'
-    hits = [item for item in body['items'] if item['property_id'] in {pid, peer_id}]
-    assert len(hits) >= 2
-    assert all(item['title_verified'] is False for item in hits)
-    assert all(item['jurisdiction_tag'] == 'KA' for item in hits)
-
-    first_page = api.get(
-        '/v1/property-candidates',
-        headers=headers,
-        params={'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA', 'limit': 1},
-    )
-    assert first_page.status_code == 200, first_page.text
-    cursor = first_page.json()['next_cursor']
-    assert cursor
-    second_page = api.get(
-        '/v1/property-candidates',
-        headers=headers,
-        params={
-            'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA',
-            'limit': 1, 'cursor': cursor,
-        },
-    )
-    assert second_page.status_code == 200, second_page.text
-    assert second_page.json()['items'][0]['property_id'] != first_page.json()['items'][0]['property_id']
-
-    assert api.get(
-        '/v1/property-candidates',
-        headers={'X-Tenant-ID': str(B)},
-        params={'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA'},
-    ).status_code == 403
-    as_subject('bob')
-    hidden = api.get(
-        '/v1/property-candidates',
-        headers={'X-Tenant-ID': str(B)},
-        params={'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA'},
-    )
-    assert hidden.status_code == 200
-    assert hidden.json()['items'] == []
-    as_subject('alice')
-
-    writer = 'writer-' + str(uuid4())[:8]
-    with psycopg.connect(DSN) as conn:
-        conn.execute("INSERT INTO tenant_memberships VALUES (%s,%s,'editor')", (A, writer))
-    write_expiry = share['expires_at']
-    assert api.put(
-        f'/v1/properties/{pid}/writers',
-        headers=headers,
-        json={'recipient_subject': writer, 'expires_at': write_expiry},
-    ).status_code == 200
-
-    req_url = f'/v1/properties/{pid}/correction-requests'
-    as_subject(writer)
-    requested = api.post(
-        req_url,
-        headers=headers,
-        json={
-            'label': 'Renamed by delegate',
-            'jurisdiction': 'KA-URB',
-            'reason': 'Delegate requested label alignment',
-        },
-    )
-    assert requested.status_code == 201, requested.text
-    request_id = requested.json()['id']
-    assert requested.json()['status'] == 'requested'
-
-    duplicate = api.post(
-        req_url,
-        headers=headers,
-        json={
-            'label': 'Another name',
-            'jurisdiction': 'KA',
-            'reason': 'Must not open a second request',
-        },
-    )
-    assert duplicate.status_code == 409
-    assert duplicate.json()['detail'] == 'Open correction request exists'
-
-    conflicts = api.get(f'/v1/properties/{pid}/evidence-conflicts', headers=headers)
-    assert conflicts.status_code == 200
-    state_codes = {item['code'] for item in conflicts.json()['evidence_states']}
-    assert 'open_correction_request' in state_codes
-
-    graph_before = api.get(f'/v1/properties/{pid}/evidence-graph', headers=headers)
-    assert graph_before.status_code == 200
-    edges_before = graph_before.json()['edges']
-    assert any(
-        edge['from_kind'] == 'correction_request'
-        and edge['relation'] == 'requests_correction'
-        and edge['from_id'] == request_id
-        for edge in edges_before
-    )
-
-    as_subject('alice')
-    assert api.put(f'/v1/properties/{pid}/access', headers=headers, json=share).status_code == 200
-    as_subject(peer)
-    assert api.post(
-        f'/v1/properties/{pid}/correction-requests/{request_id}/decision',
-        headers=headers,
-        json={'outcome': 'approve', 'reason': 'Viewer must not decide'},
-    ).status_code == 404
-    assert api.post(
-        req_url,
-        headers=headers,
-        json={'label': 'Blocked', 'jurisdiction': 'KA', 'reason': 'Viewer must not request'},
-    ).status_code == 404
-    viewer_generate = api.post('/v1/dedup-candidates/generate', headers=headers)
-    assert viewer_generate.status_code in (403, 404)
-
-    as_subject('alice')
-    approved = api.post(
-        f'/v1/properties/{pid}/correction-requests/{request_id}/decision',
-        headers=headers,
-        json={'outcome': 'approve', 'reason': 'Creator approved delegate request'},
-    )
-    assert approved.status_code == 200, approved.text
-    assert approved.json()['status'] == 'approved'
-    assert approved.json()['applied_correction_id'] is not None
-
-    property_after = api.get(f'/v1/properties/{pid}', headers=headers)
-    assert property_after.json()['label'] == 'Renamed by delegate'
-    assert property_after.json()['jurisdiction'] == 'KA-URB'
-
-    retagged = api.post(
-        id_url,
-        headers=headers,
-        json={'scheme': 'survey', 'identifier_value': match_value, 'resolution': 'supersede'},
-    )
-    assert retagged.status_code == 200, retagged.text
-    assert retagged.json()['jurisdiction_tag'] == 'KA-URB'
-    assert retagged.json()['id'] != identifier_id
-    updated_search = api.get(
-        '/v1/property-candidates',
-        headers=headers,
-        params={'scheme': 'survey', 'value': match_value, 'jurisdiction': 'KA-URB'},
-    )
-    assert updated_search.status_code == 200, updated_search.text
-    assert [hit['property_id'] for hit in updated_search.json()['items']] == [pid]
-
-    graph_after = api.get(f'/v1/properties/{pid}/evidence-graph', headers=headers)
-    assert any(
-        edge['from_kind'] == 'correction_request'
-        and edge['relation'] == 'applies_correction'
-        and edge['from_id'] == request_id
-        for edge in graph_after.json()['edges']
-    )
-
-    reject_pid = api.post(
-        '/v1/properties',
-        headers=headers,
-        json={'label': 'Reject path', 'jurisdiction': 'KA'},
-    ).json()['id']
-    opened = api.post(
-        f'/v1/properties/{reject_pid}/correction-requests',
-        headers=headers,
-        json={'label': 'Should not land', 'jurisdiction': 'KA', 'reason': 'Creator will reject'},
-    )
-    assert opened.status_code == 201
-    rejected = api.post(
-        f'/v1/properties/{reject_pid}/correction-requests/{opened.json()["id"]}/decision',
-        headers=headers,
-        json={'outcome': 'reject', 'reason': 'Keep current label for now'},
-    )
-    assert rejected.status_code == 200
-    assert rejected.json()['status'] == 'rejected'
-    assert rejected.json()['applied_correction_id'] is None
-    assert api.get(f'/v1/properties/{reject_pid}', headers=headers).json()['label'] == 'Reject path'
-
-    listed = api.get(req_url, headers=headers)
-    assert listed.status_code == 200
-    assert any(item['id'] == request_id and item['status'] == 'approved' for item in listed.json()['items'])
-
-    with psycopg.connect(DSN) as conn:
-        conn.execute(
-            'DELETE FROM tenant_memberships WHERE tenant_id=%s AND subject_id=%s',
-            (A, writer),
-        )
