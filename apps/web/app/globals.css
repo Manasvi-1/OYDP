@@ -543,3 +543,23 @@ textarea { min-height: 7rem; resize: vertical; }
     z-index: 30;
   }
 }
+
+.spatial-map {
+  position: relative;
+  width: min(100%, 34rem);
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: .65rem;
+  background-image: linear-gradient(to right, #748b8e40 1px, transparent 1px), linear-gradient(to bottom, #748b8e40 1px, transparent 1px);
+  background-size: 10% 10%;
+}
+.spatial-north { fill: currentColor; font-size: 4px; }
+.spatial-marker { fill: #184e5e; }
+.spatial-marker-label {
+  fill: white;
+  font-size: 3px;
+  font-weight: 700;
+  dominant-baseline: central;
+  text-anchor: middle;
+}
+.spatial-property-marker { fill: #85341e; }

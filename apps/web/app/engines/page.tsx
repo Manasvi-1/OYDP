@@ -47,7 +47,7 @@ const ENGINES = [
     href: '/properties',
   },
   { id: 'E06', name: 'Real Estate Academy', status: 'Planned', tone: 'planned', summary: 'No academy content or enrollment workflow is implemented.' },
-  { id: 'E07', name: 'SpatialLedger GIS Intelligence', status: 'Planned', tone: 'planned', summary: 'No GIS intelligence workflow is implemented.' },
+  { id: 'E07', name: 'SpatialLedger GIS Intelligence', status: 'Partially implemented', tone: 'info', summary: 'Private property pins, authorized overlays and proximity maps with source limits.', href: '/properties' },
   {
     id: 'E08',
     name: 'Property Valuation & Market Intelligence',

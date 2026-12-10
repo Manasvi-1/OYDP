@@ -183,6 +183,37 @@ test('the Property Advisor abstains when the tenant has no approved corpus', asy
   await expect(page.getByRole('heading', { name: 'Citations' })).toHaveCount(0)
 })
 
+test('records a private pin and plots an authorized spatial overlay', async ({ page }) => {
+  await signIn(page, 'alice', tenant, true)
+  await page.goto('/properties/new')
+  await page.getByLabel('Label').fill('Synthetic spatial browser property')
+  await page.getByLabel('Jurisdiction').fill('Bengaluru Urban')
+  await page.getByRole('button', { name: 'Save candidate' }).click()
+  await page.getByRole('link', { name: 'Open SpatialLedger' }).click()
+  await page.getByText('Record property pin', { exact: true }).click()
+  await page.getByLabel('Latitude').fill('12.935')
+  await page.getByLabel('Longitude').fill('77.610')
+  await page.getByLabel('Uncertainty (m)').fill('10')
+  await page.getByRole('button', { name: 'Save pin' }).click()
+  await expect(page.getByRole('img', { name: /Relative map/ })).toBeVisible()
+  await expect(page.getByText(/WGS 84 12.935000/)).toBeVisible()
+
+  await page.getByText('Import an authorized overlay layer', { exact: true }).click()
+  await page.getByLabel('Layer name').fill('Synthetic map overlay')
+  await page.getByRole('combobox', { name: 'Layer type', exact: true }).selectOption('amenity')
+  await page.getByLabel('Source name').fill('Tenant-owned synthetic overlay')
+  await page.getByLabel('Source date').fill('2026-01-01')
+  await page.getByLabel('Accuracy limits').fill('Synthetic mapping estimate')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Import layer' }).click()
+
+  await page.getByText('Synthetic map overlay', { exact: true }).click()
+  await page.getByLabel('Feature name').fill('Synthetic nearby point')
+  await page.getByLabel('GeoJSON geometry').fill(JSON.stringify({ type: 'Point', coordinates: [77.611, 12.935] }))
+  await page.getByRole('button', { name: 'Add feature' }).click()
+  await expect(page.getByText('Synthetic nearby point', { exact: true }).last()).toBeVisible()
+})
+
 test('another tenant cannot see the candidate', async ({ page }) => {
   test.setTimeout(120_000)
   const label = `Private candidate ${Date.now()}`
