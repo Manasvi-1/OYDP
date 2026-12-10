@@ -1,7 +1,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-MIGRATION = ROOT / 'infra' / 'db' / '028_ai_property_advisor.sql'
+MIGRATION = ROOT / 'infra' / 'db' / '029_ai_property_advisor.sql'
 
 
 def test_migration_027_defines_advisor_corpus_and_gates():

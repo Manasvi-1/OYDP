@@ -131,6 +131,28 @@ def test_supported_question_returns_cited_checklist_and_tasks(api, tenant):
     assert history.json()['items']
 
 
+def test_advisor_rejects_mismatched_jurisdiction_and_property_geography(api, tenant):
+    _tenant_id, headers = tenant
+    payload = {
+        'question': 'Which documents should I gather for an apartment sale agreement?',
+        'jurisdiction': 'Bengaluru Urban',
+        'property_type': 'apartment',
+    }
+    mismatched = api.post('/v1/advisor/ask', headers=headers, json=payload | {'geography': 'hyderabad'})
+    assert mismatched.status_code == 422
+    assert mismatched.json()['detail'] == 'Advisor geography does not match the named jurisdiction'
+
+    property_response = api.post(
+        '/v1/properties', headers=headers, json={'label': 'Synthetic Hyderabad apartment', 'jurisdiction': 'Hyderabad'},
+    )
+    assert property_response.status_code == 201, property_response.text
+    wrong_property = api.post(
+        '/v1/advisor/ask', headers=headers, json=payload | {'property_id': property_response.json()['id']},
+    )
+    assert wrong_property.status_code == 422
+    assert wrong_property.json()['detail'] == 'Advisor geography does not match the property jurisdiction'
+
+
 def test_outdated_or_unknown_question_abstains(api, tenant):
     _tenant_id, headers = tenant
     publish_rule(api, headers)

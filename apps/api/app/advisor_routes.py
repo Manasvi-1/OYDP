@@ -488,11 +488,15 @@ def register_advisor_routes(app, *, authorized_db, require_mfa, require_writer_r
     def ask_advisor(payload: AdvisorAskRequest, access=Depends(authorized_db, scope='function'),
                     mfa=Depends(require_mfa)):
         conn, _role = access
-        geography = payload.geography or normalize_geography(payload.jurisdiction)
+        geography = normalize_geography(payload.jurisdiction)
         if geography is None:
             raise HTTPException(422, 'Unsupported jurisdiction for advisor geography binding')
+        if payload.geography is not None and payload.geography != geography:
+            raise HTTPException(422, 'Advisor geography does not match the named jurisdiction')
         if payload.property_id is not None:
-            readable_property(conn, payload.property_id)
+            property_record = readable_property(conn, payload.property_id)
+            if normalize_geography(property_record['jurisdiction']) != geography:
+                raise HTTPException(422, 'Advisor geography does not match the property jurisdiction')
             claim_ids, document_ids = authorized_property_evidence(conn, _TENANT, payload.property_id)
         else:
             claim_ids, document_ids = [], []

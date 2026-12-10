@@ -55,15 +55,11 @@ export default async function AdvisorPage({
       <form action={askAdvisor} className="panel stack">
         <label>
           Jurisdiction
-          <input name="jurisdiction" defaultValue="Bengaluru Urban" required maxLength={100} />
-        </label>
-        <label>
-          Geography
-          <select name="geography" defaultValue="bengaluru_urban">
-            <option value="bengaluru_urban">Bengaluru Urban</option>
-            <option value="bengaluru_rural">Bengaluru Rural</option>
-            <option value="karnataka_other">Other Karnataka</option>
-            <option value="hyderabad">Hyderabad</option>
+          <select name="jurisdiction" defaultValue="Bengaluru Urban">
+            <option>Bengaluru Urban</option>
+            <option>Bengaluru Rural</option>
+            <option>Other Karnataka</option>
+            <option>Hyderabad</option>
           </select>
         </label>
         <label>

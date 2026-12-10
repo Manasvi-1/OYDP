@@ -54,6 +54,26 @@ def test_dedup_candidates_fail_closed_without_oidc():
     assert created.status_code == 503
 
 
+def test_property_candidates_and_correction_requests_fail_closed_without_oidc():
+    pid = "00000000-0000-0000-0000-000000000001"
+    rid = "00000000-0000-0000-0000-000000000002"
+    assert client.get(
+        '/v1/property-candidates',
+        params={'scheme': 'survey', 'value': '12/3', 'jurisdiction': 'KA'},
+    ).status_code == 503
+    created = client.post(
+        f'/v1/properties/{pid}/correction-requests',
+        json={'label': 'Next', 'jurisdiction': 'KA', 'reason': 'Must fail closed without OIDC'},
+    )
+    assert created.status_code == 503
+    assert client.get(f'/v1/properties/{pid}/correction-requests').status_code == 503
+    decided = client.post(
+        f'/v1/properties/{pid}/correction-requests/{rid}/decision',
+        json={'outcome': 'reject', 'reason': 'Must fail closed without OIDC'},
+    )
+    assert decided.status_code == 503
+
+
 def test_privacy_response_headers():
     response=client.get('/healthz')
     assert response.headers['cache-control']=='no-store'
@@ -112,6 +132,9 @@ def test_trusted_evidence_contract_does_not_grant_title():
         '/v1/dedup-candidates/generate',
         '/v1/dedup-candidates/{candidate_id}',
         '/v1/dedup-candidates/{candidate_id}/reviews',
+        '/v1/property-candidates',
+        '/v1/properties/{property_id}/correction-requests',
+        '/v1/properties/{property_id}/correction-requests/{request_id}/decision',
     ):
         assert path in paths
     schemas = spec['components']['schemas']
@@ -140,8 +163,14 @@ def test_trusted_evidence_contract_does_not_grant_title():
         'open_unverified_claim_count', 'multiple_open_unverified_claims',
         'identifier_conflicts', 'claims_citing_withdrawn_sources',
         'documents_citing_withdrawn_sources', 'reviews_citing_withdrawn_sources',
-        'dispositions',
+        'dispositions', 'evidence_states',
     }
+    assert 'evidence_state_notice' in conflicts['properties']
+    assert 'evidence_states' in conflicts['properties']
+    evidence_state = schemas['EvidenceState']
+    assert 'open_correction_request' in _schema_values(evidence_state['properties']['code'])
+    identifier = schemas['IdentifierRecord']
+    assert 'jurisdiction_tag' in identifier['properties']
     disposition_create = schemas['EvidenceConflictDispositionCreate']
     assert disposition_create['additionalProperties'] is False
     assert set(disposition_create['required']) == {'signal_kind', 'signal_id', 'outcome', 'reason'}
@@ -177,6 +206,30 @@ def test_trusted_evidence_contract_does_not_grant_title():
     assert 'post' in paths['/v1/dedup-candidates/{candidate_id}/reviews']
     assert 'dedup.candidate_recorded' in _schema_values(schemas['AuditRecord']['properties']['event_type'])
     assert 'dedup.review_recorded' in _schema_values(schemas['AuditRecord']['properties']['event_type'])
+    candidate_hit = schemas['PropertyCandidateHit']
+    assert candidate_hit['properties']['title_verified']['const'] is False
+    assert 'jurisdiction_tag' in candidate_hit['properties']
+    candidate_page = schemas['PropertyCandidatePage']
+    assert candidate_page['properties']['automatic_geo_scope']['const'] == 'blocked_pending_bb06'
+    assert candidate_page['properties']['geographic_scope']['const'] == 'caller_supplied'
+    correction_create = schemas['CorrectionRequestCreate']
+    assert correction_create['additionalProperties'] is False
+    assert set(correction_create['required']) == {'label', 'jurisdiction', 'reason'}
+    correction_record = schemas['CorrectionRequestRecord']
+    assert 'not title verification' in correction_record['properties']['notice']['const'].lower()
+    decision_create = schemas['CorrectionDecisionCreate']
+    assert _schema_values(decision_create['properties']['outcome']) == {'approve', 'reject'}
+    assert 'get' in paths['/v1/property-candidates']
+    assert 'post' in paths['/v1/properties/{property_id}/correction-requests']
+    assert 'get' in paths['/v1/properties/{property_id}/correction-requests']
+    assert 'post' in paths['/v1/properties/{property_id}/correction-requests/{request_id}/decision']
+    graph_edge = schemas['EvidenceGraphEdge']
+    assert 'correction_request' in _schema_values(graph_edge['properties']['from_kind'])
+    assert 'requests_correction' in _schema_values(graph_edge['properties']['relation'])
+    assert 'applies_correction' in _schema_values(graph_edge['properties']['relation'])
+    assert 'correction.requested' in _schema_values(schemas['AuditRecord']['properties']['event_type'])
+    assert 'correction.approved' in _schema_values(schemas['AuditRecord']['properties']['event_type'])
+    assert 'correction.rejected' in _schema_values(schemas['AuditRecord']['properties']['event_type'])
     assert schemas['ReviewRecord']['properties']['title_effect']['const'] == 'none'
     assert 'claim_id' in schemas['ReviewCreate']['properties']
     assert 'claim_id' in schemas['ReviewRecord']['properties']

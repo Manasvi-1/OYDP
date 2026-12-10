@@ -127,6 +127,38 @@ test('create, claim, document quarantine, diligence, audit, and engines', async 
   await workspaceNav(page).getByRole('link', { name: 'Engine directory', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Engine directory' })).toBeVisible()
   await expect(page.getByText('Property Identity & Evidence Graph')).toBeVisible()
+  await workspaceNav(page).getByRole('link', { name: 'Search', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Property candidate search' })).toBeVisible()
+  await expect(page.getByText(/blocked pending BB-06/i)).toBeVisible()
+  await page.getByLabel('Identifier value').fill('12/3')
+  await page.getByLabel('Jurisdiction tag').fill('Bengaluru Urban')
+  await page.getByRole('button', { name: 'Search candidates' }).click()
+  await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible()
+})
+
+test('computes an annual feasibility worksheet from the engine directory', async ({ page }) => {
+  await signIn(page, 'alice', tenant, true)
+  await page.goto('/engines')
+  const engine = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Development & Business Feasibility' }) })
+  await engine.getByRole('link', { name: 'Open live surface' }).click()
+  await expect(page.getByRole('heading', { name: 'Development feasibility' })).toBeVisible()
+  await page.getByLabel('Initial capital expenditure').fill('100')
+  await page.getByLabel('Revenue', { exact: false }).fill('110')
+  await page.getByRole('button', { name: 'Calculate feasibility' }).click()
+  const base = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Base', exact: true }) })
+  await expect(base.getByText('10.0000%')).toBeVisible()
+  await expect(base.getByText('₹0.00', { exact: true })).toBeVisible()
+  await base.getByText('Annual cash flows').click()
+  await expect(base.getByRole('row', { name: '1 ₹110.00 ₹10.00' })).toBeVisible()
+})
+
+test('the Property Advisor abstains when the tenant has no approved corpus', async ({ page }) => {
+  await signIn(page, 'alice', tenant, true)
+  await page.goto('/advisor')
+  await page.getByLabel('Question').fill('Which documents should I gather for an apartment sale agreement?')
+  await page.getByRole('button', { name: 'Ask advisor' }).click()
+  await expect(page.getByText('abstained', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Citations' })).toHaveCount(0)
 })
 
 test('another tenant cannot see the candidate', async ({ page }) => {
