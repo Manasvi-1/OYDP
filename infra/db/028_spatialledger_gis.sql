@@ -249,7 +249,7 @@ $$;
 REVOKE ALL ON FUNCTION public._readable_spatial_property(uuid, uuid) FROM PUBLIC;
 
 CREATE FUNCTION public.record_property_location(
- t uuid, property_id uuid, srid integer, ewkt text, uncertainty numeric)
+ t uuid, p_property_id uuid, srid integer, ewkt text, uncertainty numeric)
  RETURNS TABLE (
   id uuid, tenant_id uuid, property_id uuid, epsg_srid integer,
   longitude double precision, latitude double precision,
@@ -266,11 +266,11 @@ BEGIN
  IF srid NOT IN (4326, 32643, 32644) THEN
   RAISE EXCEPTION 'Unsupported CRS' USING ERRCODE = '22023';
  END IF;
- IF NOT public._actor_can_edit_spatial(t, property_id) THEN
+ IF NOT public._actor_can_edit_spatial(t, p_property_id) THEN
   RAISE EXCEPTION 'Not found' USING ERRCODE = 'P0002';
  END IF;
  BEGIN
-  g := ST_SetSRID(ST_GeomFromEWKT(ewkt), srid);
+  g := ST_GeomFromEWKT(ewkt);
  EXCEPTION WHEN others THEN
   RAISE EXCEPTION 'Invalid geometry' USING ERRCODE = '22023';
  END;
@@ -278,14 +278,14 @@ BEGIN
   RAISE EXCEPTION 'Invalid geometry' USING ERRCODE = '22023';
  END IF;
  DELETE FROM public.property_locations pl
-  WHERE pl.tenant_id = t AND pl.property_id = record_property_location.property_id;
+  WHERE pl.tenant_id = t AND pl.property_id = p_property_id;
  INSERT INTO public.property_locations (
   tenant_id, property_id, epsg_srid, geom, uncertainty_meters, recorded_by)
- VALUES (t, property_id, srid, g, uncertainty, actor)
+ VALUES (t, p_property_id, srid, g, uncertainty, actor)
  RETURNING public.property_locations.id INTO new_id;
  INSERT INTO public.property_audit_events (
   tenant_id, property_id, event_type, actor_subject)
- VALUES (t, property_id, 'spatial.location_recorded', actor);
+ VALUES (t, p_property_id, 'spatial.location_recorded', actor);
  RETURN QUERY
   SELECT pl.id, pl.tenant_id, pl.property_id, pl.epsg_srid,
          ST_X(pl.geom), ST_Y(pl.geom), pl.uncertainty_meters, pl.recorded_by, pl.recorded_at, pl.notice
@@ -344,7 +344,7 @@ END $$;
 REVOKE ALL ON FUNCTION public.import_spatial_layer(uuid, uuid, text, text, text, integer, text, uuid, date, text) FROM PUBLIC;
 
 CREATE FUNCTION public.record_spatial_feature(
- t uuid, property_id uuid, layer uuid, feature_name text, ewkt text)
+ t uuid, p_property_id uuid, layer uuid, feature_name text, ewkt text)
  RETURNS TABLE (
   id uuid, tenant_id uuid, layer_id uuid, property_id uuid, name text,
   geojson jsonb, epsg_srid integer, created_by text, created_at timestamptz
@@ -358,11 +358,11 @@ BEGIN
  IF actor IS NULL OR nullif(current_setting('app.tenant_id', true), '')::uuid IS DISTINCT FROM t THEN
   RAISE EXCEPTION 'Invalid request' USING ERRCODE = '22023';
  END IF;
- IF NOT public._actor_can_edit_spatial(t, property_id) THEN
+ IF NOT public._actor_can_edit_spatial(t, p_property_id) THEN
   RAISE EXCEPTION 'Not found' USING ERRCODE = 'P0002';
  END IF;
  SELECT * INTO layer_row FROM public.spatial_layers l
-  WHERE l.tenant_id = t AND l.property_id = record_spatial_feature.property_id AND l.id = layer
+  WHERE l.tenant_id = t AND l.property_id = p_property_id AND l.id = layer
   FOR UPDATE;
  IF NOT FOUND THEN
   RAISE EXCEPTION 'Not found' USING ERRCODE = 'P0002';
@@ -371,7 +371,7 @@ BEGIN
   RAISE EXCEPTION 'Spatial layer unavailable' USING ERRCODE = '22023';
  END IF;
  BEGIN
-  g := ST_SetSRID(ST_GeomFromEWKT(ewkt), layer_row.epsg_srid);
+  g := ST_GeomFromEWKT(ewkt);
  EXCEPTION WHEN others THEN
   RAISE EXCEPTION 'Invalid geometry' USING ERRCODE = '22023';
  END;
@@ -389,11 +389,11 @@ BEGIN
  END IF;
  INSERT INTO public.spatial_features (
   tenant_id, layer_id, property_id, name, geom, created_by)
- VALUES (t, layer, property_id, btrim(feature_name), g, actor)
+ VALUES (t, layer, p_property_id, btrim(feature_name), g, actor)
  RETURNING public.spatial_features.id INTO new_id;
  INSERT INTO public.property_audit_events (
   tenant_id, property_id, event_type, actor_subject)
- VALUES (t, property_id, 'spatial.feature_recorded', actor);
+ VALUES (t, p_property_id, 'spatial.feature_recorded', actor);
  RETURN QUERY
   SELECT f.id, f.tenant_id, f.layer_id, f.property_id, f.name,
          ST_AsGeoJSON(f.geom)::jsonb, layer_row.epsg_srid, f.created_by, f.created_at
