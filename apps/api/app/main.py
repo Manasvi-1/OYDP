@@ -22,6 +22,7 @@ from app.documents import (
 )
 from app.pagination import decode_cursor, page_scope, page_result
 from app.rate_limit import enforce_rate_limit
+from app.spatial_routes import register_spatial_routes
 
 
 def api_docs_enabled() -> bool:
@@ -43,7 +44,7 @@ async def lifespan(_app: FastAPI):
 _DOCS = api_docs_enabled()
 app = FastAPI(
     title='OYDP Property Identity API',
-    version='0.23.0',
+    version='0.24.0',
     lifespan=lifespan,
     docs_url='/docs' if _DOCS else None,
     redoc_url='/redoc' if _DOCS else None,
@@ -781,6 +782,15 @@ _TRUSTED_SQL = {
     'Invalid case offer': (422, 'Invalid case offer'),
     'Offer version conflict': (409, 'Offer version conflict'),
     'Case history consent required': (403, 'Case history consent required'),
+    'Unsupported CRS': (422, 'Unsupported CRS'),
+    'Unsupported spatial coverage jurisdiction': (422, 'Unsupported spatial coverage jurisdiction'),
+    'Missing spatial source metadata': (422, 'Missing spatial source metadata'),
+    'Invalid geometry': (422, 'Invalid geometry'),
+    'CRS mismatch': (422, 'CRS mismatch'),
+    'Spatial layer unavailable': (422, 'Spatial layer unavailable'),
+    'Invalid spatial layer': (422, 'Invalid spatial layer'),
+    'Invalid proximity radius': (422, 'Invalid proximity radius'),
+    'Unsupported distance method': (422, 'Unsupported distance method'),
     'Invalid request': (422, 'Invalid request'),
     'Document not found': (404, 'Document not found'),
     'Cannot revoke the last tenant owner': (409, 'Cannot revoke the last tenant owner'),
@@ -1163,6 +1173,8 @@ class AuditRecord(BaseModel):
         'case_offer.submitted', 'case_offer.countered', 'case_offer.withdrawn',
         'case_offer.accepted', 'case_offer.expired',
         'case_history.exported',
+        'spatial.location_recorded', 'spatial.layer_imported', 'spatial.feature_recorded',
+        'spatial.export_recorded',
     ]
     actor_subject: str
     recorded_at: datetime
@@ -3563,3 +3575,17 @@ def export_case_history(property_id: UUID, case_id: UUID,
         'events': rows,
         'notice': CASE_HISTORY_NOTICE,
     }
+
+register_spatial_routes(
+    app,
+    deps={
+        'authorized_db': authorized_db,
+        'require_mfa': require_mfa,
+        'require_writer_role': require_writer_role,
+        'readable_property': readable_property,
+        'call_trusted': call_trusted,
+        'tenant_expr': _TENANT,
+        'page_result': page_result,
+        'cursor_context': cursor_context,
+    },
+)
