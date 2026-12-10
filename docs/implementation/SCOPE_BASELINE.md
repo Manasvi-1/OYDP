@@ -1,6 +1,6 @@
  Scope baseline
 
-Recorded 4 November 2026 from `AGENTS.md`, `.cursor/rules/oydp-master.mdc`, `README.md`, `docs/ROADMAP.md`, and `docs/fundraising/FUNDER_PROPOSAL.md`. This file states the verified product boundary. It is not a release approval.
+Recorded 4 November 2026 from `AGENTS.md`, `.cursor/rules/oydp-master.mdc`, `README.md`, `docs/ROADMAP.md`, and an archived fundraising draft. This file states the verified product boundary. It is not a release approval.
 
 Evidence point: commit `95fce64798e7108cc4cf0b346f9f3e4a8df984ba` on open pull request [6](https://github.com/Manasvi-1/OYDP/pull/6) (`docs/oydp-master-execution-standard` → `main`) in `Manasvi-1/OYDP`. That commit message is "Add the first authenticated Next.js property workspace." The active OpenAPI document at that commit is version 0.4.0. Pull request 6 is open. It is not merged.
 
@@ -19,7 +19,7 @@ The built slice is pre-alpha.
 
 The active service is `apps/api` on the public schema, with string identity subjects and configured token verification. The root `oydp/` tree and `migrations/` remain the separate reference backend from pull request 1. The two are not interchangeable, and their data is not synchronized.
 
-Native CI for ancestor `68f2875c85e4d4fb371c554664a11b9de132cf1f` records 115 active API and PostgreSQL tests passed, with zero skipped, plus the reference PostGIS suite and the OpenAPI and dependency audit named in `docs/fundraising/FUNDER_PROPOSAL.md`. That run does not cover the workspace commit. This record does not repeat those tests. Passing tests are evidence about that run. They are not production security and not an independent audit.
+Native CI for ancestor `68f2875c85e4d4fb371c554664a11b9de132cf1f` records [115 active API and PostgreSQL tests passed, with zero skipped](https://github.com/Manasvi-1/OYDP/actions/runs/40203433997), plus the [reference PostGIS suite](https://github.com/Manasvi-1/OYDP/actions/runs/40203430633) and the [OpenAPI and dependency audit](https://github.com/Manasvi-1/OYDP/actions/runs/40203434051). That run does not cover the workspace commit. This record does not repeat those tests. Passing tests are evidence about that run. They are not production security and not an independent audit.
 
 Launch geography, when a later feature is allowed, is Bengaluru Urban, Bengaluru Rural, other Karnataka districts, and Hyderabad. A feature allowed for one place is not assumed for another.
 
