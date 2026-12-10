@@ -13,7 +13,7 @@ All 13 remain GA commitments. Only the domain foundations listed below exist in 
 | E07 | SpatialLedger GIS Intelligence | Planned |
 | E08 | Property Valuation & Market Intelligence | Planned |
 | E09 | Layout & Architecture Concept Studio | Planned |
-| E10 | Development & Business Feasibility | Planned |
+| E10 | Development & Business Feasibility | Executable worksheet. Authenticated annual INR capital, operating cost and revenue scenarios with break-even, margin, NPV, IRR and sensitivity. Independent finance acceptance remains pending. |
 | E11 | Marketplace & Professional Network | Planned |
 | E12 | Time-Versioned Spatial Digital Twin | Planned |
 | E13 | Institutional API & Evidence Attestations | Planned |

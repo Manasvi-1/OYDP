@@ -3188,6 +3188,183 @@
         "title": "ExportRequest",
         "type": "object"
       },
+      "FeasibilityReport": {
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/FeasibilityResult"
+          },
+          "currency": {
+            "const": "INR",
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "downside": {
+            "$ref": "#/components/schemas/FeasibilityResult"
+          },
+          "upside": {
+            "$ref": "#/components/schemas/FeasibilityResult"
+          }
+        },
+        "required": [
+          "base",
+          "downside",
+          "upside"
+        ],
+        "title": "FeasibilityReport",
+        "type": "object"
+      },
+      "FeasibilityResult": {
+        "properties": {
+          "break_even_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Year"
+          },
+          "cumulative_cash_flow_paise": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Cumulative Cash Flow Paise",
+            "type": "array"
+          },
+          "irr_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Irr Pct"
+          },
+          "irr_status": {
+            "enum": [
+              "calculated",
+              "no_sign_change",
+              "multiple_sign_changes",
+              "outside_range"
+            ],
+            "title": "Irr Status",
+            "type": "string"
+          },
+          "margin_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Pct"
+          },
+          "net_cash_flow_paise": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Net Cash Flow Paise",
+            "type": "array"
+          },
+          "npv_paise": {
+            "title": "Npv Paise",
+            "type": "integer"
+          },
+          "profit_paise": {
+            "title": "Profit Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "net_cash_flow_paise",
+          "cumulative_cash_flow_paise",
+          "profit_paise",
+          "npv_paise",
+          "margin_pct",
+          "irr_pct",
+          "irr_status",
+          "break_even_year"
+        ],
+        "title": "FeasibilityResult",
+        "type": "object"
+      },
+      "FeasibilityWorksheet": {
+        "additionalProperties": false,
+        "properties": {
+          "discount_bps": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Discount Bps",
+            "type": "integer"
+          },
+          "initial_capital_paise": {
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Initial Capital Paise",
+            "type": "integer"
+          },
+          "sensitivity_bps": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Sensitivity Bps",
+            "type": "integer"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/FeasibilityYear"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "initial_capital_paise",
+          "years",
+          "discount_bps",
+          "sensitivity_bps"
+        ],
+        "title": "FeasibilityWorksheet",
+        "type": "object"
+      },
+      "FeasibilityYear": {
+        "additionalProperties": false,
+        "properties": {
+          "capital_paise": {
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Capital Paise",
+            "type": "integer"
+          },
+          "operating_paise": {
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Operating Paise",
+            "type": "integer"
+          },
+          "revenue_paise": {
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Revenue Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "capital_paise",
+          "operating_paise",
+          "revenue_paise"
+        ],
+        "title": "FeasibilityYear",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -6306,6 +6483,73 @@
           }
         },
         "summary": "Record Dedup Review"
+      }
+    },
+    "/v1/feasibility/worksheets/calculate": {
+      "post": {
+        "description": "Calculate annual INR cash flow, NPV, IRR and sensitivity from supplied assumptions.",
+        "operationId": "calculate_feasibility_route_v1_feasibility_worksheets_calculate_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Tenant-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeasibilityWorksheet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeasibilityReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calculate Feasibility Route"
       }
     },
     "/v1/ownership-action-rules": {
